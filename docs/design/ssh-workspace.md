@@ -26,7 +26,7 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-The current desktop shell shows reference panels only. These workflows describe the planned product, not capabilities of the shell.
+Hosts is read-only. Search matches aliases, destinations, users and key paths. Reload reads the files again. Keys still shows a reference panel. Editing, organization and key management are planned.
 
 ## Business rules
 
@@ -60,6 +60,8 @@ The two stores answer different questions. Neither replaces the other.
 
 ### Inspect and edit hosts
 
+
+The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` and permitted includes under `~/.ssh`. It returns the read status, ordered blocks with source locations and declared settings, and diagnostics. It never returns raw configuration or key contents. An include outside the SSH folder needs approval and stays unread. A reference to an outside `IdentityFile` is just a path, not permission to open it.
 
 [OpenSSH](https://man.openbsd.org/ssh_config) normally takes the first value it finds. Multiple `IdentityFile` directives accumulate. Preserve order, quoting, comments, source boundaries and unrecognized options. A list sort must never become file order. Expand permitted includes in place, detect cycles and report partial reads. Never run config-supplied commands, including `Match exec`, to discover settings. Label anything that cannot be resolved statically.
 
@@ -120,7 +122,7 @@ Use exclusive creation with user-only protection from the first byte. Reject uns
 | Use only an app-managed include | Isolates new declarations | Existing blocks still need editing and include position changes precedence |
 | Delegate inspection to `ssh -G` | Reports resolved options for a known alias | Cannot enumerate source blocks or safely assume `Match exec` is inert |
 
-Choose targeted edits. The [OpenSSH configuration rules](https://man.openbsd.org/ssh_config#Host) make source order meaningful. The extra parsing work is preferable to silently changing the user's connections. The current [desktop entry point](../../src-tauri/src/apps/desktop/mod.rs) only starts Tauri, so these actions require new native code, not another frontend state store.
+Choose targeted edits. The [OpenSSH configuration rules](https://man.openbsd.org/ssh_config#Host) make source order meaningful. The extra parsing work is preferable to silently changing the user's connections. Register each native action in the [desktop entry point](../../src-tauri/src/apps/desktop/mod.rs).
 
 ## Open decisions
 

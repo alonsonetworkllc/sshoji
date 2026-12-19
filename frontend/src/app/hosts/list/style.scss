@@ -1,0 +1,40 @@
+.host-table {
+    min-width: 0;
+
+    .scope {
+        display: grid;
+        gap: var(--space-1);
+
+        strong {
+            font-weight: var(--weight-medium);
+        }
+
+        .pattern {
+            display: inline-block;
+            margin-inline-start: var(--space-2);
+            padding-inline: var(--space-2);
+            border-radius: var(--radius-control);
+            background: var(--selected);
+            color: var(--accent);
+            font: var(--small);
+            letter-spacing: var(--tracking-small);
+        }
+    }
+
+    small {
+        color: var(--muted);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .declaration + .declaration {
+        margin-block-start: var(--space-1);
+    }
+
+    code,
+    strong,
+    small {
+        white-space: break-spaces;
+    }
+}

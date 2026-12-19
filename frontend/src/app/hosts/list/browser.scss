@@ -1,0 +1,81 @@
+.hosts {
+    > header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin-bottom: var(--space-2);
+        h1 {
+            font: var(--title);
+            letter-spacing: var(--tracking-title);
+        }
+        code {
+            font: var(--code);
+            color: var(--accent);
+        }
+        button {
+            display: flex;
+            gap: var(--space-2);
+            align-items: center;
+            margin-inline-start: auto;
+            padding: var(--space-2) var(--space-3);
+            background: var(--paper);
+            border: var(--divider);
+            border-radius: var(--radius-control);
+            font: var(--small);
+            cursor: pointer;
+            &:disabled {
+                cursor: progress;
+                color: var(--muted);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                &:enabled:hover {
+                    background: var(--hover);
+                }
+            }
+        }
+    }
+    > p {
+        color: var(--muted);
+        margin-bottom: var(--space-6);
+    }
+    > .notice,
+    > .issues {
+        margin-block: var(--space-4);
+        padding: var(--space-4);
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        background: var(--sidebar);
+        overflow-wrap: anywhere;
+        svg {
+            color: var(--muted);
+            margin-inline-end: var(--space-2);
+            vertical-align: text-bottom;
+        }
+    }
+    > .notice {
+        display: flex;
+        align-items: baseline;
+        p {
+            color: var(--muted);
+            margin-top: var(--space-1);
+        }
+    }
+    > .issues {
+        summary {
+            cursor: pointer;
+            font-weight: var(--weight-medium);
+        }
+        ul {
+            max-height: var(--term);
+            overflow: auto;
+            margin: var(--space-2) 0 0;
+            padding-inline-start: var(--space-4);
+            font: var(--small);
+            color: var(--muted);
+        }
+        li + li {
+            margin-top: var(--space-1);
+        }
+    }
+}

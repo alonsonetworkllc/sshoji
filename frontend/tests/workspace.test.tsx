@@ -1,13 +1,18 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    clearMocks();
+});
 
-it('keeps the selected section and visible reference together across keyboard and pointer changes', async () => {
+it('returns from the key reference to the host browser using the sidebar', async () => {
+    mockIPC(() => ({ status: 'missing', blocks: [], diagnostics: [] }));
     const user = userEvent.setup();
     const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
     render(
@@ -23,6 +28,7 @@ it('keeps the selected section and visible reference together across keyboard an
     expect(screen.queryByRole('tabpanel', { name: 'Hosts' })).toBeNull();
 
     await user.click(hosts);
-    expect((await screen.findByRole('tabpanel', { name: 'Hosts' })).textContent).toContain('HostName');
+    const panel = await screen.findByRole('tabpanel', { name: 'Hosts' });
+    expect(panel.contains(await screen.findByText('No SSH config found'))).toBe(true);
     expect(screen.queryByRole('tabpanel', { name: 'Keys' })).toBeNull();
 });

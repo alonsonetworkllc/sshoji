@@ -1,5 +1,6 @@
 import { KeyRound, Server, ShieldCheck, SquareTerminal } from 'lucide-react';
 import * as m from 'motion/react-m';
+import { HostList } from '@/app/hosts/list/template';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
 import { Reference } from '@/components/templates/reference/reference';
 import { riseIn } from '@/core/motion';
@@ -23,20 +24,7 @@ export function Workspace() {
                         value: 'hosts',
                         label: t('hosts.title'),
                         icon: <Server aria-hidden="true" />,
-                        content: (
-                            <Reference
-                                title={t('hosts.title')}
-                                summary={t('hosts.summary')}
-                                source="~/.ssh/config"
-                                heading={t('app.reference')}
-                                entries={[
-                                    ['Host', t('hosts.alias')],
-                                    ['HostName', t('hosts.destination')],
-                                    ['User', t('hosts.user')],
-                                    ['IdentityFile', t('hosts.identity')],
-                                ]}
-                            />
-                        ),
+                        content: <HostList />,
                     },
                     {
                         value: 'keys',
@@ -62,7 +50,7 @@ export function Workspace() {
             <footer>
                 <ShieldCheck aria-hidden="true" />
                 {t('app.privacy')}
-                <span>{t('app.preview')}</span>
+                <span>{t('app.readOnly')}</span>
             </footer>
         </m.main>
     );

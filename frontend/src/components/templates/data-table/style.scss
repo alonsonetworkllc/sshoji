@@ -1,0 +1,107 @@
+@layer components {
+    .data-table {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+
+        .search {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            padding-inline: var(--space-3);
+            border: var(--divider);
+            border-radius: var(--radius-control);
+            background: var(--paper);
+            color: var(--muted);
+
+            &:has(input:focus-visible) {
+                outline: var(--focus);
+            }
+
+            input {
+                flex: 1;
+                min-width: 0;
+                padding: var(--space-2) 0;
+                font: inherit;
+                color: var(--ink);
+                background: transparent;
+                border: 0;
+
+                &:focus-visible {
+                    outline: none;
+                }
+
+                &::placeholder {
+                    color: var(--muted);
+                }
+
+                &::-webkit-search-cancel-button {
+                    appearance: none;
+                }
+            }
+
+            button {
+                display: grid;
+                place-items: center;
+                background: transparent;
+                border: 0;
+                padding: var(--space-1);
+                border-radius: var(--radius-control);
+
+                cursor: pointer;
+
+                @media (hover: hover) and (pointer: fine) {
+                    &:hover {
+                        background: var(--hover);
+                        color: var(--ink);
+                    }
+                }
+            }
+
+            output {
+                font: var(--small);
+                letter-spacing: var(--tracking-small);
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+                padding-inline-start: var(--space-3);
+                border-inline-start: var(--divider);
+            }
+        }
+
+        table {
+            width: 100%;
+            table-layout: fixed;
+            border-spacing: 0;
+            text-align: start;
+            overflow-wrap: anywhere;
+        }
+
+        th,
+        td {
+            padding: var(--space-3) var(--space-2);
+            text-align: start;
+            vertical-align: top;
+            border-bottom: var(--divider);
+        }
+
+        th {
+            padding-block: var(--space-2);
+            color: var(--muted);
+            font: var(--small);
+            letter-spacing: var(--tracking-small);
+            background: var(--sidebar);
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            tbody tr:hover {
+                background: var(--sidebar);
+            }
+        }
+
+        > [role='status'] {
+            text-align: center;
+            color: var(--muted);
+            padding-block: var(--space-8);
+        }
+    }
+}
