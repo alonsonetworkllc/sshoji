@@ -1,0 +1,19 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "semi": true,
+    "trailingComma": "all",
+    "singleQuote": true,
+    "tabWidth": 4,
+    "printWidth": 120,
+    "sortPackageJson": false,
+    "ignorePatterns": [
+        "**/dist/**",
+        "pnpm-lock.yaml",
+        "**/routeTree.gen.ts",
+        ".claude/**",
+        ".atomic/**",
+        "src-tauri/target/**",
+        "src-tauri/gen/**",
+        "*.md"
+    ]
+}

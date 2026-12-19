@@ -1,0 +1,46 @@
+@layer base, components;
+
+:root {
+    color-scheme: light dark;
+    --paper: light-dark(#ffffff, #181b20);
+    --sidebar: light-dark(#f4f6f9, #12151a);
+    --ink: light-dark(#1a2331, #f2f5fa);
+    --muted: light-dark(#566478, #b2bccc);
+    --stroke: light-dark(#dce2ea, #323842);
+    --accent: light-dark(#125e59, #84e7cd);
+    --selected: light-dark(#d9eee9, #173c36);
+    --hover: light-dark(#e8edf2, #222831);
+    --font: system-ui, sans-serif;
+    --mono: ui-monospace, monospace;
+    --title: 650 30px/1.05 var(--font);
+    --wordmark: 700 18px/1.2 var(--font);
+    --body: 400 14px/1.5 var(--font);
+    --small: 500 12px/1.5 var(--font);
+    --label: 650 10px/1.5 var(--font);
+    --code: 500 13px/1.5 var(--mono);
+    --tracking-title: -0.03em;
+    --tracking-brand: -0.04em;
+    --tracking-label: 0.14em;
+    --tracking-small: 0.005em;
+    --weight-medium: 550;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --gutter: clamp(24px, 5vw, 64px);
+    --rail: clamp(168px, 23vw, 248px);
+    --measure: 760px;
+    --term: 144px;
+    --icon: 17px;
+    --radius-control: 8px;
+    --divider: 1px solid var(--stroke);
+    --focus: 2px solid var(--accent);
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --stroke: var(--muted);
+    }
+}

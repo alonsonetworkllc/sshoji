@@ -1,0 +1,7 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod apps;
+
+fn main() {
+    apps::desktop::run().expect("failed to start SSHUI");
+}

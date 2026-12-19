@@ -1,0 +1,27 @@
+{
+    "name": "sshui",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=26"
+    },
+    "packageManager": "pnpm@12.18.0",
+    "scripts": {
+        "dev": "tauri dev",
+        "dev:web": "pnpm --filter @sshui/frontend dev",
+        "build": "tauri build",
+        "build:web": "pnpm --filter @sshui/frontend build",
+        "types": "pnpm --filter @sshui/frontend types",
+        "test": "pnpm --filter @sshui/frontend test",
+        "lint": "oxlint frontend",
+        "fmt": "oxfmt frontend package.json pnpm-workspace.yaml && cargo fmt --manifest-path src-tauri/Cargo.toml",
+        "fmt:check": "oxfmt --check frontend package.json pnpm-workspace.yaml && cargo fmt --manifest-path src-tauri/Cargo.toml --check",
+        "check": "pnpm lint && pnpm fmt:check && pnpm types && pnpm build:web && pnpm test && cargo check --locked --manifest-path src-tauri/Cargo.toml"
+    },
+    "devDependencies": {
+        "@tauri-apps/cli": "^2.13.1",
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.97.0"
+    }
+}

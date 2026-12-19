@@ -1,0 +1,77 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["eslint", "typescript"],
+    "categories": {
+        "correctness": "error"
+    },
+    "ignorePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/dist-*/**",
+        "src-tauri/target/**",
+        "**/routeTree.gen.ts",
+        "tmp/**",
+        ".claude/**",
+        ".atomic/**"
+    ],
+    "rules": {
+        "eslint/no-case-declarations": "error",
+        "eslint/no-empty": "error",
+        "eslint/no-fallthrough": "error",
+        "eslint/no-prototype-builtins": "error",
+        "eslint/no-regex-spaces": "error",
+        "eslint/no-unexpected-multiline": "error",
+        "eslint/no-useless-assignment": "error",
+        "eslint/preserve-caught-error": "error",
+        "eslint/no-var": "error",
+        "eslint/prefer-const": "error",
+        "eslint/prefer-rest-params": "error",
+        "eslint/prefer-spread": "error",
+        "eslint/no-array-constructor": "error",
+        "typescript/ban-ts-comment": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-function-type": "error",
+        "eslint/no-eval": "off",
+        "eslint/no-caller": "off",
+        "eslint/no-iterator": "off",
+        "eslint/no-useless-rename": "off",
+        "eslint/no-unused-expressions": "off",
+        "typescript/no-namespace": "off",
+        "typescript/no-empty-object-type": "off",
+        "eslint/no-unused-vars": [
+            "warn",
+            {
+                "vars": "all",
+                "args": "after-used",
+                "ignoreRestSiblings": true,
+                "argsIgnorePattern": "^_",
+                "varsIgnorePattern": "^_",
+                "caughtErrors": "all"
+            }
+        ],
+        "typescript/no-this-alias": [
+            "error",
+            {
+                "allowedNames": ["self"]
+            }
+        ]
+    },
+    "overrides": [
+        {
+            "files": ["frontend/**/*.{ts,tsx}"],
+            "plugins": ["eslint", "typescript", "react", "jsx-a11y"],
+            "rules": {
+                "react/rules-of-hooks": "error",
+                "react/exhaustive-deps": "warn"
+            }
+        },
+        {
+            "files": ["**/*.test.{ts,tsx,js}", "**/*.spec.{ts,tsx,js}", "**/tests/**", "**/__tests__/**", "test/**"],
+            "rules": {
+                "typescript/no-explicit-any": "off"
+            }
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+# managed by atomic repo init; rules are relative to .atomic/
+/.scratchpad/
+/.atomic-index/
+/project/doc-surfaces.md
+/worktrees/

@@ -1,0 +1,35 @@
+.workspace {
+    display: grid;
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr) auto;
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-inline: var(--space-3);
+        font: var(--wordmark);
+        letter-spacing: var(--tracking-brand);
+        > svg {
+            width: var(--space-6);
+            height: var(--space-6);
+            color: var(--accent);
+        }
+    }
+    > footer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-6);
+        border-top: var(--divider);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+        color: var(--muted);
+        > svg {
+            color: var(--accent);
+        }
+        > span {
+            margin-inline-start: auto;
+            white-space: nowrap;
+        }
+    }
+}

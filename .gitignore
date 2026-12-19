@@ -1,0 +1,15 @@
+node_modules/
+frontend/dist/
+frontend/.tanstack/
+coverage/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.pem
+*.key
+*.ppk
+.ssh/
+tmp/
