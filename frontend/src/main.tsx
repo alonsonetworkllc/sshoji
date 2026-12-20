@@ -8,6 +8,7 @@ import { createAppRouter } from '@/router';
 
 const router = createAppRouter();
 const root = document.getElementById('root');
+
 if (!root) throw new Error('Missing workspace root');
 
 createRoot(root).render(

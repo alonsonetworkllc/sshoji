@@ -1,8 +1,8 @@
 import { useSelector } from '@tanstack/react-form';
 import { useIsPresent } from 'motion/react';
-import { useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { blockText, editText, insertOption, readBlock, removeOption } from '@/app/hosts/directives/block';
-import { catalog } from '@/app/hosts/directives/catalog';
+import { directiveOptions } from '@/app/hosts/directives/options';
 import { useAppForm } from '@/core/form';
 
 export interface DirectiveProps {
@@ -14,63 +14,64 @@ export interface DirectiveProps {
     error: string | null;
 }
 
-function options(lines: { name: string }[], query: string) {
-    const filter = query.trim().toLowerCase();
-    const counts = new Map<string, number>();
-    const rows = [];
-    for (const [index, { name }] of lines.entries()) {
-        const key = name.toLowerCase();
-        if (!name || !key.includes(filter)) continue;
-        const occurrence = (counts.get(key) ?? 0) + 1;
-        counts.set(key, occurrence);
-        const locked = key === 'include' || key === 'match';
-        rows.push({ index, key, label: name, occurrence, locked, canRepeat: !locked && key !== 'host' });
-    }
-    for (const row of rows) {
-        if (counts.get(row.key) !== 1) row.label += ` ${row.occurrence}`;
-    }
-    const available = catalog.filter((name) => name.toLowerCase().includes(filter) && !counts.has(name.toLowerCase()));
-    return { rows, available };
+function sameDirectives(left: { name: string }[], right: { name: string }[]) {
+    return left.length === right.length && left.every((line, index) => line.name === right[index].name);
 }
 
 export function useDirectives({ text, onApply, onCancel, busy }: DirectiveProps) {
-    const group = useId();
     const present = useIsPresent();
+
     const defaults = useMemo(() => ({ lines: readBlock(text), search: '' }), [text]);
     const newline = defaults.lines[0].ending || '\n';
+
     const form = useAppForm({
         defaultValues: defaults,
         onSubmit: ({ value }) => onApply(blockText(value.lines)),
     });
+
     const search = useSelector(form.store, (state) => state.values.search);
+
     const structure = useSelector(form.store, (state) => state.values.lines, {
-        compare: (a, b) => a.length === b.length && a.every((line, i) => line.name === b[i].name),
+        compare: sameDirectives,
     });
-    const { rows, available } = options(structure, search);
+
+    const { rows, available } = useMemo(() => directiveOptions(structure, search), [structure, search]);
     const fields = useRef<HTMLDivElement>(null);
     const focus = useRef<number | null>(null);
+
     useLayoutEffect(() => {
         if (focus.current === null) return;
+
         const field = fields.current?.querySelector<HTMLInputElement>(`[data-line="${focus.current}"] input`);
+
         (field ?? fields.current?.querySelector('input'))?.focus();
         focus.current = null;
     }, [structure]);
 
     function add(name: string, after?: number) {
         const next = insertOption(form.state.values.lines, name, newline, after);
+
         focus.current = next.index;
         form.setFieldValue('lines', next.lines);
     }
 
     function remove(index: number) {
         const next = removeOption(form.state.values.lines, index);
+
         focus.current = rows.findLast((row) => row.index < index)?.index ?? -1;
         form.setFieldValue('lines', next);
     }
 
+    function dismiss(open: boolean) {
+        if (!open && present && !busy) onCancel();
+    }
+
+    function apply() {
+        if (!busy) void form.handleSubmit();
+    }
+
     return {
         form,
-        group,
         fields,
         present,
         rows,
@@ -80,11 +81,7 @@ export function useDirectives({ text, onApply, onCancel, busy }: DirectiveProps)
         repeat: (index: number) => add(form.state.values.lines[index].name, index),
         edit: (value: string) => form.setFieldValue('lines', (lines) => editText(lines, value, newline)),
         changeView: () => form.setFieldValue('search', ''),
-        dismiss: (open: boolean) => {
-            if (!open && present && !busy) onCancel();
-        },
-        apply: () => {
-            if (!busy) void form.handleSubmit();
-        },
+        dismiss,
+        apply,
     };
 }

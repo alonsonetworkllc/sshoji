@@ -1,6 +1,7 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
     "plugins": ["eslint", "typescript"],
+    "jsPlugins": [{ "name": "stylistic", "specifier": "@stylistic/eslint-plugin" }],
     "categories": {
         "correctness": "error"
     },
@@ -63,8 +64,22 @@
             "files": ["frontend/**/*.{ts,tsx}"],
             "plugins": ["eslint", "typescript", "react", "jsx-a11y"],
             "rules": {
+                "eslint/no-nested-ternary": "error",
+                "react/no-multi-comp": "error",
                 "react/rules-of-hooks": "error",
                 "react/exhaustive-deps": "warn"
+            }
+        },
+        {
+            "files": ["frontend/src/**/*.{ts,tsx}"],
+            "rules": {
+                "stylistic/padding-line-between-statements": [
+                    "error",
+                    { "blankLine": "always", "prev": ["import", "const", "let", "block-like", "if", "for", "while", "type", "interface"], "next": "*" },
+                    { "blankLine": "always", "prev": "*", "next": ["return", "if", "for", "while", "switch", "function", "export", "const", "let"] },
+                    { "blankLine": "any", "prev": "import", "next": "import" },
+                    { "blankLine": "any", "prev": ["singleline-const", "singleline-let"], "next": ["singleline-const", "singleline-let"] }
+                ]
             }
         },
         {

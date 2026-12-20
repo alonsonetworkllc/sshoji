@@ -1,124 +1,23 @@
-import { ArrowDown, ArrowLeft, ArrowUp, FileDiff, FileText, Plus, Save, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, FileDiff, FileText, Save, TriangleAlert } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { DirectiveModal } from '@/app/hosts/directives/template';
 import type { HostEditorProps } from '@/app/hosts/edit/machine';
-import { identityLimit } from '@/app/hosts/edit/schema';
+import { Changes } from '@/app/hosts/edit/components/changes';
+import { Identities } from '@/app/hosts/edit/components/identities';
 import { useEditHost } from '@/app/hosts/edit/use-edit-host';
-import type { HostDraft, HostPreview } from '@/app/hosts/types';
-import { useTypedAppFormContext } from '@/core/form';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
 
-function Changes({ preview }: { preview: HostPreview }) {
-    const { t } = useLocalize();
-    return (
-        <>
-            <p className="location">
-                <FileText aria-hidden="true" />
-                {t('editor.location')}
-                <code dir="ltr">
-                    {preview.file}:{preview.line}
-                </code>
-            </p>
-            {preview.earlier.length > 0 && (
-                <aside>
-                    <TriangleAlert aria-hidden="true" />
-                    <div>
-                        <p>{t('editor.earlier')}</p>
-                        <ul>
-                            {preview.earlier.map((location, index) => (
-                                <li key={index}>
-                                    <code dir="ltr">{location}</code>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </aside>
-            )}
-            <div className="diff" dir="ltr">
-                {preview.diff.map(({ kind, line, text }, index) => (
-                    <div key={index} className={kind}>
-                        <span>{line}</span>
-                        <span role="img" aria-label={t(kind === 'add' ? 'editor.added' : 'editor.removed')}>
-                            {kind === 'add' ? '+' : '−'}
-                        </span>
-                        <code>{text}</code>
-                    </div>
-                ))}
-            </div>
-        </>
-    );
-}
-
-function Identities({ defaults }: { defaults: HostDraft }) {
-    const { t } = useLocalize();
-    const form = useTypedAppFormContext({ defaultValues: defaults });
-    return (
-        <form.Field name="identities" mode="array">
-            {(list) => (
-                <section className="identities">
-                    <header>
-                        <h2>{t('hosts.identity')}</h2>
-                        <m.button
-                            type="button"
-                            disabled={list.state.value.length >= identityLimit}
-                            onClick={() => list.pushValue('')}
-                            {...press}
-                        >
-                            <Plus aria-hidden="true" />
-                            {t('editor.addIdentity')}
-                        </m.button>
-                    </header>
-                    <p>{t('editor.identitiesHelp')}</p>
-                    {list.state.value.map((_, index) => (
-                        <div key={index}>
-                            <form.AppField name={`identities[${index}]`}>
-                                {(field) => (
-                                    <field.TextField label={t('editor.identity', { number: index + 1 })} required />
-                                )}
-                            </form.AppField>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.moveUp', { number: index + 1 })}
-                                disabled={index === 0}
-                                onClick={() => list.swapValues(index, index - 1)}
-                                {...press}
-                            >
-                                <ArrowUp aria-hidden="true" />
-                            </m.button>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.moveDown', { number: index + 1 })}
-                                disabled={index === list.state.value.length - 1}
-                                onClick={() => list.swapValues(index, index + 1)}
-                                {...press}
-                            >
-                                <ArrowDown aria-hidden="true" />
-                            </m.button>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.removeIdentity', { number: index + 1 })}
-                                onClick={() => list.removeValue(index)}
-                                {...press}
-                            >
-                                <Trash2 aria-hidden="true" />
-                            </m.button>
-                        </div>
-                    ))}
-                </section>
-            )}
-        </form.Field>
-    );
-}
-
 export function HostEditor(props: HostEditorProps) {
     const { t } = useLocalize();
+
     const {
         form,
         heading,
         target,
+        title,
         source,
         impact,
         defaults,
@@ -142,11 +41,12 @@ export function HostEditor(props: HostEditorProps) {
         save,
         reload,
     } = useEditHost(props);
+
     return (
         <section className="host-editor" aria-busy={previewing || saving || reloading}>
             <header>
                 <h1 ref={heading} tabIndex={-1}>
-                    {t(preview ? 'editor.review' : target ? 'editor.edit' : 'editor.create')}
+                    {t(title)}
                 </h1>
                 {target && <code dir="ltr">{target}</code>}
                 {source && !preview && (

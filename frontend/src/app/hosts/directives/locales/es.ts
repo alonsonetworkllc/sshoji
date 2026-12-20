@@ -1,4 +1,4 @@
-import type { en } from '@/app/hosts/directives/en';
+import type { en } from '@/app/hosts/directives/locales/en';
 
 export const es: typeof en = {
     title: 'Todas las directivas',

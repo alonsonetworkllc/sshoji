@@ -1,4 +1,4 @@
-import type { en } from '@/app/hosts/edit/en';
+import type { en } from '@/app/hosts/edit/locales/en';
 
 export const es: typeof en = {
     create: 'Nuevo host',

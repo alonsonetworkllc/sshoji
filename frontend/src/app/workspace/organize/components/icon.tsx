@@ -29,6 +29,8 @@ function known(name: string): name is keyof typeof icons {
 
 export function MachineIcon({ name }: { name: string }) {
     if (!known(name)) return null;
+
     const Icon = icons[name];
+
     return <Icon aria-hidden="true" />;
 }

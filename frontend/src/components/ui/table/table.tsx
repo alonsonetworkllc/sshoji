@@ -6,6 +6,7 @@ interface TableProps<Features extends TableFeatures, Data extends RowData> {
 
 export function Table<Features extends TableFeatures, Data extends RowData>({ table }: TableProps<Features, Data>) {
     const { rows } = table.getRowModel();
+
     return (
         <table>
             <thead>

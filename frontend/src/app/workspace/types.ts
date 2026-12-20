@@ -13,11 +13,14 @@ export interface Group {
     id: string;
     name: string;
 }
+
 export interface Workspace {
     machines: Machine[];
     groups: Group[];
 }
+
 export type WorkspaceError = 'unavailable' | 'invalid' | 'conflict' | 'stale' | 'failed';
+
 export type WorkspaceAction =
     | ({ type: 'update_machine' } & Pick<Machine, 'id' | 'description' | 'icon' | 'groups'>)
     | { type: 'save_annotation'; id: string; number: number | null; text: string }

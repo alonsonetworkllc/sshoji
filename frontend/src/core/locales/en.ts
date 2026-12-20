@@ -1,6 +1,6 @@
-import { en as directives } from '@/app/hosts/directives/en';
-import { en as editor } from '@/app/hosts/edit/en';
-import { en as organize } from '@/app/workspace/organize/en';
+import { en as directives } from '@/app/hosts/directives/locales/en';
+import { en as editor } from '@/app/hosts/edit/locales/en';
+import { en as organize } from '@/app/workspace/organize/locales/en';
 
 export const en = {
     directives,

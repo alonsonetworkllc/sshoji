@@ -20,6 +20,7 @@
         "check": "pnpm lint && pnpm fmt:check && pnpm types && pnpm build:web && pnpm test && cargo check --locked --manifest-path src-tauri/Cargo.toml"
     },
     "devDependencies": {
+        "@stylistic/eslint-plugin": "6.1.0",
         "@tauri-apps/cli": "^2.13.1",
         "oxfmt": "^0.82.0",
         "oxlint": "^1.97.0"

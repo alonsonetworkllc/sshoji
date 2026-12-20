@@ -1,6 +1,6 @@
 import { assertEvent, assign, fromPromise, setup } from 'xstate';
 import { changeWorkspace } from '@/app/workspace/api';
-import { en } from '@/app/workspace/organize/en';
+import { en } from '@/app/workspace/organize/locales/en';
 import type { Workspace, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 
 interface Save {
@@ -16,10 +16,12 @@ interface Context {
 }
 
 type Event = Save | { type: 'confirm'; key: string } | { type: 'edit' };
+
 const types: { context?: Context; events?: Event } = {};
 
 function failure(error: unknown): WorkspaceError {
     if (typeof error === 'string' && isError(error)) return error;
+
     return 'failed';
 }
 
@@ -31,15 +33,18 @@ const clear = { error: null, confirmation: null };
 
 export const organization = setup({
     types,
+
     actors: {
         save: fromPromise<() => void, Save>(async ({ input }) => {
             const result = await changeWorkspace(input.revision, input.action);
+
             return () => input.committed(result);
         }),
     },
 }).createMachine({
     context: clear,
     initial: 'editing',
+
     states: {
         editing: {
             on: {
@@ -48,17 +53,29 @@ export const organization = setup({
                 save: { target: 'saving', actions: assign(clear) },
             },
         },
+
         saving: {
             invoke: {
                 src: 'save',
+
                 input: ({ event }) => {
                     assertEvent(event, 'save');
+
                     return event;
                 },
-                onDone: { target: 'saved', actions: ({ event }) => event.output() },
-                onError: { target: 'editing', actions: assign({ error: ({ event }) => failure(event.error) }) },
+
+                onDone: {
+                    target: 'saved',
+                    actions: ({ event }) => event.output(),
+                },
+
+                onError: {
+                    target: 'editing',
+                    actions: assign({ error: ({ event }) => failure(event.error) }),
+                },
             },
         },
+
         saved: {
             on: {
                 edit: 'editing',

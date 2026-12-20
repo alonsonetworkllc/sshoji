@@ -7,7 +7,9 @@ const address = Joi.alternatives().try(
         .pattern(/^(?!-)(?=.*[a-z0-9])[a-z0-9._-]+$/i),
     Joi.string().ip({ version: ['ipv6'], cidr: 'forbidden' }),
 );
+
 const encoder = new TextEncoder();
+
 export const identityLimit = 100;
 
 export function draftSchema(original: HostDraft) {
@@ -17,7 +19,9 @@ export function draftSchema(original: HostDraft) {
             .max(255)
             .pattern(/^(?!-)(?=.*[*?])[a-z0-9._*?-]+$/i),
     );
+
     const destination = original.alias ? address.allow('', original.destination) : address;
+
     return Joi.object<HostDraft>({
         alias: (original.alias ? alias.allow(original.alias) : alias)
             .required()
@@ -36,6 +40,7 @@ export function draftSchema(original: HostDraft) {
             .pattern(/^\d{1,5}$/)
             .custom((value: string, helpers) => {
                 const port = Number(value);
+
                 return port >= 1 && port <= 65535 ? value : helpers.error('any.invalid');
             })
             .messages({ '*': 'editor.errors.invalidPort' }),

@@ -1,4 +1,4 @@
-import type { en } from '@/app/workspace/organize/en';
+import type { en } from '@/app/workspace/organize/locales/en';
 
 export const es: typeof en = {
     back: 'Volver a los hosts',

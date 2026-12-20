@@ -1,6 +1,6 @@
-import { es as directives } from '@/app/hosts/directives/es';
-import { es as editor } from '@/app/hosts/edit/es';
-import { es as organize } from '@/app/workspace/organize/es';
+import { es as directives } from '@/app/hosts/directives/locales/es';
+import { es as editor } from '@/app/hosts/edit/locales/es';
+import { es as organize } from '@/app/workspace/organize/locales/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {

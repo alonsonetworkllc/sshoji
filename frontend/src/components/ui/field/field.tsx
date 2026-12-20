@@ -1,7 +1,7 @@
-import type { HTMLAttributes, PropsWithChildren } from 'react';
+import type { HTMLAttributes } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
-import { useBoundField, useFormContext } from '@/components/ui/field/use-bound-field';
+import { useBoundField } from '@/components/ui/field/use-bound-field';
 import './style.scss';
 
 interface TextFieldProps {
@@ -13,6 +13,7 @@ interface TextFieldProps {
 
 export function TextField({ label, description, required, inputMode }: TextFieldProps) {
     const { field, error } = useBoundField();
+
     return (
         <Field className="field" name={field.name} invalid={Boolean(error)}>
             <FieldLabel>{label}</FieldLabel>
@@ -32,20 +33,5 @@ export function TextField({ label, description, required, inputMode }: TextField
                 </FieldError>
             )}
         </Field>
-    );
-}
-
-export function Form({ children }: PropsWithChildren) {
-    const form = useFormContext();
-    return (
-        <form
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void form.handleSubmit();
-            }}
-        >
-            {children}
-        </form>
     );
 }

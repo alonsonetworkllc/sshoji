@@ -2,7 +2,7 @@ import { Check, FileText, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { Organize } from '@/app/workspace/organize/template';
 import * as m from 'motion/react-m';
-import { HostTable } from '@/app/hosts/list/table';
+import { HostTable } from '@/app/hosts/list/components/table';
 import { useHostList } from '@/app/hosts/list/use-host-list';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
@@ -10,6 +10,7 @@ import './browser.scss';
 
 export function HostList() {
     const { t } = useLocalize();
+
     const {
         status,
         organization: { workspace, editor, index, blocks, setFilter },
@@ -25,8 +26,11 @@ export function HostList() {
         saved,
         backup,
     } = useHostList();
+
     if (session) return <HostEditor session={session} onCancel={cancel} onSaved={saved} />;
+
     if (editor) return <Organize {...editor} />;
+
     return (
         <section className="hosts" aria-busy={loading}>
             <header>

@@ -3,6 +3,7 @@ import { en, type Strings } from '@/core/locales/en';
 import { es } from '@/core/locales/es';
 
 const current = navigator.language.split('-')[0] === 'es' ? 'es' : 'en';
+
 document.documentElement.lang = current;
 
 export const locale = new LocaleManager<Strings, 'en' | 'es'>({

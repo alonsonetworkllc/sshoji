@@ -11,6 +11,7 @@ function draftFrom(block?: HostBlock): HostDraft {
         port: '',
         identities: [],
     };
+
     for (const { name, value } of block?.settings ?? []) {
         switch (name) {
             case 'HostName':
@@ -27,6 +28,7 @@ function draftFrom(block?: HostBlock): HostDraft {
                 break;
         }
     }
+
     return draft;
 }
 
@@ -39,12 +41,16 @@ export function useHostList() {
 
     useEffect(() => {
         if (!loading) return;
+
         let active = true;
+
         void readHosts().then((response) => {
             if (!active) return;
+
             setResult(response);
             setLoading(false);
         });
+
         return () => {
             active = false;
         };
@@ -55,13 +61,17 @@ export function useHostList() {
     const edit = useCallback(
         (block?: HostBlock) => {
             if (!report || loading || (block ? block.readOnly : report.createReason)) return;
+
             setBackup(undefined);
+
             const draft = draftFrom(block);
+
             const repeated =
                 block &&
                 report.blocks.some(
                     (item) => item !== block && item.file === block.file && item.aliases.join(' ') === draft.alias,
                 );
+
             setSession({
                 revision: report.revision,
                 row: block ? report.blocks.indexOf(block) : null,
@@ -92,6 +102,7 @@ export function useHostList() {
         edit,
         cancel: (refresh: boolean) => {
             setSession(undefined);
+
             if (refresh) {
                 setResult(undefined);
                 reload();
@@ -110,6 +121,8 @@ export function useHostList() {
 
 function displayStatus(report: HostReport | undefined): HostReport['status'] | 'loading' | 'noBlocks' {
     if (!report) return 'loading';
+
     if (report.status === 'ready' && !report.blocks.length) return 'noBlocks';
+
     return report.status;
 }

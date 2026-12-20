@@ -23,6 +23,8 @@ Start with the business domain. Keep a feature's React logic, markup and styles 
                     template.tsx        Markup and bindings
                     columns.tsx         Domain columns
                 edit/
+                    components/        One view component per file
+                    locales/           One translation module per language
                     machine.ts         XState workflow, if needed
                     use-edit-host.ts
                     template.tsx
@@ -41,6 +43,7 @@ Create only the files a feature needs. A static view needs no hook. Reuse code i
 
 - Routes pass validated inputs to features. No queries, forms or business decisions in pages.
 - A feature template calls its hook, renders the values and binds actions. Render `canSave` rather than inspecting a machine snapshot or reimplementing validation.
+- Keep the primary component in `template.tsx`. Put its child components in the feature's `components/` folder, one per file. Keep translations in `locales/` beside the template.
 - A `use-*.ts` hook connects React to requests, forms or a running actor. Expose values and actions in the feature's terms. Never return JSX.
 - Keep pure rules, failures and types next to their callers. Move them to `rules.ts`, `errors.ts` and `types.ts` at the domain root when shared. Put requests in the owning domain's `api.ts`. Rust revalidates every command.
 
@@ -112,6 +115,8 @@ Templates accept data, actions and content as props. A reusable table owns contr
 
 
 Use `@/` for src imports. No casts, const assertions, any, non-null assertions, direct fetch or localStorage. Use native #private fields. Narrow unknown values. Generated routes are excluded from hand-written source checks.
+
+Separate setup, decisions, effects and returns with blank lines. Group related short declarations. Leave a blank line between XState states. Use early returns instead of nested ternaries. `pnpm lint` checks statement spacing, nested ternaries and multiple React components per file. `pnpm lint --fix` inserts missing statement breaks.
 
 Run Vitest with jsdom and Testing Library in `tests/`. Use memory history for routes and user-event for keyboard and pointer contracts. Reserve fireEvent for events user-event cannot model or setup unrelated to the interaction. Skip animations globally. Assert final states and wait for removals.
 

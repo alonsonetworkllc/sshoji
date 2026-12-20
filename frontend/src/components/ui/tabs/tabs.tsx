@@ -21,6 +21,7 @@ interface Props {
 
 export function SidebarTabs({ brand, label, sections }: Props) {
     const group = useId();
+
     return (
         <Tabs className="tabs" defaultValue={sections[0].value} orientation="vertical">
             <aside>

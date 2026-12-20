@@ -9,6 +9,7 @@ import './style.scss';
 
 export function Workspace() {
     const { t } = useLocalize();
+
     return (
         <m.main className="workspace" {...riseIn}>
             <SidebarTabs
