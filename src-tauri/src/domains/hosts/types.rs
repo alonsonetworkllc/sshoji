@@ -1,17 +1,27 @@
-use serde::Serialize;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
 
 /// Source declarations, not an evaluation of what OpenSSH would use.
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HostReport {
+    pub revision: String,
+    pub create_reason: Option<EditReason>,
+    #[serde(skip)]
+    pub(crate) sources: Vec<Source>,
+    #[serde(skip)]
+    pub(crate) output_used: usize,
     pub status: Status,
     pub blocks: Vec<HostBlock>,
     pub diagnostics: Vec<Diagnostic>,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Status {
     Ready,
+    #[default]
     Empty,
     Missing,
     Unreadable,
@@ -19,7 +29,9 @@ pub enum Status {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HostBlock {
+    pub read_only: Option<EditReason>,
     pub kind: Kind,
     pub file: String,
     pub line: usize,
@@ -44,7 +56,7 @@ pub struct Setting {
     pub line: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize)]
 pub enum Name {
     HostName,
     User,
@@ -68,4 +80,97 @@ pub enum Code {
     Limit,
     Malformed,
     Unsupported,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Source {
+    pub path: PathBuf,
+    pub id: Option<(u64, u64)>,
+    pub text: String,
+}
+
+impl Source {
+    pub fn label(&self) -> String {
+        let label = format!("~/.ssh/{}", self.path.display());
+        #[cfg(windows)]
+        let label = label.replace('\\', "/");
+        label
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EditReason {
+    Pattern,
+    Shared,
+    Conditional,
+    Repeated,
+    Ambiguous,
+    Incomplete,
+    Unsafe,
+    Platform,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EditError {
+    InvalidAlias,
+    InvalidDestination,
+    InvalidUser,
+    InvalidPort,
+    InvalidIdentity,
+    Collision,
+    ReadOnly,
+    Stale,
+    Unsafe,
+    WriteFailed,
+    NoChanges,
+    Limit,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EditorSession {
+    pub revision: String,
+    pub target: Option<String>,
+    pub draft: HostDraft,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostDraft {
+    pub alias: String,
+    pub destination: String,
+    pub user: String,
+    pub port: String,
+    pub identities: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiffKind {
+    Remove,
+    Add,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct DiffLine {
+    pub kind: DiffKind,
+    pub line: usize,
+    pub text: String,
+}
+
+#[derive(Serialize)]
+pub struct HostPreview {
+    pub id: String,
+    pub file: String,
+    pub line: usize,
+    pub diff: Vec<DiffLine>,
+    pub earlier: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct SaveResult {
+    pub backup: Option<String>,
+    pub report: HostReport,
 }

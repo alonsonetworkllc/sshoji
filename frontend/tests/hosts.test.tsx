@@ -9,10 +9,13 @@ import { Providers } from '@/core/providers';
 const file = '~/.ssh/clients/work.conf';
 const report: HostReport = {
     status: 'ready',
+    revision: 'before',
+    createReason: 'incomplete',
     blocks: [
-        { kind: 'host', file, line: 1, aliases: ['other'], conditions: [], settings: [] },
+        { kind: 'host', file, line: 1, aliases: ['other'], conditions: [], settings: [], readOnly: 'incomplete' },
         {
             kind: 'host',
+            readOnly: 'shared',
             file,
             line: 8,
             aliases: ['reports', 'finance'],
@@ -65,7 +68,13 @@ it('searches every alias, destination, login and key without losing provenance o
 });
 
 it('distinguishes missing, inaccessible, empty and malformed configs and reloads after repair', async () => {
-    let current: HostReport = { status: 'missing', blocks: [], diagnostics: [] };
+    let current: HostReport = {
+        status: 'missing',
+        revision: 'missing',
+        createReason: null,
+        blocks: [],
+        diagnostics: [],
+    };
     mockIPC(() => current);
     const user = openHosts();
     expect(await screen.findByText('No SSH config found')).toBeDefined();
@@ -86,6 +95,110 @@ it('distinguishes missing, inaccessible, empty and malformed configs and reloads
     await user.click(reload);
     expect((await screen.findByRole('table')).textContent).toContain('reports');
     expect(screen.queryByText('Invalid SSH configuration')).toBeNull();
+});
+
+it('explains why shared or incomplete hosts cannot be edited', async () => {
+    mockIPC(() => report);
+    openHosts();
+    await screen.findByRole('table');
+    expect(screen.getByText(/Several aliases share/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'New host' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Edit / })).toBeNull();
+});
+
+it('opens the selected source block and cancels without changing the file', async () => {
+    const commands: string[] = [];
+    mockIPC((command) => {
+        commands.push(command);
+        return {
+            ...report,
+            diagnostics: [],
+            createReason: null,
+            blocks: [{ ...report.blocks[1], aliases: ['reports'], readOnly: null }],
+        };
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'Edit reports' }));
+    expect(screen.getByDisplayValue('server.example.org')).toBeDefined();
+    expect(screen.getByDisplayValue('~/Work Keys/aws.pem')).toBeDefined();
+    expect(screen.getByDisplayValue('~/.ssh/fallback')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('table').textContent).toContain('reports');
+    expect(commands).toEqual(['read_hosts']);
+});
+
+it.each([true, false])(
+    'returns to current declarations after a conflict (alias still present: %s)',
+    async (present) => {
+        const original = { ...report.blocks[1], aliases: ['reports'], readOnly: null };
+        const initial = { ...report, diagnostics: [], createReason: null, blocks: [original] };
+        let current = initial;
+        mockIPC((command) => (command === 'read_hosts' ? current : Promise.reject('stale')));
+        const user = openHosts();
+        await user.click(await screen.findByRole('button', { name: 'Edit reports' }));
+        await user.type(screen.getByLabelText('Alias'), '-new');
+        current = {
+            ...initial,
+            revision: 'external',
+            blocks: [
+                {
+                    ...original,
+                    aliases: [present ? 'reports' : 'renamed'],
+                    settings: [{ ...original.settings[0], value: 'external.example.org' }],
+                },
+            ],
+        };
+        await user.click(screen.getByRole('button', { name: 'Preview changes' }));
+        await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+        if (present) await screen.findByRole('button', { name: 'Preview changes' });
+        else await screen.findByText(/no longer available for editing/);
+        expect(screen.getByDisplayValue('reports-new')).toBeDefined();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(await screen.findByText('external.example.org')).toBeDefined();
+        expect(screen.queryByText('server.example.org')).toBeNull();
+    },
+);
+
+it('creates the first config only after reviewing and approving a preview', async () => {
+    const calls: string[] = [];
+    mockIPC((command, args) => {
+        calls.push(command);
+        if (command === 'read_hosts') {
+            return { status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] };
+        }
+        if (command === 'preview_host') {
+            expect(args).toMatchObject({
+                session: { target: null, revision: 'missing', draft: { alias: 'newbox', destination: 'internal.net' } },
+            });
+            return {
+                id: 'p1',
+                file: '~/.ssh/config',
+                line: 1,
+                earlier: [],
+                diff: [{ kind: 'add', line: 1, text: 'Host newbox' }],
+            };
+        }
+        expect(args).toEqual({ id: 'p1' });
+        return {
+            backup: null,
+            report: {
+                ...report,
+                diagnostics: [],
+                createReason: null,
+                blocks: [{ ...report.blocks[0], aliases: ['newbox'], readOnly: null }],
+            },
+        };
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'New host' }));
+    await user.type(screen.getByLabelText('Alias'), 'newbox');
+    await user.type(screen.getByLabelText('Destination'), 'internal.net');
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }));
+    const save = await screen.findByRole('button', { name: 'Save changes' });
+    expect(calls).toEqual(['read_hosts', 'preview_host']);
+    await user.click(save);
+    expect((await screen.findByRole('table')).textContent).toContain('newbox');
+    expect(calls).toEqual(['read_hosts', 'preview_host', 'save_host']);
 });
 
 it('offers native recovery guidance without asking desktop users to open the app', async () => {

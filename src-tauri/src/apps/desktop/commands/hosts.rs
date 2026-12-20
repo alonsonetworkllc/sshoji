@@ -1,11 +1,41 @@
-use crate::domains::hosts::{types::HostReport, use_cases::read};
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Manager};
+
+use crate::domains::hosts::types::{EditError, EditorSession, HostPreview, HostReport, SaveResult};
+use crate::domains::hosts::use_cases::{preview, read, save};
+
+fn home() -> Option<PathBuf> {
+    std::env::home_dir().filter(|path| path.is_absolute())
+}
 
 #[tauri::command]
 pub async fn read_hosts() -> Result<HostReport, &'static str> {
-    let home = std::env::home_dir()
-        .filter(|path| path.is_absolute())
-        .ok_or("homeUnavailable")?;
+    let home = home().ok_or("homeUnavailable")?;
     tauri::async_runtime::spawn_blocking(move || read::execute(&home))
         .await
         .map_err(|_| "readFailed")
+}
+
+#[tauri::command]
+pub async fn preview_host(
+    app: AppHandle,
+    session: EditorSession,
+) -> Result<HostPreview, EditError> {
+    let home = home().ok_or(EditError::Unsafe)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        preview::execute(&home, &app.state::<preview::Reviews>(), session)
+    })
+    .await
+    .map_err(|_| EditError::Unsafe)?
+}
+
+#[tauri::command]
+pub async fn save_host(app: AppHandle, id: String) -> Result<SaveResult, EditError> {
+    let home = home().ok_or(EditError::Unsafe)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        save::execute(&home, &app.state::<preview::Reviews>(), &id)
+    })
+    .await
+    .map_err(|_| EditError::WriteFailed)?
 }

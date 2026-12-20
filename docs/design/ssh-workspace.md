@@ -26,7 +26,7 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Hosts is read-only. Search matches aliases, destinations, users and key paths. Reload reads the files again. Keys still shows a reference panel. Editing, organization and key management are planned.
+Hosts supports search, creation and editing. Search matches aliases, destinations, users and key paths. Reload reads the files again. Keys still shows a reference panel. Organization and key management are planned.
 
 ## Business rules
 
@@ -40,7 +40,6 @@ Hosts is read-only. Search matches aliases, destinations, users and key paths. R
 - The request to put a dropped key in `~/.ssh` does not say to delete the original. Copy rather than move. Moving would need explicit deletion consent and recovery behavior.
 - A machine in the workspace represents a configured alias, not a remote server. Two aliases for one destination can carry different notes. If users want server-wide notes, they need a separate way to identify that server.
 - Groups can overlap. Restricting a machine to one group would prevent organizing by both client and environment.
-- Support direct edits to unambiguous literal hosts first. Patterns, shared declarations and conditional settings remain visible with source locations. Editing those safely would require showing every affected target, which can be unknowable for patterns.
 
 ## Design
 
@@ -65,6 +64,10 @@ The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` a
 
 [OpenSSH](https://man.openbsd.org/ssh_config) normally takes the first value it finds. Multiple `IdentityFile` directives accumulate. Preserve order, quoting, comments, source boundaries and unrecognized options. A list sort must never become file order. Expand permitted includes in place, detect cycles and report partial reads. Never run config-supplied commands, including `Match exec`, to discover settings. Label anything that cannot be resolved statically.
 
+**New host** appends a declaration to `~/.ssh/config`. **Edit** updates a unique, unconditional alias in its original file, including a permitted include. Open **Read only** on a row to see why it cannot be edited. Shared aliases, patterns, conditional blocks and repeated aliases stay read-only. Resolve incomplete reads before editing so the app can check for duplicate aliases.
+
+`preview_host` takes the draft, the revision from `read_hosts` and the original alias for an edit. Review the target file, line numbers, changed directives and earlier rules that may take precedence. `save_host` accepts only the current preview ID. If the files change, reload and review the draft against the new contents. Cancel does not write anything.
+
 Only an approved change to an unchanged, safe source may replace a file.
 
 ```mermaid
@@ -80,7 +83,7 @@ flowchart TD
     G -->|Success| H["Read both views again"]
 ```
 
-A missing config can be created explicitly. An inaccessible or malformed file is not empty. Bind a preview to its source revision and target identity. Reject unsafe links, stale sources and changes that would alter unrelated blocks. Stage a private file in the same directory, preserve restrictive access and retain a private backup of the previous contents.
+The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original under `~/.sshui/backups/`, outside the include tree. The save confirmation shows the backup path. To undo a change, compare that backup with the current file and restore the desired lines.
 
 ### Organize machines
 

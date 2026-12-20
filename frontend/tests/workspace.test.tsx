@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 it('returns from the key reference to the host browser using the sidebar', async () => {
-    mockIPC(() => ({ status: 'missing', blocks: [], diagnostics: [] }));
+    mockIPC(() => ({ status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] }));
     const user = userEvent.setup();
     const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
     render(
@@ -31,4 +31,10 @@ it('returns from the key reference to the host browser using the sidebar', async
     const panel = await screen.findByRole('tabpanel', { name: 'Hosts' });
     expect(panel.contains(await screen.findByText('No SSH config found'))).toBe(true);
     expect(screen.queryByRole('tabpanel', { name: 'Keys' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'New host' }));
+    await user.type(screen.getByLabelText('Alias'), 'not-saved');
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    await user.click(hosts);
+    expect(await screen.findByDisplayValue('not-saved')).toBeDefined();
 });

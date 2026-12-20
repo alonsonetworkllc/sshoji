@@ -1,23 +1,34 @@
+use std::collections::HashMap;
 use std::path::Path;
 
-use super::super::repositories::config::{Config, Failure, FileId};
-use super::super::types::{Code, Diagnostic, HostBlock, HostReport, Kind, Setting, Status};
+use sha2::{Digest, Sha256};
 
-mod syntax;
+use super::super::repositories::config::write;
+use super::super::repositories::config::{Config, Failure, FileId};
+use super::super::types::{
+    Code, Diagnostic, EditReason, HostBlock, HostReport, Kind, Setting, Source, Status,
+};
+use super::patch;
+
+pub(super) mod syntax;
 use syntax::Directive;
 
-const MAIN: &str = "~/.ssh/config";
+pub(super) const MAIN: &str = "~/.ssh/config";
+const OUTPUT_LIMIT: usize = 4 * 1024 * 1024;
 
 /// Inspect the user's config without evaluating commands or resolving inheritance.
 pub fn execute(home: &Path) -> HostReport {
-    let mut report = HostReport {
-        status: Status::Empty,
-        blocks: Vec::new(),
-        diagnostics: Vec::new(),
-    };
+    let mut report = HostReport::default();
     if let Err(failure) = read(home, &mut report) {
         match failure {
-            Failure::Missing => report.status = Status::Missing,
+            Failure::Missing => {
+                report.status = Status::Missing;
+                report.sources.push(Source {
+                    path: "config".into(),
+                    id: None,
+                    text: String::new(),
+                });
+            }
             Failure::Problem(code) => {
                 report.status = if code == Code::Malformed {
                     Status::Malformed
@@ -32,21 +43,105 @@ pub fn execute(home: &Path) -> HostReport {
             }
         }
     }
+    annotate(home, &mut report);
     report
+}
+
+fn annotate(home: &Path, report: &mut HostReport) {
+    let mut digest = Sha256::new();
+    let mut protection = HashMap::new();
+    for source in &report.sources {
+        let label = source.label();
+        digest.update(label.len().to_le_bytes());
+        digest.update(label.as_bytes());
+        digest.update([u8::from(source.id.is_some())]);
+        if let Some((device, inode)) = source.id {
+            digest.update(device.to_le_bytes());
+            digest.update(inode.to_le_bytes());
+            digest.update(source.text.len().to_le_bytes());
+            digest.update(source.text.as_bytes());
+        }
+        let reason = if !cfg!(any(target_os = "macos", target_os = "linux")) {
+            Some(EditReason::Platform)
+        } else if !report.diagnostics.is_empty() {
+            Some(EditReason::Incomplete)
+        } else {
+            match write::check(home, source) {
+                Ok(()) => None,
+                Err(super::super::types::EditError::Stale) => {
+                    report.diagnostics.push(Diagnostic {
+                        code: Code::Unreadable,
+                        file: label.clone(),
+                        line: 1,
+                    });
+                    Some(EditReason::Incomplete)
+                }
+                Err(_) => Some(EditReason::Unsafe),
+            }
+        };
+        digest.update([u8::from(reason.is_some())]);
+        protection.insert(label, reason);
+    }
+    report.revision = format!("{:x}", digest.finalize());
+    if !report.diagnostics.is_empty() {
+        protection
+            .values_mut()
+            .for_each(|reason| *reason = Some(EditReason::Incomplete));
+    }
+    report.create_reason = protection
+        .get(MAIN)
+        .copied()
+        .unwrap_or(Some(EditReason::Incomplete));
+
+    let mut counts = HashMap::new();
+    for alias in report.blocks.iter().flat_map(|block| &block.aliases) {
+        *counts.entry(alias.to_ascii_lowercase()).or_insert(0) += 1;
+    }
+    for block in &mut report.blocks {
+        block.read_only = patch::reason(block)
+            .or(block.read_only)
+            .or_else(|| {
+                let alias = block.aliases.first()?;
+                (counts[&alias.to_ascii_lowercase()] > 1).then_some(EditReason::Repeated)
+            })
+            .or_else(|| protection[&block.file]);
+    }
 }
 
 fn read(home: &Path, report: &mut HostReport) -> Result<(), Failure> {
     let mut config = Config::open(home)?;
     let (id, text) = config.read(Path::new("config"), &[])?;
-    Reader {
+    let mut reader = Reader {
         report,
         config,
         stack: vec![id],
         files_left: 255,
-        output_left: 4 * 1024 * 1024,
-    }
-    .source(MAIN, &text, None, &[]);
+        output_left: OUTPUT_LIMIT,
+    };
+    reader.source(MAIN, &text, None, &[]);
+    report.output_used = OUTPUT_LIMIT - reader.output_left;
+    report.sources.push(Source {
+        path: "config".into(),
+        id: Some(id),
+        text,
+    });
     Ok(())
+}
+
+fn line_cost(file: &str, raw: &str) -> usize {
+    128 + file.len() + raw.len()
+}
+
+// Only unconditional declarations change; include and inherited-scope costs stay fixed.
+pub(super) fn fits(report: &HostReport, file: &str, before: &str, after: &str) -> bool {
+    let cost = |text: &str| {
+        text.lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(|raw| line_cost(file, raw))
+            .sum::<usize>()
+    };
+    report.output_used + cost(after) <= OUTPUT_LIMIT + cost(before)
 }
 
 struct Reader<'a> {
@@ -83,8 +178,7 @@ impl Reader<'_> {
                 self.report.status = Status::Ready;
             }
             // Nested includes can copy a long source path or condition onto many short lines.
-            let cost =
-                128 + file.len() + raw.len() + inherited.iter().map(String::len).sum::<usize>();
+            let cost = line_cost(file, raw) + inherited.iter().map(String::len).sum::<usize>();
             if self.output_left < cost {
                 self.diagnostic(file, line, Code::Limit);
                 return;
@@ -117,6 +211,7 @@ impl Reader<'_> {
                     };
                     active = Some(self.report.blocks.len());
                     self.report.blocks.push(HostBlock {
+                        read_only: None,
                         kind,
                         file: file.into(),
                         line,
@@ -129,6 +224,7 @@ impl Reader<'_> {
                     let blocks = &mut self.report.blocks;
                     let index = *active.get_or_insert_with(|| {
                         blocks.push(HostBlock {
+                            read_only: Some(EditReason::Conditional),
                             kind: Kind::Global,
                             file: file.into(),
                             line,
@@ -146,6 +242,9 @@ impl Reader<'_> {
                     });
                 }
                 Directive::Include(patterns) => {
+                    if let Some(index) = active {
+                        self.report.blocks[index].read_only = Some(EditReason::Ambiguous);
+                    }
                     for pattern in patterns {
                         let cost = 128 + file.len();
                         if self.stack.len() >= 16 || self.files_left == 0 || self.output_left < cost
@@ -198,12 +297,15 @@ impl Reader<'_> {
             self.files_left -= 1;
             match result {
                 Ok((id, text)) => {
-                    let label = format!("~/.ssh/{}", path.display());
-                    #[cfg(windows)]
-                    let label = label.replace('\\', "/");
+                    let source = Source {
+                        path,
+                        id: Some(id),
+                        text,
+                    };
                     self.stack.push(id);
-                    self.source(&label, &text, active, scope);
+                    self.source(&source.label(), &source.text, active, scope);
                     self.stack.pop();
+                    self.report.sources.push(source);
                 }
                 Err(Failure::Missing) => self.diagnostic(file, line, Code::Unreadable),
                 Err(Failure::Problem(code)) => self.diagnostic(file, line, code),

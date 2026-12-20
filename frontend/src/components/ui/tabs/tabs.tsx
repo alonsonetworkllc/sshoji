@@ -10,6 +10,7 @@ interface Section {
     label: string;
     icon: ReactNode;
     content: ReactNode;
+    keepMounted?: boolean;
 }
 
 interface Props {
@@ -41,8 +42,8 @@ export function SidebarTabs({ brand, label, sections }: Props) {
                     </TabsList>
                 </LayoutGroup>
             </aside>
-            {sections.map(({ value, content }) => (
-                <TabsPanel key={value} value={value}>
+            {sections.map(({ value, content, keepMounted }) => (
+                <TabsPanel key={value} value={value} keepMounted={keepMounted}>
                     <m.div {...fadeIn}>{content}</m.div>
                 </TabsPanel>
             ))}

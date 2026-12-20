@@ -62,40 +62,44 @@ pub(super) fn parse(keyword: &str, rest: &str) -> Result<Directive, Code> {
     Ok(Directive::Setting(name, value))
 }
 
-fn arguments(rest: &str) -> Result<Vec<String>, Code> {
+fn arguments(mut rest: &str) -> Result<Vec<String>, Code> {
     let mut args = Vec::new();
-    let mut word = String::new();
-    let mut chars = rest.chars().peekable();
-    let mut quote = None;
-    let mut started = false;
-    while let Some(c) = chars.next() {
-        match c {
-            '#' if !started => break,
-            ' ' | '\t' if quote.is_none() => {
-                if started {
-                    args.push(std::mem::take(&mut word));
-                    started = false;
-                }
-                continue;
-            }
-            '\\' if matches!(chars.peek(), Some('\\' | '"' | '\''))
-                || (quote.is_none() && chars.peek() == Some(&' ')) =>
-            {
-                word.push(chars.next().unwrap());
-            }
-            '\'' | '"' if quote.is_none() => quote = Some(c),
-            _ if quote == Some(c) => quote = None,
-            _ => word.push(c),
-        }
-        started = true;
-    }
-    if started {
+    while !rest.is_empty() && !rest.starts_with('#') {
+        let mut word = String::new();
+        let len = argument_len(rest, |c| word.push(c))?;
         args.push(word);
+        rest = rest[len..].trim_start_matches([' ', '\t']);
     }
-    if quote.is_some() || args.is_empty() {
+    if args.is_empty() {
         return Err(Code::Malformed);
     }
     Ok(args)
+}
+
+/// Return the source width of one argument while emitting its decoded characters.
+pub(in crate::domains::hosts::use_cases) fn argument_len(
+    rest: &str,
+    mut emit: impl FnMut(char),
+) -> Result<usize, Code> {
+    let mut chars = rest.char_indices().peekable();
+    let mut quote = None;
+    while let Some((index, c)) = chars.next() {
+        match c {
+            ' ' | '\t' if quote.is_none() => return Ok(index),
+            '\\' if matches!(chars.peek(), Some((_, '\\' | '"' | '\'')))
+                || (quote.is_none() && matches!(chars.peek(), Some((_, ' ')))) =>
+            {
+                emit(chars.next().unwrap().1);
+            }
+            '\'' | '"' if quote.is_none() => quote = Some(c),
+            _ if quote == Some(c) => quote = None,
+            _ => emit(c),
+        }
+    }
+    if quote.is_some() {
+        return Err(Code::Malformed);
+    }
+    Ok(rest.len())
 }
 
 fn criteria(args: Vec<String>) -> Result<Vec<String>, Code> {

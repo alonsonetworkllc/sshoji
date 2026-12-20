@@ -1,0 +1,21 @@
+use super::super::super::types::{EditError, Source};
+
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod unix;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub use unix::{check, replace};
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub fn check(_: &std::path::Path, _: &Source) -> Result<(), EditError> {
+    Err(EditError::ReadOnly)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub fn replace(_: &std::path::Path, _: &Source, _: &str) -> Result<Option<String>, EditError> {
+    Err(EditError::ReadOnly)
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod tests;

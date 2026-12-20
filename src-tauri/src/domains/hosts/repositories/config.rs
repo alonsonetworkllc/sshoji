@@ -5,6 +5,8 @@ use glob::{MatchOptions, Pattern};
 
 use super::super::types::Code;
 
+pub mod write;
+
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]
@@ -15,6 +17,7 @@ mod windows;
 use windows::Directory;
 
 pub type FileId = (u64, u64);
+pub const BYTE_LIMIT: usize = 2 * 1024 * 1024;
 
 pub enum Failure {
     Missing,
@@ -51,7 +54,7 @@ impl Config {
         Ok(Self {
             dir: Directory::open(&root)?,
             root,
-            bytes_left: 2 * 1024 * 1024,
+            bytes_left: BYTE_LIMIT as u64,
             entries_left: 4096,
         })
     }

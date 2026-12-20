@@ -1,11 +1,19 @@
+import { useMemo } from 'react';
 import type { HostBlock } from '@/app/hosts/types';
 import { DataTable } from '@/components/templates/data-table/data-table';
 import { useLocalize } from '@/core/providers';
-import { columns } from './columns';
+import { createColumns } from '@/app/hosts/list/columns';
 import './style.scss';
 
-export function HostTable({ blocks }: { blocks: readonly HostBlock[] }) {
+interface Props {
+    blocks: readonly HostBlock[];
+    onEdit: (block: HostBlock) => void;
+    loading: boolean;
+}
+
+export function HostTable({ blocks, onEdit, loading }: Props) {
     const { t } = useLocalize();
+    const columns = useMemo(() => createColumns(onEdit, loading), [onEdit, loading]);
     return (
         <div className="host-table">
             <DataTable

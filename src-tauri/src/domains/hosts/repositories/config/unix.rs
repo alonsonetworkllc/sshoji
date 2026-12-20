@@ -8,7 +8,7 @@ use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, open, openat, statat};
 
 use super::FileId;
 
-pub(super) struct Directory(File);
+pub(super) struct Directory(pub(super) File);
 
 const READ: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)

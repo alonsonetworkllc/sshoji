@@ -28,19 +28,20 @@ fn reports_only_declared_values_with_source_locations() {
     let report = execute(home.path());
     let file = "~/.ssh/config";
     assert_eq!(
-        serde_json::to_value(report).unwrap(),
+        serde_json::to_value(&report).unwrap(),
         json!({
+            "revision": report.revision, "createReason": report.create_reason,
             "status": "ready", "diagnostics": [], "blocks": [
-                {"kind": "global", "file": file, "line": 2, "aliases": [], "conditions": [],
+                {"kind": "global", "readOnly": "conditional", "file": file, "line": 2, "aliases": [], "conditions": [],
                  "settings": [{"name": "User", "value": "default", "file": file, "line": 2}]},
-                {"kind": "host", "file": file, "line": 3, "aliases": ["web", "web-alt", "*.example", "!old"],
+                {"kind": "host", "readOnly": "shared", "file": file, "line": 3, "aliases": ["web", "web-alt", "*.example", "!old"],
                  "conditions": [], "settings": [
                      {"name": "HostName", "value": "reports.example.org", "file": file, "line": 4},
                      {"name": "Port", "value": "2222", "file": file, "line": 5},
                      {"name": "IdentityFile", "value": "~/Work #1/reports.pem", "file": file, "line": 6},
                      {"name": "IdentityFile", "value": "none", "file": file, "line": 7}
                  ]},
-                {"kind": "host", "file": file, "line": 8, "aliases": ["web"], "conditions": [],
+                {"kind": "host", "readOnly": "repeated", "file": file, "line": 8, "aliases": ["web"], "conditions": [],
                  "settings": [{"name": "User", "value": "analyst", "file": file, "line": 9}]}
             ]
         })

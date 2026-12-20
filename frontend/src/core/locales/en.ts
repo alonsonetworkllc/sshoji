@@ -1,8 +1,11 @@
+import { en as editor } from '@/app/hosts/edit/en';
+
 export const en = {
+    editor,
+    validation: { invalid: 'Check this value.' },
     app: {
         name: 'SSHUI',
         workspace: 'Workspace',
-        readOnly: 'Read only',
         privacy: 'Your SSH files stay on this device.',
         reference: 'Quick reference',
     },
@@ -18,7 +21,22 @@ export const en = {
         readFailed: 'The SSH reader stopped unexpectedly',
         readFailedHelp: 'Reload the configuration. If the problem continues, restart SSHUI.',
         missing: 'No SSH config found',
-        missingHelp: 'Add a config file at ~/.ssh/config, then reload.',
+        missingHelp: 'Saving your first host creates ~/.ssh/config.',
+        newHost: 'New host',
+        edit: 'Edit',
+        saved: 'Host saved.',
+        backup: 'Backup:',
+        locked: 'Read only',
+        reasons: {
+            pattern: 'This pattern can match several hosts.',
+            shared: 'Several aliases share this block.',
+            conditional: 'Global or conditional settings are read-only.',
+            repeated: 'This alias appears in more than one block.',
+            ambiguous: 'This block has repeated settings or includes another file.',
+            incomplete: 'Resolve configuration issues and reload before editing.',
+            unsafe: 'Check file ownership, permissions and links before editing.',
+            platform: 'Safe writes are not available on this platform.',
+        },
         empty: 'No settings in this config',
         emptyHelp: 'The file has no declarations to display.',
         noBlocks: 'No host settings to display',

@@ -1,0 +1,41 @@
+@layer components {
+    .field {
+        display: grid;
+        gap: var(--space-1);
+        min-width: 0;
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+
+        label {
+            font-weight: var(--weight-medium);
+        }
+
+        input {
+            width: 100%;
+            min-width: 0;
+            padding: var(--space-2) var(--space-3);
+            color: var(--ink);
+            background: var(--paper);
+            border: var(--divider);
+            border-radius: var(--radius-control);
+            font: var(--code);
+
+            &:disabled {
+                color: var(--muted);
+                background: var(--sidebar);
+            }
+            &[aria-invalid='true'] {
+                border-color: var(--ink);
+            }
+        }
+
+        [data-slot='field-description'] {
+            color: var(--muted);
+        }
+        [data-slot='field-error'] {
+            padding-inline-start: var(--space-2);
+            border-inline-start: var(--focus);
+            overflow-wrap: anywhere;
+        }
+    }
+}

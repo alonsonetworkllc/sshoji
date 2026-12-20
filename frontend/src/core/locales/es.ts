@@ -1,10 +1,12 @@
+import { es as editor } from '@/app/hosts/edit/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
+    editor,
+    validation: { invalid: 'Revisa este valor.' },
     app: {
         name: 'SSHUI',
         workspace: 'Espacio de trabajo',
-        readOnly: 'Solo lectura',
         privacy: 'Tus archivos SSH se quedan en este dispositivo.',
         reference: 'Referencia rápida',
     },
@@ -20,7 +22,22 @@ export const es: Strings = {
         readFailed: 'La lectura de SSH se interrumpió',
         readFailedHelp: 'Vuelve a cargar la configuración. Si el problema persiste, reinicia SSHUI.',
         missing: 'No se encontró la configuración SSH',
-        missingHelp: 'Crea el archivo ~/.ssh/config y vuelve a cargar la lista.',
+        missingHelp: 'Al guardar el primer equipo se creará ~/.ssh/config.',
+        newHost: 'Nuevo equipo',
+        edit: 'Editar',
+        saved: 'Equipo guardado.',
+        backup: 'Copia de seguridad:',
+        locked: 'Solo lectura',
+        reasons: {
+            pattern: 'Este patrón puede coincidir con varios equipos.',
+            shared: 'Varios alias comparten este bloque.',
+            conditional: 'Los ajustes globales o condicionales son de solo lectura.',
+            repeated: 'Este alias aparece en más de un bloque.',
+            ambiguous: 'Este bloque tiene ajustes repetidos o incluye otro archivo.',
+            incomplete: 'Resuelve los problemas de configuración y vuelve a cargar antes de editar.',
+            unsafe: 'Revisa el propietario, los permisos y los enlaces antes de editar.',
+            platform: 'No se puede guardar de forma segura en esta plataforma.',
+        },
         empty: 'Este archivo no contiene ajustes',
         emptyHelp: 'No hay declaraciones que mostrar.',
         noBlocks: 'No hay ajustes de equipos que mostrar',

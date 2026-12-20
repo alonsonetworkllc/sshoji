@@ -1,4 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
+import { Pencil } from 'lucide-react';
+import * as m from 'motion/react-m';
+import { press } from '@/core/motion';
 import type { HostBlock, Setting } from '@/app/hosts/types';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
 import { useLocalize } from '@/core/providers';
@@ -11,7 +14,13 @@ function searchText(block: HostBlock) {
     return text;
 }
 
-function Scope({ block }: { block: HostBlock }) {
+interface ScopeProps {
+    block: HostBlock;
+    onEdit: (block: HostBlock) => void;
+    loading: boolean;
+}
+
+function Scope({ block, onEdit, loading }: ScopeProps) {
     const { t } = useLocalize();
     return (
         <div className="scope">
@@ -35,6 +44,23 @@ function Scope({ block }: { block: HostBlock }) {
             <small aria-label={t('hosts.source')}>
                 {block.file}:{block.line}
             </small>
+            {block.readOnly ? (
+                <details>
+                    <summary>{t('hosts.locked')}</summary>
+                    <small>{t(`hosts.reasons.${block.readOnly}`)}</small>
+                </details>
+            ) : (
+                <m.button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => onEdit(block)}
+                    aria-label={`${t('hosts.edit')} ${block.aliases[0]}`}
+                    {...press}
+                >
+                    <Pencil aria-hidden="true" />
+                    {t('hosts.edit')}
+                </m.button>
+            )}
         </div>
     );
 }
@@ -62,28 +88,33 @@ function Declarations({ block, identities }: { block: HostBlock; identities: boo
     );
 }
 
-export const columns: ColumnDef<typeof dataTableFeatures, HostBlock>[] = [
-    {
-        id: 'host',
-        accessorFn: searchText,
-        enableGlobalFilter: true,
-        header: function HostHeader() {
-            return useLocalize().t('hosts.host');
+export function createColumns(
+    onEdit: ScopeProps['onEdit'],
+    loading: boolean,
+): ColumnDef<typeof dataTableFeatures, HostBlock>[] {
+    return [
+        {
+            id: 'host',
+            accessorFn: searchText,
+            enableGlobalFilter: true,
+            header: function HostHeader() {
+                return useLocalize().t('hosts.host');
+            },
+            cell: ({ row }) => <Scope block={row.original} onEdit={onEdit} loading={loading} />,
         },
-        cell: ({ row }) => <Scope block={row.original} />,
-    },
-    {
-        id: 'destination',
-        header: function DestinationHeader() {
-            return useLocalize().t('hosts.destination');
+        {
+            id: 'destination',
+            header: function DestinationHeader() {
+                return useLocalize().t('hosts.destination');
+            },
+            cell: ({ row }) => <Declarations block={row.original} identities={false} />,
         },
-        cell: ({ row }) => <Declarations block={row.original} identities={false} />,
-    },
-    {
-        id: 'identity',
-        header: function IdentityHeader() {
-            return useLocalize().t('hosts.identity');
+        {
+            id: 'identity',
+            header: function IdentityHeader() {
+                return useLocalize().t('hosts.identity');
+            },
+            cell: ({ row }) => <Declarations block={row.original} identities />,
         },
-        cell: ({ row }) => <Declarations block={row.original} identities />,
-    },
-];
+    ];
+}

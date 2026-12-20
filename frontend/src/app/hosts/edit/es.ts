@@ -1,0 +1,45 @@
+import type { en } from '@/app/hosts/edit/en';
+
+export const es: typeof en = {
+    create: 'Nuevo host',
+    edit: 'Editar host',
+    summary:
+        'El alias y el destino son obligatorios. Deja en blanco los ajustes opcionales para omitirlos en este bloque.',
+    alias: 'Alias',
+    identity: 'Archivo de identidad {number}',
+    identitiesHelp: 'Introduce las rutas en orden. Quitar una ruta no elimina el archivo.',
+    addIdentity: 'Añadir archivo de identidad',
+    moveUp: 'Subir el archivo de identidad {number}',
+    moveDown: 'Bajar el archivo de identidad {number}',
+    removeIdentity: 'Quitar archivo de identidad {number}',
+    preview: 'Vista previa de los cambios',
+    previewing: 'Preparando la vista previa…',
+    review: 'Revisar cambios',
+    location: 'Ubicación del host tras guardar',
+    earlier: 'Es posible que las reglas anteriores tengan prioridad. Revisa estas ubicaciones antes de guardar:',
+    removed: 'Eliminado',
+    added: 'Añadido',
+    back: 'Volver a editar',
+    cancel: 'Cancelar',
+    save: 'Guardar cambios',
+    saving: 'Guardando…',
+    reload: 'Recargar y conservar borrador',
+    reloading: 'Recargando…',
+    errors: {
+        invalidAlias: 'Introduce un solo alias de host, sin espacios ni comodines.',
+        invalidDestination: 'Introduce un nombre de host o una dirección IP.',
+        invalidUser: 'Introduce un nombre de usuario sin espacios o déjalo en blanco.',
+        invalidPort: 'Introduce un número entero entre 1 y 65535 o déjalo en blanco.',
+        invalidIdentity:
+            'Introduce una ruta en una línea, hasta 4096 bytes. Revisa los códigos de SSH y las referencias a ${VARIABLE}. Usa %% para un signo de porcentaje literal.',
+        collision: 'Este alias ya está en uso. Elige otro.',
+        readOnly:
+            'Esta configuración ya no se puede editar. Cancela para ver los equipos actuales o corrige el archivo y vuelve a cargarlo.',
+        stale: 'La configuración ha cambiado. Recárgala para comparar el borrador con la última versión.',
+        unsafe: 'SSHUI no puede sustituir este archivo de forma segura. Revisa el propietario, los permisos y los enlaces.',
+        writeFailed: 'No se pudieron guardar los cambios. Revisa los permisos del archivo y el espacio disponible.',
+        noChanges: 'No hay cambios que mostrar.',
+        limit: 'El cambio supera el límite de tamaño o de entradas. Redúcelo e inténtalo de nuevo.',
+        failed: 'No se pudo completar la solicitud. Revisa la configuración antes de intentarlo de nuevo.',
+    },
+};

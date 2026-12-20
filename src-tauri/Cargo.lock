@@ -3113,9 +3113,11 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tempfile",
+ "uuid",
  "winapi-util",
  "windows-sys 0.61.2",
 ]

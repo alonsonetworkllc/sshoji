@@ -1,4 +1,5 @@
-import { FileText, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Check, FileText, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import { HostEditor } from '@/app/hosts/edit/template';
 import * as m from 'motion/react-m';
 import { HostTable } from '@/app/hosts/list/table';
 import { useHostList } from '@/app/hosts/list/use-host-list';
@@ -8,17 +9,59 @@ import './browser.scss';
 
 export function HostList() {
     const { t } = useLocalize();
-    const { status, blocks, diagnostics, loading, reload } = useHostList();
+    const {
+        status,
+        blocks,
+        diagnostics,
+        loading,
+        reload,
+        canCreate,
+        createReason,
+        edit,
+        cancel,
+        session,
+        saved,
+        backup,
+    } = useHostList();
+    if (session) return <HostEditor session={session} onCancel={cancel} onSaved={saved} />;
     return (
         <section className="hosts" aria-busy={loading}>
             <header>
                 <h1>{t('hosts.title')}</h1>
                 <code>~/.ssh/config</code>
-                <m.button type="button" onClick={reload} disabled={loading} {...press}>
-                    <RefreshCw aria-hidden="true" />
-                    {t('hosts.reload')}
-                </m.button>
+                <div className="actions">
+                    <m.button type="button" onClick={reload} disabled={loading} {...press}>
+                        <RefreshCw aria-hidden="true" />
+                        {t('hosts.reload')}
+                    </m.button>
+                    {canCreate && (
+                        <m.button
+                            type="button"
+                            className="primary"
+                            onClick={() => edit()}
+                            disabled={loading}
+                            {...press}
+                        >
+                            <Plus aria-hidden="true" />
+                            {t('hosts.newHost')}
+                        </m.button>
+                    )}
+                </div>
             </header>
+            {backup !== undefined && (
+                <div className="notice saved" role="status">
+                    <Check aria-hidden="true" />
+                    <div>
+                        <strong>{t('hosts.saved')}</strong>
+                        {backup && (
+                            <p>
+                                {t('hosts.backup')} <code>{backup}</code>
+                            </p>
+                        )}
+                    </div>
+                </div>
+            )}
+            {createReason && <p>{t(`hosts.reasons.${createReason}`)}</p>}
             {status === 'loading' && <p role="status">{t('hosts.loading')}</p>}
             {status !== 'ready' && status !== 'loading' && (
                 <div className="notice" role="status">
@@ -50,7 +93,7 @@ export function HostList() {
             {blocks.length > 0 && (
                 <>
                     <p>{t('hosts.summary')}</p>
-                    <HostTable blocks={blocks} />
+                    <HostTable blocks={blocks} onEdit={edit} loading={loading} />
                 </>
             )}
         </section>

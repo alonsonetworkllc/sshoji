@@ -9,6 +9,33 @@
             font-weight: var(--weight-medium);
         }
 
+        button,
+        summary {
+            width: fit-content;
+            font: var(--small);
+            cursor: pointer;
+            color: var(--muted);
+        }
+        button {
+            display: inline-flex;
+            gap: var(--space-1);
+            align-items: center;
+            padding: var(--space-1) var(--space-2);
+            color: var(--accent);
+            border: var(--divider);
+            border-radius: var(--radius-control);
+            background: transparent;
+            svg {
+                width: var(--space-3);
+                height: var(--space-3);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                &:enabled:hover {
+                    background: var(--selected);
+                }
+            }
+        }
+
         .pattern {
             display: inline-block;
             margin-inline-start: var(--space-2);

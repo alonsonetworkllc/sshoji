@@ -25,6 +25,7 @@ export function Workspace() {
                         label: t('hosts.title'),
                         icon: <Server aria-hidden="true" />,
                         content: <HostList />,
+                        keepMounted: true,
                     },
                     {
                         value: 'keys',
@@ -50,7 +51,6 @@ export function Workspace() {
             <footer>
                 <ShieldCheck aria-hidden="true" />
                 {t('app.privacy')}
-                <span>{t('app.readOnly')}</span>
             </footer>
         </m.main>
     );
