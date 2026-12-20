@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowUp, FileDiff, FileText, Plus, Save, Trash2, TriangleAlert } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
+import { DirectiveModal } from '@/app/hosts/directives/template';
 import type { HostEditorProps } from '@/app/hosts/edit/machine';
 import { identityLimit } from '@/app/hosts/edit/schema';
 import { useEditHost } from '@/app/hosts/edit/use-edit-host';
@@ -117,6 +119,18 @@ export function HostEditor(props: HostEditorProps) {
         form,
         heading,
         target,
+        source,
+        impact,
+        defaults,
+        multiple,
+        requireDestination,
+        applied,
+        dialog,
+        opening,
+        applying,
+        open,
+        apply,
+        dismiss,
         error,
         preview,
         previewing,
@@ -135,7 +149,30 @@ export function HostEditor(props: HostEditorProps) {
                     {t(preview ? 'editor.review' : target ? 'editor.edit' : 'editor.create')}
                 </h1>
                 {target && <code dir="ltr">{target}</code>}
+                {source && !preview && (
+                    <small dir="ltr">
+                        {source.file}:{source.line}
+                    </small>
+                )}
+                {!preview && (
+                    <m.button
+                        type="button"
+                        aria-haspopup="dialog"
+                        disabled={previewing || needsReload || opening}
+                        onClick={open}
+                        {...press}
+                    >
+                        <FileText aria-hidden="true" />
+                        {t(opening ? 'editor.loading' : 'editor.all')}
+                    </m.button>
+                )}
             </header>
+            {impact && (
+                <aside>
+                    <TriangleAlert aria-hidden="true" />
+                    {t(impact)}
+                </aside>
+            )}
             {preview ? (
                 <>
                     <Changes preview={preview} />
@@ -162,14 +199,23 @@ export function HostEditor(props: HostEditorProps) {
             ) : (
                 <form.AppForm>
                     <form.Form>
-                        <p>{t('editor.summary')}</p>
-                        <fieldset disabled={previewing || reloading}>
+                        <p>{t(applied ? 'editor.applied' : 'editor.summary')}</p>
+                        <fieldset disabled={previewing || reloading || opening}>
                             <div className="connection">
-                                <form.AppField name="alias">
-                                    {(field) => <field.TextField label={t('editor.alias')} required />}
-                                </form.AppField>
+                                {multiple ? (
+                                    <div>
+                                        <code dir="ltr">{defaults.alias}</code>
+                                        <p>{t('editor.header')}</p>
+                                    </div>
+                                ) : (
+                                    <form.AppField name="alias">
+                                        {(field) => <field.TextField label={t('editor.alias')} required />}
+                                    </form.AppField>
+                                )}
                                 <form.AppField name="destination">
-                                    {(field) => <field.TextField label={t('hosts.destination')} required />}
+                                    {(field) => (
+                                        <field.TextField label={t('hosts.destination')} required={requireDestination} />
+                                    )}
                                 </form.AppField>
                                 <form.AppField name="user">
                                     {(field) => <field.TextField label={t('hosts.user')} />}
@@ -178,10 +224,10 @@ export function HostEditor(props: HostEditorProps) {
                                     {(field) => <field.TextField label={t('hosts.port')} inputMode="numeric" />}
                                 </form.AppField>
                             </div>
-                            <Identities defaults={props.session.draft} />
+                            <Identities defaults={defaults} />
                         </fieldset>
                         <footer>
-                            {error && (
+                            {error && dialog === null && (
                                 <aside role="alert">
                                     <TriangleAlert aria-hidden="true" />
                                     {t(`editor.errors.${error}`)}
@@ -201,7 +247,7 @@ export function HostEditor(props: HostEditorProps) {
                                     {t(reloading ? 'editor.reloading' : 'editor.reload')}
                                 </m.button>
                             ) : (
-                                <m.button type="submit" className="primary" disabled={previewing} {...press}>
+                                <m.button type="submit" className="primary" disabled={previewing || opening} {...press}>
                                     <FileDiff aria-hidden="true" />
                                     {t(previewing ? 'editor.previewing' : 'editor.preview')}
                                 </m.button>
@@ -210,6 +256,18 @@ export function HostEditor(props: HostEditorProps) {
                     </form.Form>
                 </form.AppForm>
             )}
+            <AnimatePresence>
+                {dialog !== null && (
+                    <DirectiveModal
+                        text={dialog}
+                        onApply={apply}
+                        onCancel={dismiss}
+                        busy={applying || reloading}
+                        onReload={error === 'stale' || error === 'readOnly' ? reload : undefined}
+                        error={error ? t(`editor.errors.${error}`) : null}
+                    />
+                )}
+            </AnimatePresence>
         </section>
     );
 }

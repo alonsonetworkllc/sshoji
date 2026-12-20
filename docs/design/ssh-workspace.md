@@ -60,13 +60,15 @@ The two stores answer different questions. Neither replaces the other.
 ### Inspect and edit hosts
 
 
-The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` and permitted includes under `~/.ssh`. It returns the read status, ordered blocks with source locations and declared settings, and diagnostics. It never returns raw configuration or key contents. An include outside the SSH folder needs approval and stays unread. A reference to an outside `IdentityFile` is just a path, not permission to open it.
+The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` and permitted includes under `~/.ssh`. It returns the read status, ordered blocks with source locations and declared settings, and diagnostics. The list does not receive the raw configuration. An include outside the SSH folder needs approval and stays unread. A reference to an outside `IdentityFile` is just a path, not permission to open it.
 
 [OpenSSH](https://man.openbsd.org/ssh_config) normally takes the first value it finds. Multiple `IdentityFile` directives accumulate. Preserve order, quoting, comments, source boundaries and unrecognized options. A list sort must never become file order. Expand permitted includes in place, detect cycles and report partial reads. Never run config-supplied commands, including `Match exec`, to discover settings. Label anything that cannot be resolved statically.
 
-**New host** appends a declaration to `~/.ssh/config`. **Edit** updates a unique, unconditional alias in its original file, including a permitted include. Open **Read only** on a row to see why it cannot be edited. Shared aliases, patterns, conditional blocks and repeated aliases stay read-only. Resolve incomplete reads before editing so the app can check for duplicate aliases.
+**New host** appends a declaration to `~/.ssh/config`. **Edit** changes one `Host` block in its original file, even when several blocks use the same alias. A shared header stays together. `Host *` matches every host. Check the scope of a rule before changing it. Global settings outside a block, conditional declarations, blocks that contain `Include` and files included more than once are read-only. Open **Read only** to see the reason.
 
-`preview_host` takes the draft, the revision from `read_hosts` and the original alias for an edit. Review the target file, line numbers, changed directives and earlier rules that may take precedence. `save_host` accepts only the current preview ID. If the files change, reload and review the draft against the new contents. Cancel does not write anything.
+The common fields show the first value for each setting and every identity file. **All directives** opens a searchable form. Switch to **Block text** to edit the header, comments and directives together. `read_host_block` returns only that block to the local editor. Commands and comments may contain secrets. The app does not run commands or read key files. **Apply changes** updates the draft, not the file. Do not insert another `Host`, `Match` or `Include`.
+
+`preview_host_block` identifies the source by the revision and row from `read_hosts`, not the sorted table position. Review the file, line numbers, changed text and earlier rules that may take precedence. `save_host` accepts only the current preview ID. If the files change, reload and review the draft against the new contents. If the original block is no longer unique, reopen it from the list. Cancel does not write anything.
 
 Only an approved change to an unchanged, safe source may replace a file.
 

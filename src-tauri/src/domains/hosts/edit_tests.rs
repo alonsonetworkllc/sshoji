@@ -6,21 +6,29 @@ use std::path::Path;
 
 use tempfile::tempdir;
 
-use super::types::{EditError, EditReason, EditorSession, HostDraft, Status};
+use super::types::{BlockSession, EditError, EditReason, HostDraft, Status};
 use super::use_cases::{preview, read, save};
 use preview::Reviews;
 
-fn session(home: &Path, target: Option<&str>) -> EditorSession {
-    EditorSession {
-        revision: read::execute(home).revision,
-        target: target.map(String::from),
-        draft: HostDraft {
+fn session(home: &Path, target: Option<&str>) -> BlockSession {
+    let report = read::execute(home);
+    BlockSession {
+        revision: report.revision,
+        row: target.map(|alias| {
+            report
+                .blocks
+                .iter()
+                .position(|block| block.aliases.iter().any(|a| a == alias))
+                .unwrap()
+        }),
+        text: None,
+        draft: Some(HostDraft {
             alias: "office".into(),
             destination: "work.example.org".into(),
             user: "alice".into(),
             port: "2201".into(),
             identities: vec!["~/Work Keys/office.pem".into(), "~/.ssh/second".into()],
-        },
+        }),
     }
 }
 
@@ -165,7 +173,7 @@ fn refuses_changes_the_reader_cannot_reopen() {
     ));
     assert_eq!(fs::read_to_string(&config).unwrap(), before);
     let mut invalid = session(home, None);
-    invalid.draft.identities = vec!["-----BEGIN PRIVATE KEY-----".into()];
+    invalid.draft.as_mut().unwrap().identities = vec!["-----BEGIN PRIVATE KEY-----".into()];
     assert!(matches!(
         preview::execute(home, &reviews, invalid),
         Err(EditError::InvalidIdentity)
@@ -175,6 +183,69 @@ fn refuses_changes_the_reader_cannot_reopen() {
         preview::execute(home, &reviews, session(home, None)),
         Err(EditError::Limit)
     ));
+}
+
+#[test]
+fn edits_only_the_reviewed_wildcard_block_without_a_destination() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    let path = root.join("config");
+    let original = "Host *\n  User first\nHost *\n  ServerAliveInterval 30 # original\nHost secret\n  ProxyCommand private\n";
+    fs::write(&path, original).unwrap();
+    let reviews = Reviews::default();
+    let mut edit = BlockSession {
+        revision: read::execute(home.path()).revision,
+        row: Some(1),
+        text: None,
+        draft: Some(HostDraft {
+            alias: "*".into(),
+            destination: String::new(),
+            user: "alice".into(),
+            port: String::new(),
+            identities: vec![],
+        }),
+    };
+    let view = preview::read_block(home.path(), &edit).unwrap();
+    assert_eq!(
+        view.text,
+        "Host *\n    User alice\n  ServerAliveInterval 30 # original\n"
+    );
+    edit.text = Some(view.text.replace("30", "60"));
+    edit.draft = None;
+    let review = preview::execute(home.path(), &reviews, edit).unwrap();
+    assert_eq!(review.earlier, ["~/.ssh/config:1"]);
+    assert!(!serde_json::to_string(&review).unwrap().contains("private"));
+    assert_eq!(fs::read_to_string(&path).unwrap(), original);
+    save::execute(home.path(), &reviews, &review.id).unwrap();
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        original.replace(
+            "  ServerAliveInterval 30",
+            "    User alice\n  ServerAliveInterval 60"
+        )
+    );
+}
+
+#[test]
+fn reviews_new_wildcard_against_earlier_literal_hosts_and_opens_partial_drafts() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("config"), "Host demo\n  User alice\n").unwrap();
+    let mut new = session(home.path(), None);
+    for alias in ["", "reports", "reports finance"] {
+        let draft = new.draft.as_mut().unwrap();
+        draft.alias = alias.into();
+        draft.destination.clear();
+        let view = preview::read_block(home.path(), &new).unwrap();
+        assert!(view.text.starts_with(&format!("Host {alias}\n")));
+        assert!(view.text.contains("    User alice\n"));
+    }
+    new.text = Some("Host *\n    ServerAliveInterval 1m30s".into());
+    new.draft = None;
+    let preview = preview::execute(home.path(), &Reviews::default(), new).unwrap();
+    assert_eq!(preview.earlier, ["~/.ssh/config:1"]);
 }
 
 #[test]
@@ -192,10 +263,20 @@ fn never_authorizes_ambiguous_targets_or_partial_reads() {
     fs::write(root.join("nested"), "Host indirect\n").unwrap();
     let report = read::execute(home);
     assert_eq!(report.blocks[4].read_only, Some(EditReason::Ambiguous));
-    for target in ["a", "test", "*", "direct", "indirect"] {
+    for target in ["direct", "indirect"] {
         let result = preview::execute(home, &Reviews::default(), session(home, Some(target)));
         assert!(matches!(result, Err(EditError::ReadOnly)));
     }
+    fs::write(&config, "Include nested nested\nHost direct\n").unwrap();
+    let included = session(home, Some("indirect"));
+    assert!(matches!(
+        preview::read_block(home, &included),
+        Err(EditError::ReadOnly)
+    ));
+    assert!(matches!(
+        preview::execute(home, &Reviews::default(), included),
+        Err(EditError::ReadOnly)
+    ));
     fs::write(&config, "Include ../outside\nHost single\n").unwrap();
     assert_eq!(
         read::execute(home).create_reason,

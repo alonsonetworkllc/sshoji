@@ -15,7 +15,7 @@ const report: HostReport = {
         { kind: 'host', file, line: 1, aliases: ['other'], conditions: [], settings: [], readOnly: 'incomplete' },
         {
             kind: 'host',
-            readOnly: 'shared',
+            readOnly: 'incomplete',
             file,
             line: 8,
             aliases: ['reports', 'finance'],
@@ -97,15 +97,56 @@ it('distinguishes missing, inaccessible, empty and malformed configs and reloads
     expect(screen.queryByText('Invalid SSH configuration')).toBeNull();
 });
 
-it('explains why shared or incomplete hosts cannot be edited', async () => {
+it('explains why hosts cannot be edited when the read is incomplete', async () => {
     mockIPC(() => report);
     openHosts();
     await screen.findByRole('table');
-    expect(screen.getByText(/Several aliases share/)).toBeDefined();
+    expect(screen.getAllByText(/Resolve configuration issues/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'New host' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Edit / })).toBeNull();
 });
 
+it('edits the selected wildcard row and carries a full block through review without requiring HostName', async () => {
+    const wildcard = { ...report.blocks[0], aliases: ['*'], readOnly: null };
+    const edited = 'Host *\n  ServerAliveInterval 60\n  User alice\n';
+    const draft = { alias: '*', user: 'alice', destination: '', port: '', identities: [] };
+    const requests: unknown[] = [];
+    mockIPC((command, args) => {
+        if (command === 'read_hosts')
+            return { ...report, createReason: null, diagnostics: [], blocks: [report.blocks[0], wildcard] };
+        requests.push(args);
+        if (command === 'read_host_block')
+            return { draft, text: requests.length === 1 ? edited.replace('60', '30') : edited };
+        if (command === 'preview_host_block')
+            return {
+                id: 'review',
+                file,
+                line: 1,
+                earlier: [],
+                diff: [{ kind: 'add', line: 2, text: '  ServerAliveInterval 60' }],
+            };
+        throw new Error('Unexpected write');
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'Edit *' }));
+    expect(screen.getByText(/matches every host/)).toBeDefined();
+    await user.type(screen.getByLabelText('User'), 'alice');
+    await user.click(screen.getByRole('button', { name: 'All directives' }));
+    const interval = await screen.findByDisplayValue('30');
+    await user.clear(interval);
+    await user.type(interval, '60');
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(await screen.findByRole('button', { name: 'Preview changes' }));
+    expect(await screen.findByText(/ServerAliveInterval 60/)).toBeDefined();
+    expect(requests).toEqual([
+        { session: { revision: 'before', row: 1, draft } },
+        { session: { revision: 'before', row: 1, text: edited } },
+        { session: { revision: 'before', row: 1, text: edited, draft } },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Back to edit' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('table')).toBeDefined();
+});
 it('opens the selected source block and cancels without changing the file', async () => {
     const commands: string[] = [];
     mockIPC((command) => {
@@ -166,9 +207,9 @@ it('creates the first config only after reviewing and approving a preview', asyn
         if (command === 'read_hosts') {
             return { status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] };
         }
-        if (command === 'preview_host') {
+        if (command === 'preview_host_block') {
             expect(args).toMatchObject({
-                session: { target: null, revision: 'missing', draft: { alias: 'newbox', destination: 'internal.net' } },
+                session: { row: null, revision: 'missing', draft: { alias: 'newbox', destination: 'internal.net' } },
             });
             return {
                 id: 'p1',
@@ -195,10 +236,10 @@ it('creates the first config only after reviewing and approving a preview', asyn
     await user.type(screen.getByLabelText('Destination'), 'internal.net');
     await user.click(screen.getByRole('button', { name: 'Preview changes' }));
     const save = await screen.findByRole('button', { name: 'Save changes' });
-    expect(calls).toEqual(['read_hosts', 'preview_host']);
+    expect(calls).toEqual(['read_hosts', 'preview_host_block']);
     await user.click(save);
     expect((await screen.findByRole('table')).textContent).toContain('newbox');
-    expect(calls).toEqual(['read_hosts', 'preview_host', 'save_host']);
+    expect(calls).toEqual(['read_hosts', 'preview_host_block', 'save_host']);
 });
 
 it('offers native recovery guidance without asking desktop users to open the app', async () => {

@@ -4,7 +4,13 @@ export const es: typeof en = {
     create: 'Nuevo host',
     edit: 'Editar host',
     summary:
-        'El alias y el destino son obligatorios. Deja en blanco los ajustes opcionales para omitirlos en este bloque.',
+        'Deja los ajustes en blanco para omitirlos. En Todas las directivas también puedes editar el texto del bloque.',
+    all: 'Todas las directivas',
+    loading: 'Abriendo bloque…',
+    defaults: 'Host * coincide con todos los equipos. Los ajustes anteriores pueden tener prioridad.',
+    broad: 'Este cambio afecta a todos los equipos que coinciden con la regla original o modificada.',
+    header: 'Edita esta línea Host compartida en Todas las directivas.',
+    applied: 'El borrador incluye los cambios del bloque. Revísalos antes de guardar.',
     alias: 'Alias',
     identity: 'Archivo de identidad {number}',
     identitiesHelp: 'Introduce las rutas en orden. Quitar una ruta no elimina el archivo.',
@@ -26,7 +32,9 @@ export const es: typeof en = {
     reload: 'Recargar y conservar borrador',
     reloading: 'Recargando…',
     errors: {
-        invalidAlias: 'Introduce un solo alias de host, sin espacios ni comodines.',
+        invalidBlock:
+            'Introduce un bloque Host con ajustes válidos. No añadas otro Host, Match, Include ni claves privadas.',
+        invalidAlias: 'Introduce un alias o patrón. Usa Todas las directivas para varios patrones.',
         invalidDestination: 'Introduce un nombre de host o una dirección IP.',
         invalidUser: 'Introduce un nombre de usuario sin espacios o déjalo en blanco.',
         invalidPort: 'Introduce un número entero entre 1 y 65535 o déjalo en blanco.',

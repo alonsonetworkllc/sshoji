@@ -3,17 +3,23 @@ import { readHosts, type ReadFailure } from '@/app/hosts/api';
 import type { EditorSession, HostBlock, HostDraft, HostReport, SaveResult } from '@/app/hosts/types';
 
 function draftFrom(block?: HostBlock): HostDraft {
-    const draft: HostDraft = { alias: block?.aliases[0] ?? '', destination: '', user: '', port: '', identities: [] };
+    const draft: HostDraft = {
+        alias: block?.aliases.join(' ') ?? '',
+        destination: '',
+        user: '',
+        port: '',
+        identities: [],
+    };
     for (const { name, value } of block?.settings ?? []) {
         switch (name) {
             case 'HostName':
-                draft.destination = value;
+                draft.destination ||= value;
                 break;
             case 'User':
-                draft.user = value;
+                draft.user ||= value;
                 break;
             case 'Port':
-                draft.port = value;
+                draft.port ||= value;
                 break;
             case 'IdentityFile':
                 draft.identities.push(value);
@@ -48,7 +54,18 @@ export function useHostList() {
         (block?: HostBlock) => {
             if (!report || loading || (block ? block.readOnly : report.createReason)) return;
             setBackup(undefined);
-            setSession({ revision: report.revision, target: block?.aliases[0] ?? null, draft: draftFrom(block) });
+            const draft = draftFrom(block);
+            const repeated =
+                block &&
+                report.blocks.some(
+                    (item) => item !== block && item.file === block.file && item.aliases.join(' ') === draft.alias,
+                );
+            setSession({
+                revision: report.revision,
+                row: block ? report.blocks.indexOf(block) : null,
+                source: block ? { file: block.file, line: block.line, repeated: !!repeated } : undefined,
+                draft,
+            });
         },
         [loading, report],
     );

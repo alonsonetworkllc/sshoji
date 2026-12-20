@@ -1,6 +1,6 @@
 import { attempt } from '@logosdx/utils';
 import { invoke } from '@tauri-apps/api/core';
-import type { EditorSession, HostPreview, HostReport, SaveResult } from '@/app/hosts/types';
+import type { BlockRequest, BlockView, EditorSession, HostPreview, HostReport, SaveResult } from '@/app/hosts/types';
 
 export type ReadFailure = 'homeUnavailable' | 'readFailed' | 'failed';
 
@@ -20,8 +20,12 @@ async function edit<T>(command: string, payload: Record<string, unknown>) {
     return result;
 }
 
+export function readHostBlock(session: BlockRequest) {
+    return edit<BlockView>('read_host_block', { session });
+}
+
 export function previewHost(session: EditorSession) {
-    return edit<HostPreview>('preview_host', { session });
+    return edit<HostPreview>('preview_host_block', { session });
 }
 
 export function saveHost(id: string) {
@@ -31,12 +35,22 @@ export function saveHost(id: string) {
 export async function reloadSession(session: EditorSession): Promise<EditorSession> {
     const report = await readHosts();
     if (typeof report === 'string') throw 'failed';
-    const { target } = session;
-    if (target === null) {
+    const { revision } = report;
+    if (session.row === null) {
         if (report.createReason) throw 'readOnly';
-    } else {
-        const block = report.blocks.find((item) => item.aliases.includes(target));
-        if (!block || block.readOnly) throw 'readOnly';
+        return { ...session, revision };
     }
-    return { ...session, revision: report.revision };
+    const { source } = session;
+    if (source?.repeated) throw 'readOnly';
+    const matches = report.blocks.filter(
+        (item) => (!source || item.file === source.file) && item.aliases.join(' ') === session.draft.alias,
+    );
+    if (matches.length !== 1 || matches[0].readOnly) throw 'readOnly';
+    const [match] = matches;
+    return {
+        ...session,
+        revision,
+        row: report.blocks.indexOf(match),
+        source: { file: match.file, line: match.line, repeated: false },
+    };
 }

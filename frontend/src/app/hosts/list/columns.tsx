@@ -54,7 +54,7 @@ function Scope({ block, onEdit, loading }: ScopeProps) {
                     type="button"
                     disabled={loading}
                     onClick={() => onEdit(block)}
-                    aria-label={`${t('hosts.edit')} ${block.aliases[0]}`}
+                    aria-label={`${t('hosts.edit')} ${block.aliases.join(' ')}`}
                     {...press}
                 >
                     <Pencil aria-hidden="true" />

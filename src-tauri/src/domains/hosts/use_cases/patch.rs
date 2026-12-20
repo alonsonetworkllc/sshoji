@@ -22,27 +22,12 @@ pub fn reason(block: &HostBlock) -> Option<EditReason> {
     if block.kind != Kind::Host || !block.conditions.is_empty() {
         return Some(EditReason::Conditional);
     }
-    let [alias] = block.aliases.as_slice() else {
-        return Some(EditReason::Shared);
-    };
-    if alias.starts_with('!') || alias.contains(['*', '?']) {
-        return Some(EditReason::Pattern);
-    }
-    let mut scalars = [false; 3];
-    for setting in &block.settings {
-        if setting.file != block.file {
-            return Some(EditReason::Ambiguous);
-        }
-        let index = match setting.name {
-            Name::HostName => 0,
-            Name::User => 1,
-            Name::Port => 2,
-            Name::IdentityFile => continue,
-        };
-        if scalars[index] {
-            return Some(EditReason::Ambiguous);
-        }
-        scalars[index] = true;
+    if block
+        .settings
+        .iter()
+        .any(|setting| setting.file != block.file)
+    {
+        return Some(EditReason::Ambiguous);
     }
     None
 }
@@ -57,7 +42,7 @@ fn valid_name(value: &str, extra: &str) -> bool {
 }
 
 // ssh_config(5), TOKENS and ENVIRONMENT VARIABLES. Never expand either here.
-fn valid_expansions(path: &str) -> bool {
+pub(super) fn valid_expansions(path: &str) -> bool {
     let mut chars = path.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
@@ -88,6 +73,13 @@ fn valid_expansions(path: &str) -> bool {
     true
 }
 
+fn same_header(target: Option<&HostBlock>, alias: &str) -> bool {
+    target.is_some_and(|host| match host.aliases.as_slice() {
+        [original] => original == alias,
+        aliases => aliases.join(" ") == alias,
+    })
+}
+
 fn validate(draft: &HostDraft, target: Option<&HostBlock>) -> Result<(), EditError> {
     let host = |s: &str| valid_name(s, "") || s.parse::<Ipv6Addr>().is_ok();
     let unchanged = |name, value: &str| {
@@ -98,10 +90,22 @@ fn validate(draft: &HostDraft, target: Option<&HostBlock>) -> Result<(), EditErr
                 .any(|s| s.name == name && s.value == value)
         })
     };
-    if !host(&draft.alias) && !target.is_some_and(|block| block.aliases[0] == draft.alias) {
+    let pattern = draft.alias.contains(['*', '?'])
+        && draft.alias.len() <= 255
+        && !draft.alias.starts_with('-')
+        && draft
+            .alias
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-*?".contains(&b));
+    if !same_header(target, &draft.alias)
+        && (target.is_some_and(|block| block.aliases.len() > 1) || !(host(&draft.alias) || pattern))
+    {
         return Err(EditError::InvalidAlias);
     }
-    if !host(&draft.destination) && !unchanged(Name::HostName, &draft.destination) {
+    if !(draft.destination.is_empty() && (target.is_some() || pattern))
+        && !host(&draft.destination)
+        && !unchanged(Name::HostName, &draft.destination)
+    {
         return Err(EditError::InvalidDestination);
     }
     if !draft.user.is_empty()
@@ -215,15 +219,36 @@ pub fn apply(
     draft: &HostDraft,
 ) -> Result<Change, EditError> {
     validate(draft, target)?;
-    if report.blocks.iter().any(|block| {
-        !target.is_some_and(|host| host.file == block.file && host.line == block.line)
-            && block
-                .aliases
-                .iter()
-                .any(|alias| alias.eq_ignore_ascii_case(&draft.alias))
-    }) {
+    if !same_header(target, &draft.alias)
+        && report.blocks.iter().any(|block| {
+            !target.is_some_and(|host| host.file == block.file && host.line == block.line)
+                && block
+                    .aliases
+                    .iter()
+                    .any(|alias| alias.eq_ignore_ascii_case(&draft.alias))
+        })
+    {
         return Err(EditError::Collision);
     }
+    render(report, source, target, draft)
+}
+
+// An unfinished new form can be opened in the directive editor, but cannot bypass preview.
+pub(super) fn initial(draft: &HostDraft) -> Result<String, EditError> {
+    let empty = Source {
+        path: Default::default(),
+        id: None,
+        text: String::new(),
+    };
+    render(&HostReport::default(), &empty, None, draft).map(|change| change.text)
+}
+
+fn render(
+    report: &HostReport,
+    source: &Source,
+    target: Option<&HostBlock>,
+    draft: &HostDraft,
+) -> Result<Change, EditError> {
     let other_bytes = report
         .sources
         .iter()
@@ -254,7 +279,21 @@ pub fn apply(
     let mut tail = text;
     if let Some(host) = target {
         change.line = host.line;
-        let mut settings = host.settings.iter().peekable();
+        // The common fields edit the first declaration. The block editor exposes every occurrence.
+        let mut scalars = [false; 3];
+        let mut settings = host
+            .settings
+            .iter()
+            .filter(|setting| {
+                let index = match setting.name {
+                    Name::HostName => 0,
+                    Name::User => 1,
+                    Name::Port => 2,
+                    Name::IdentityFile => return true,
+                };
+                !std::mem::replace(&mut scalars[index], true)
+            })
+            .peekable();
         for (index, raw) in text.split_inclusive('\n').enumerate() {
             let old_line = index + 1;
             tail = &tail[raw.len()..];
@@ -262,7 +301,7 @@ pub fn apply(
                 if raw.ends_with('\n') {
                     eol = if raw.ends_with("\r\n") { "\r\n" } else { "\n" };
                 }
-                Some((host.aliases[0].as_str(), draft.alias.as_str()))
+                (host.aliases.len() == 1).then(|| (host.aliases[0].as_str(), draft.alias.as_str()))
             } else if let Some(setting) = settings.next_if(|s| s.line == old_line) {
                 indent = &raw[..raw.len() - raw.trim_start().len()];
                 let next = match setting.name {

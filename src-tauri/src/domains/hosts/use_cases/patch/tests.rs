@@ -100,21 +100,22 @@ fn appends_after_match_and_quotes_injected_path_characters() {
 }
 
 #[test]
-fn refuses_ambiguous_or_shared_hosts_and_case_insensitive_collisions() {
+fn edits_shared_blocks_as_one_but_rejects_a_new_alias_collision() {
     let mut host = block();
-    host.settings = vec![setting(Name::Port, "22", 2), setting(Name::Port, "23", 3)];
-    assert!(matches!(reason(&host), Some(EditReason::Ambiguous)));
-    host.settings.pop();
+    host.settings = vec![setting(Name::Port, "22", 2)];
     host.settings[0].file = "~/.ssh/other".into();
     assert!(matches!(reason(&host), Some(EditReason::Ambiguous)));
     host.settings.clear();
     host.conditions.push("Host *".into());
     assert!(matches!(reason(&host), Some(EditReason::Conditional)));
     host.conditions.clear();
-    host.aliases = vec!["!demo".into()];
-    assert!(matches!(reason(&host), Some(EditReason::Pattern)));
-    host.aliases = vec!["one".into(), "DEMO".into()];
-    assert!(matches!(reason(&host), Some(EditReason::Shared)));
+    host.aliases = vec![
+        "one".into(),
+        "DEMO".into(),
+        "*.corp".into(),
+        "!old.corp".into(),
+    ];
+    assert_eq!(reason(&host), None);
     let report = HostReport {
         blocks: vec![host],
         ..Default::default()
@@ -200,7 +201,7 @@ fn rejects_injection_and_invalid_ports() {
     }
     edit.port = "65535".into();
     assert!(validate(&edit, None).is_ok());
-    for bad in ["*", "!test", "x y", "-oProxyCommand=bad", "a\nHost b"] {
+    for bad in ["!test", "x y", "-oProxyCommand=bad", "a\nHost b"] {
         edit.alias = bad.into();
         assert!(matches!(
             validate(&edit, None),

@@ -3,7 +3,13 @@ import type { EditError } from '@/app/hosts/types';
 export const en = {
     create: 'New host',
     edit: 'Edit host',
-    summary: 'Alias and destination are required. Leave optional settings blank to omit them from this block.',
+    summary: 'Leave settings blank to omit them. All directives also lets you edit the block as text.',
+    all: 'All directives',
+    loading: 'Opening block…',
+    defaults: 'Host * matches every host. Earlier settings can take precedence.',
+    broad: 'This change affects every host matched by the original or edited rule.',
+    header: 'Edit this shared Host line in All directives.',
+    applied: 'Block changes are in your draft. Review them before saving.',
     alias: 'Alias',
     identity: 'Identity file {number}',
     identitiesHelp: 'Enter paths in order. Removing a path does not delete the file.',
@@ -25,7 +31,9 @@ export const en = {
     reload: 'Reload and keep draft',
     reloading: 'Reloading…',
     errors: {
-        invalidAlias: 'Enter a single host alias without spaces or wildcards.',
+        invalidBlock:
+            'Enter one Host block with valid settings. Do not add another Host, Match, Include or private key.',
+        invalidAlias: 'Enter a single host alias or pattern. Use All directives for multiple patterns.',
         invalidDestination: 'Enter a hostname or IP address.',
         invalidUser: 'Enter a login name without spaces or leave it blank.',
         invalidPort: 'Enter a whole number between 1 and 65535 or leave it blank.',

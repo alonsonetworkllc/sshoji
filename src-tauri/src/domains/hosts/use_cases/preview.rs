@@ -3,10 +3,12 @@ use std::sync::Mutex;
 
 use uuid::Uuid;
 
-use super::super::types::{EditError, EditorSession, HostBlock, HostPreview, Kind, Source};
-use super::{patch, read};
+use super::super::types::{
+    BlockSession, BlockView, EditError, HostBlock, HostPreview, HostReport, Kind, Source,
+};
+use super::{block, patch, read};
 
-// The webview receives a single-use ID, never the file contents or a writable path.
+// Only a single-use ID can authorize the exact replacement held here.
 #[derive(Default)]
 pub struct Reviews(pub(super) Mutex<Option<Pending>>);
 
@@ -17,52 +19,79 @@ pub(super) struct Pending {
     pub text: String,
 }
 
-/// Build a preview against the same declarations the user opened.
-pub fn execute(
-    home: &Path,
-    reviews: &Reviews,
-    session: EditorSession,
-) -> Result<HostPreview, EditError> {
-    let mut pending = reviews.0.lock().map_err(|_| EditError::Unsafe)?;
-    *pending = None;
-    let mut report = read::execute(home);
+fn select<'a>(
+    report: &'a HostReport,
+    session: &BlockSession,
+) -> Result<(Option<&'a HostBlock>, usize), EditError> {
     if report.revision != session.revision {
         return Err(EditError::Stale);
     }
-    let (target, earlier) = if let Some(alias) = &session.target {
-        let index = report
-            .blocks
-            .iter()
-            .position(|block| block.aliases.contains(alias))
-            .ok_or(EditError::Stale)?;
-        let block = &report.blocks[index];
-        if block.read_only.is_some() {
-            return Err(EditError::ReadOnly);
-        }
-        (Some(block), &report.blocks[..index])
-    } else {
-        if report.create_reason.is_some() {
-            return Err(EditError::ReadOnly);
-        }
-        (None, report.blocks.as_slice())
-    };
+    let target = session
+        .row
+        .map(|row| report.blocks.get(row).ok_or(EditError::Stale))
+        .transpose()?;
+    if target
+        .map_or(report.create_reason, |block| block.read_only)
+        .is_some()
+    {
+        return Err(EditError::ReadOnly);
+    }
     let file = target.map_or(read::MAIN, |block| block.file.as_str());
     let index = report
         .sources
         .iter()
         .position(|source| source.label() == file)
         .ok_or(EditError::Stale)?;
+    Ok((target, index))
+}
+
+/// Expose only the selected declaration, and only when the full editor requests it.
+pub fn read_block(home: &Path, session: &BlockSession) -> Result<BlockView, EditError> {
+    let report = read::execute(home);
+    let (target, index) = select(&report, session)?;
+    block::view(&report, &report.sources[index], target, session)
+}
+
+/// Build a preview against the same declarations the user opened.
+pub fn execute(
+    home: &Path,
+    reviews: &Reviews,
+    session: BlockSession,
+) -> Result<HostPreview, EditError> {
+    let mut pending = reviews.0.lock().map_err(|_| EditError::Unsafe)?;
+    *pending = None;
+    let mut report = read::execute(home);
+    let (target, index) = select(&report, &session)?;
+    let earlier = &report.blocks[..session.row.unwrap_or(report.blocks.len())];
     let source = &report.sources[index];
-    let change = patch::apply(&report, source, target, &session.draft)?;
+    let file = target.map_or(read::MAIN, |block| block.file.as_str());
+    let change = match (&session.text, &session.draft) {
+        (None, Some(draft)) => patch::apply(&report, source, target, draft)?,
+        (None, None) => return Err(EditError::NoChanges),
+        (Some(_), _) => block::apply(&report, source, target, &session)?,
+    };
     if !read::fits(&report, file, &source.text, &change.text) {
         return Err(EditError::Limit);
     }
+    let aliases = block::header(&change)?;
+    let broad = aliases.iter().any(|name| name.contains(['*', '?']));
     let preview = HostPreview {
         id: Uuid::new_v4().to_string(),
         file: file.to_owned(),
         line: change.line,
         diff: change.diff,
-        earlier: earlier.iter().filter_map(earlier_rule).collect(),
+        earlier: earlier
+            .iter()
+            .filter(|block| {
+                broad
+                    || block.kind != Kind::Host
+                    || block.aliases.iter().any(|alias| {
+                        alias.contains(['*', '?'])
+                            || aliases.iter().any(|name| name.eq_ignore_ascii_case(alias))
+                    })
+            })
+            .map(|block| format!("{}:{}", block.file, block.line))
+            .collect(),
     };
     *pending = Some(Pending {
         id: preview.id.clone(),
@@ -71,11 +100,4 @@ pub fn execute(
         text: change.text,
     });
     Ok(preview)
-}
-
-fn earlier_rule(block: &HostBlock) -> Option<String> {
-    if block.kind == Kind::Host && !block.aliases.iter().any(|alias| alias.contains(['*', '?'])) {
-        return None;
-    }
-    Some(format!("{}:{}", block.file, block.line))
 }

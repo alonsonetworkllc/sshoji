@@ -101,10 +101,7 @@ impl Source {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum EditReason {
-    Pattern,
-    Shared,
     Conditional,
-    Repeated,
     Ambiguous,
     Incomplete,
     Unsafe,
@@ -114,6 +111,7 @@ pub enum EditReason {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum EditError {
+    InvalidBlock,
     InvalidAlias,
     InvalidDestination,
     InvalidUser,
@@ -130,13 +128,20 @@ pub enum EditError {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct EditorSession {
+pub struct BlockSession {
     pub revision: String,
-    pub target: Option<String>,
+    pub row: Option<usize>,
+    pub text: Option<String>,
+    pub draft: Option<HostDraft>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BlockView {
+    pub text: String,
     pub draft: HostDraft,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HostDraft {
     pub alias: String,

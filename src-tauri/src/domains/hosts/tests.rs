@@ -34,14 +34,14 @@ fn reports_only_declared_values_with_source_locations() {
             "status": "ready", "diagnostics": [], "blocks": [
                 {"kind": "global", "readOnly": "conditional", "file": file, "line": 2, "aliases": [], "conditions": [],
                  "settings": [{"name": "User", "value": "default", "file": file, "line": 2}]},
-                {"kind": "host", "readOnly": "shared", "file": file, "line": 3, "aliases": ["web", "web-alt", "*.example", "!old"],
+                {"kind": "host", "readOnly": report.create_reason, "file": file, "line": 3, "aliases": ["web", "web-alt", "*.example", "!old"],
                  "conditions": [], "settings": [
                      {"name": "HostName", "value": "reports.example.org", "file": file, "line": 4},
                      {"name": "Port", "value": "2222", "file": file, "line": 5},
                      {"name": "IdentityFile", "value": "~/Work #1/reports.pem", "file": file, "line": 6},
                      {"name": "IdentityFile", "value": "none", "file": file, "line": 7}
                  ]},
-                {"kind": "host", "readOnly": "repeated", "file": file, "line": 8, "aliases": ["web"], "conditions": [],
+                {"kind": "host", "readOnly": report.create_reason, "file": file, "line": 8, "aliases": ["web"], "conditions": [],
                  "settings": [{"name": "User", "value": "analyst", "file": file, "line": 9}]}
             ]
         })

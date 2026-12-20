@@ -11,10 +11,21 @@ const encoder = new TextEncoder();
 export const identityLimit = 100;
 
 export function draftSchema(original: HostDraft) {
-    const existing = (value: string) => (value ? address.allow(value) : address);
+    const alias = Joi.alternatives().try(
+        address,
+        Joi.string()
+            .max(255)
+            .pattern(/^(?!-)(?=.*[*?])[a-z0-9._*?-]+$/i),
+    );
+    const destination = original.alias ? address.allow('', original.destination) : address;
     return Joi.object<HostDraft>({
-        alias: existing(original.alias).required().messages({ '*': 'editor.errors.invalidAlias' }),
-        destination: existing(original.destination).required().messages({ '*': 'editor.errors.invalidDestination' }),
+        alias: (original.alias ? alias.allow(original.alias) : alias)
+            .required()
+            .messages({ '*': 'editor.errors.invalidAlias' }),
+        destination: destination
+            .when('alias', { is: Joi.string().pattern(/[*?]/), then: Joi.any().allow('') })
+            .required()
+            .messages({ '*': 'editor.errors.invalidDestination' }),
         user: Joi.string()
             .allow('', original.user)
             .max(255)

@@ -1,13 +1,16 @@
 use crate::domains::hosts::types::{Code, Kind, Name};
 
-pub(super) enum Directive {
+pub(in crate::domains::hosts::use_cases) enum Directive {
     Block(Kind, Vec<String>),
     Include(Vec<String>),
     Setting(Name, String),
     Other,
 }
 
-pub(super) fn parse(keyword: &str, rest: &str) -> Result<Directive, Code> {
+pub(in crate::domains::hosts::use_cases) fn parse(
+    keyword: &str,
+    rest: &str,
+) -> Result<Directive, Code> {
     if keyword.len() + rest.len() > 8192 {
         return Err(Code::Limit);
     }
@@ -62,7 +65,7 @@ pub(super) fn parse(keyword: &str, rest: &str) -> Result<Directive, Code> {
     Ok(Directive::Setting(name, value))
 }
 
-fn arguments(mut rest: &str) -> Result<Vec<String>, Code> {
+pub(in crate::domains::hosts::use_cases) fn arguments(mut rest: &str) -> Result<Vec<String>, Code> {
     let mut args = Vec::new();
     while !rest.is_empty() && !rest.starts_with('#') {
         let mut word = String::new();

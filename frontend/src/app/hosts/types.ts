@@ -28,17 +28,10 @@ export interface HostReport {
     diagnostics: Diagnostic[];
 }
 
-export type EditReason =
-    | 'pattern'
-    | 'shared'
-    | 'conditional'
-    | 'repeated'
-    | 'ambiguous'
-    | 'incomplete'
-    | 'unsafe'
-    | 'platform';
+export type EditReason = 'conditional' | 'ambiguous' | 'incomplete' | 'unsafe' | 'platform';
 
 export type EditError =
+    | 'invalidBlock'
     | 'invalidAlias'
     | 'invalidDestination'
     | 'invalidUser'
@@ -61,9 +54,20 @@ export interface HostDraft {
     identities: string[];
 }
 
-export interface EditorSession {
+export interface BlockRequest {
     revision: string;
-    target: string | null;
+    row: number | null;
+    draft?: HostDraft;
+    text?: string;
+}
+
+export interface EditorSession extends BlockRequest {
+    draft: HostDraft;
+    source?: Source & { repeated: boolean };
+}
+
+export interface BlockView {
+    text: string;
     draft: HostDraft;
 }
 

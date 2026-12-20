@@ -1,7 +1,9 @@
+import { es as directives } from '@/app/hosts/directives/es';
 import { es as editor } from '@/app/hosts/edit/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
+    directives,
     editor,
     validation: { invalid: 'Revisa este valor.' },
     app: {
@@ -29,11 +31,8 @@ export const es: Strings = {
         backup: 'Copia de seguridad:',
         locked: 'Solo lectura',
         reasons: {
-            pattern: 'Este patrón puede coincidir con varios equipos.',
-            shared: 'Varios alias comparten este bloque.',
             conditional: 'Los ajustes globales o condicionales son de solo lectura.',
-            repeated: 'Este alias aparece en más de un bloque.',
-            ambiguous: 'Este bloque tiene ajustes repetidos o incluye otro archivo.',
+            ambiguous: 'El bloque contiene un Include o su archivo se incluye más de una vez.',
             incomplete: 'Resuelve los problemas de configuración y vuelve a cargar antes de editar.',
             unsafe: 'Revisa el propietario, los permisos y los enlaces antes de editar.',
             platform: 'No se puede guardar de forma segura en esta plataforma.',

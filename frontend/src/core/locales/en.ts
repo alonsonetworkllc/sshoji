@@ -1,6 +1,8 @@
+import { en as directives } from '@/app/hosts/directives/en';
 import { en as editor } from '@/app/hosts/edit/en';
 
 export const en = {
+    directives,
     editor,
     validation: { invalid: 'Check this value.' },
     app: {
@@ -28,11 +30,8 @@ export const en = {
         backup: 'Backup:',
         locked: 'Read only',
         reasons: {
-            pattern: 'This pattern can match several hosts.',
-            shared: 'Several aliases share this block.',
             conditional: 'Global or conditional settings are read-only.',
-            repeated: 'This alias appears in more than one block.',
-            ambiguous: 'This block has repeated settings or includes another file.',
+            ambiguous: 'This block contains an Include or its file is included more than once.',
             incomplete: 'Resolve configuration issues and reload before editing.',
             unsafe: 'Check file ownership, permissions and links before editing.',
             platform: 'Safe writes are not available on this platform.',

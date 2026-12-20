@@ -8,7 +8,7 @@ import { Providers } from '@/core/providers';
 
 const session: EditorSession = {
     revision: 'original',
-    target: 'reports',
+    row: 0,
     draft: {
         alias: 'reports',
         destination: 'reports.example.org',
@@ -69,10 +69,10 @@ it('shows field errors together and keeps invalid values out of the preview', as
     mockIPC(invoke);
     const { user } = openEditor({
         revision: 'empty',
-        target: null,
+        row: null,
         draft: { alias: '', destination: '', user: '', port: '', identities: [] },
     });
-    await user.type(screen.getByLabelText('Alias'), 'bad*');
+    await user.type(screen.getByLabelText('Alias'), 'bad host');
     await user.tab();
     expect(await screen.findByText(/Enter a single host alias/)).toBeDefined();
     await user.type(screen.getByLabelText('Port'), '65536');
@@ -91,10 +91,10 @@ it('shows field errors together and keeps invalid values out of the preview', as
     await user.click(button('Remove identity file 1'));
     await user.click(button('Preview changes'));
     expect(await screen.findByRole('button', { name: 'Save changes' })).toBeDefined();
-    expect(invoke).toHaveBeenCalledWith('preview_host', {
+    expect(invoke).toHaveBeenCalledWith('preview_host_block', {
         session: {
             revision: 'empty',
-            target: null,
+            row: null,
             draft: {
                 alias: 'reports-new',
                 destination: 'reports.example.org',
@@ -119,7 +119,7 @@ it('keeps the original target and identity order across review and cancels witho
     expect(screen.getByText('Host reports')).toBeDefined();
     expect(screen.getByText('Host reports-new')).toBeDefined();
     expect(screen.getByText('~/.ssh/config:2')).toBeDefined();
-    expect(invoke).toHaveBeenCalledWith('preview_host', {
+    expect(invoke).toHaveBeenCalledWith('preview_host_block', {
         session: {
             ...session,
             draft: { ...session.draft, alias: 'reports-new', identities: ['~/.ssh/second', '~/Work Keys/reports.pem'] },
@@ -150,7 +150,7 @@ it('previews identities in the chosen order without moving the wrong entry at ei
     await user.click(button('Move identity file 2 down'));
     await user.click(button('Preview changes'));
     await screen.findByRole('button', { name: 'Save changes' });
-    expect(invoke).toHaveBeenCalledWith('preview_host', {
+    expect(invoke).toHaveBeenCalledWith('preview_host_block', {
         session: {
             ...session,
             draft: { ...session.draft, identities: ['~/.ssh/second', '~/Work Keys/reports.pem', '~/.ssh/old'] },
@@ -162,7 +162,7 @@ it('retains a stale draft, requires a new review and saves only the newly approv
     const saved: SaveResult = { backup: '~/.ssh/backup', report: { ...reloaded, revision: 'committed' } };
     const invoke = vi.fn((command: string) => {
         if (command === 'read_hosts') return reloaded;
-        if (command === 'preview_host') return preview;
+        if (command === 'preview_host_block') return preview;
         return Promise.reject('stale');
     });
     mockIPC(invoke);
@@ -179,11 +179,11 @@ it('retains a stale draft, requires a new review and saves only the newly approv
     expect(screen.getByDisplayValue('reports.example.org')).toBeDefined();
     expect(screen.getByDisplayValue('~/.ssh/second')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
-    const retry = vi.fn((command: string) => (command === 'preview_host' ? { ...preview, id: 'second' } : saved));
+    const retry = vi.fn((command: string) => (command === 'preview_host_block' ? { ...preview, id: 'second' } : saved));
     mockIPC(retry);
     await user.click(button('Preview changes'));
     const save = await screen.findByRole('button', { name: 'Save changes' });
-    expect(retry).toHaveBeenCalledWith('preview_host', {
+    expect(retry).toHaveBeenCalledWith('preview_host_block', {
         session: { ...session, revision: 'updated', draft: { ...session.draft, alias: 'reports-new' } },
     });
     expect(onSaved).not.toHaveBeenCalled();
@@ -201,9 +201,32 @@ it('allows an unrelated change without reformatting existing SSH values', async 
     await user.type(screen.getByLabelText('User'), '2');
     await user.click(button('Preview changes'));
     await screen.findByRole('button', { name: 'Save changes' });
-    expect(invoke).toHaveBeenCalledWith('preview_host', {
+    expect(invoke).toHaveBeenCalledWith('preview_host_block', {
         session: { ...session, draft: { ...draft, user: 'analyst2' } },
     });
+});
+
+it('keeps modal edits through a stale revision and validates against the reloaded row', async () => {
+    const text = 'Host reports\n    ServerAliveInterval 30\n';
+    const requests: unknown[] = [];
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return reloaded;
+        if (command !== 'read_host_block') throw new Error('Unexpected save');
+        requests.push(args);
+        if (requests.length === 2) return Promise.reject('stale');
+        return { text, draft: session.draft };
+    });
+    const { user } = openEditor();
+    await user.click(button('All directives'));
+    const field = await screen.findByDisplayValue('30');
+    await user.clear(field);
+    await user.type(field, '45');
+    await user.click(button('Apply changes'));
+    await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+    expect(await screen.findByDisplayValue('45')).toBeDefined();
+    await user.click(await screen.findByRole('button', { name: 'Apply changes' }));
+    await screen.findByText(/Block changes are in your draft/);
+    expect(requests.at(-1)).toEqual({ session: { revision: 'updated', row: 0, text: text.replace('30', '45') } });
 });
 
 it('keeps a rejected rename editable without offering to save it', async () => {

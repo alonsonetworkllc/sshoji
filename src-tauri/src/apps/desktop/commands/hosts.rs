@@ -2,7 +2,9 @@ use std::path::PathBuf;
 
 use tauri::{AppHandle, Manager};
 
-use crate::domains::hosts::types::{EditError, EditorSession, HostPreview, HostReport, SaveResult};
+use crate::domains::hosts::types::{
+    BlockSession, BlockView, EditError, HostPreview, HostReport, SaveResult,
+};
 use crate::domains::hosts::use_cases::{preview, read, save};
 
 fn home() -> Option<PathBuf> {
@@ -18,9 +20,17 @@ pub async fn read_hosts() -> Result<HostReport, &'static str> {
 }
 
 #[tauri::command]
-pub async fn preview_host(
+pub async fn read_host_block(session: BlockSession) -> Result<BlockView, EditError> {
+    let home = home().ok_or(EditError::Unsafe)?;
+    tauri::async_runtime::spawn_blocking(move || preview::read_block(&home, &session))
+        .await
+        .map_err(|_| EditError::Unsafe)?
+}
+
+#[tauri::command]
+pub async fn preview_host_block(
     app: AppHandle,
-    session: EditorSession,
+    session: BlockSession,
 ) -> Result<HostPreview, EditError> {
     let home = home().ok_or(EditError::Unsafe)?;
     tauri::async_runtime::spawn_blocking(move || {

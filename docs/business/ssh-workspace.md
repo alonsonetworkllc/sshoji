@@ -10,6 +10,8 @@ description: What users can configure and organize in the SSH desktop workspace.
 
 Users can view and edit existing SSH configurations and create new ones. They can group configurations and give them descriptions, annotations and icons. SQLite stores the information OpenSSH does not support.
 
+Users can edit a whole `Host` block, including `Host *`. The form shows common settings and opens the full list of SSH directives in a modal.
+
 ## Keys
 
 

@@ -50,6 +50,7 @@ pub fn execute(home: &Path) -> HostReport {
 fn annotate(home: &Path, report: &mut HostReport) {
     let mut digest = Sha256::new();
     let mut protection = HashMap::new();
+    let mut seen = HashMap::new();
     for source in &report.sources {
         let label = source.label();
         digest.update(label.len().to_le_bytes());
@@ -80,7 +81,15 @@ fn annotate(home: &Path, report: &mut HostReport) {
             }
         };
         digest.update([u8::from(reason.is_some())]);
-        protection.insert(label, reason);
+        // Editing one file included twice would also change a different row or scope.
+        if let Some(id) = source.id
+            && let Some(previous) = seen.insert(id, label.clone())
+        {
+            protection.insert(previous, Some(EditReason::Ambiguous));
+            protection.insert(label, Some(EditReason::Ambiguous));
+        } else {
+            protection.insert(label, reason);
+        }
     }
     report.revision = format!("{:x}", digest.finalize());
     if !report.diagnostics.is_empty() {
@@ -93,17 +102,9 @@ fn annotate(home: &Path, report: &mut HostReport) {
         .copied()
         .unwrap_or(Some(EditReason::Incomplete));
 
-    let mut counts = HashMap::new();
-    for alias in report.blocks.iter().flat_map(|block| &block.aliases) {
-        *counts.entry(alias.to_ascii_lowercase()).or_insert(0) += 1;
-    }
     for block in &mut report.blocks {
         block.read_only = patch::reason(block)
             .or(block.read_only)
-            .or_else(|| {
-                let alias = block.aliases.first()?;
-                (counts[&alias.to_ascii_lowercase()] > 1).then_some(EditReason::Repeated)
-            })
             .or_else(|| protection[&block.file]);
     }
 }

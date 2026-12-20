@@ -13,6 +13,9 @@
 
     > header {
         margin-bottom: var(--space-2);
+        > button {
+            margin-inline-start: auto;
+        }
         h1 {
             font: var(--title);
             letter-spacing: var(--tracking-title);
@@ -22,6 +25,10 @@
 
     p {
         color: var(--muted);
+    }
+
+    > aside {
+        margin-block-end: var(--space-4);
     }
 
     header code,
