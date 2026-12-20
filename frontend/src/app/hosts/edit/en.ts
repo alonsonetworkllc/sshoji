@@ -45,6 +45,8 @@ export const en = {
         stale: 'The configuration changed. Reload it to review your draft against the latest version.',
         unsafe: 'SSHUI cannot safely replace this file. Check its ownership, permissions and links.',
         writeFailed: 'Could not save the changes. Check file permissions and available disk space.',
+        workspaceUnavailable:
+            'Cannot update the machine link. Check workspace storage and preview again. Your SSH file is unchanged.',
         noChanges: 'There are no changes to preview.',
         limit: 'The change exceeds the size or entry limit. Reduce it and try again.',
         failed: 'Could not complete the request. Check the configuration before trying again.',

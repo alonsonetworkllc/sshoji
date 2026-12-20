@@ -16,6 +16,7 @@ pub(super) struct Pending {
     pub id: String,
     pub revision: String,
     pub source: Source,
+    pub rename: Option<(usize, Vec<String>)>,
     pub text: String,
 }
 
@@ -96,6 +97,10 @@ pub fn execute(
     *pending = Some(Pending {
         id: preview.id.clone(),
         revision: report.revision,
+        rename: session
+            .row
+            .filter(|&row| report.blocks[row].aliases != aliases)
+            .map(|row| (row, aliases)),
         source: report.sources.swap_remove(index),
         text: change.text,
     });

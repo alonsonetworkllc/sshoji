@@ -1,0 +1,155 @@
+.organize {
+    max-width: var(--measure);
+    overflow-wrap: anywhere;
+
+    header,
+    footer,
+    .choices,
+    button,
+    .choices label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    header {
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+
+        h1 {
+            font: var(--title);
+            letter-spacing: var(--tracking-title);
+            outline: none;
+        }
+
+        p {
+            flex-basis: 100%;
+        }
+    }
+
+    h2 {
+        margin-top: var(--space-4);
+    }
+    p {
+        color: var(--muted);
+    }
+    code {
+        color: var(--accent);
+    }
+
+    > [role] {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        border-inline-start: var(--focus);
+        background: var(--sidebar);
+        padding: var(--space-2) var(--space-3);
+        margin-bottom: var(--space-3);
+        color: var(--ink);
+    }
+
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    > fieldset,
+    form,
+    article {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3);
+    }
+
+    > fieldset > form,
+    article {
+        padding: var(--space-4);
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        background: var(--paper);
+    }
+
+    article p {
+        white-space: pre-wrap;
+        &:empty {
+            display: none;
+        }
+    }
+
+    .field label {
+        display: grid;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    textarea,
+    select,
+    button,
+    .choices label {
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        padding: var(--space-2) var(--space-3);
+        background: var(--paper);
+        color: var(--ink);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+    }
+
+    textarea,
+    select {
+        min-width: 0;
+        width: 100%;
+        resize: vertical;
+    }
+
+    .choices {
+        legend {
+            margin-bottom: var(--space-2);
+            font: var(--small);
+            font-weight: var(--weight-medium);
+        }
+
+        input {
+            accent-color: var(--accent);
+        }
+        label:has(:checked) {
+            background: var(--selected);
+            border-color: var(--accent);
+        }
+    }
+
+    footer {
+        justify-content: flex-end;
+    }
+
+    button,
+    .choices label {
+        cursor: pointer;
+        @media (hover: hover) and (pointer: fine) {
+            &:hover {
+                background: var(--hover);
+            }
+        }
+    }
+
+    button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--paper);
+        @media (hover: hover) and (pointer: fine) {
+            &:enabled:hover {
+                background: var(--ink);
+            }
+        }
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        color: var(--muted);
+        background: var(--sidebar);
+        border-color: var(--stroke);
+    }
+}

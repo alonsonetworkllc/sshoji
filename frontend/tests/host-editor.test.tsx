@@ -159,7 +159,11 @@ it('previews identities in the chosen order without moving the wrong entry at ei
 });
 
 it('retains a stale draft, requires a new review and saves only the newly approved diff', async () => {
-    const saved: SaveResult = { backup: '~/.ssh/backup', report: { ...reloaded, revision: 'committed' } };
+    const saved: SaveResult = {
+        workspacePending: false,
+        backup: '~/.ssh/backup',
+        report: { ...reloaded, revision: 'committed' },
+    };
     const invoke = vi.fn((command: string) => {
         if (command === 'read_hosts') return reloaded;
         if (command === 'preview_host_block') return preview;

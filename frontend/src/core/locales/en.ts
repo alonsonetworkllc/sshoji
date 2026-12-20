@@ -1,8 +1,10 @@
 import { en as directives } from '@/app/hosts/directives/en';
 import { en as editor } from '@/app/hosts/edit/en';
+import { en as organize } from '@/app/workspace/organize/en';
 
 export const en = {
     directives,
+    organize,
     editor,
     validation: { invalid: 'Check this value.' },
     app: {
@@ -12,6 +14,14 @@ export const en = {
         reference: 'Quick reference',
     },
     hosts: {
+        manage: 'Manage groups',
+        organize: 'Organize',
+        filter: 'Filter by group',
+        allGroups: 'All groups',
+        ungrouped: 'Ungrouped',
+        unavailable: 'Organization unavailable. Reload to try again. SSH settings are still visible.',
+        pending: 'SSH file saved. Machine link pending. Reload to reconcile it.',
+        detached: 'Machines awaiting reassignment',
         title: 'Hosts',
         summary: 'In file order. Only declared values are shown, not inherited settings.',
         reload: 'Reload',
@@ -54,7 +64,7 @@ export const en = {
             unsupported: 'Skipped an unsupported expression.',
         },
         search: 'Search hosts',
-        placeholder: 'Search aliases, destinations, users or key paths',
+        placeholder: 'Search hosts, users, keys, groups or descriptions',
         noResults: 'No matching blocks',
         host: 'Host',
         destination: 'Destination',

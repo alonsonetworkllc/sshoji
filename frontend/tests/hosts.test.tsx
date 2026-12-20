@@ -31,6 +31,60 @@ const report: HostReport = {
     diagnostics: [{ file, line: 13, code: 'outside' }],
 };
 
+const emptyWorkspace = { machines: [], groups: [] };
+
+it('filters by individual alias membership without changing the shared edit target', async () => {
+    const base = { file, attached: true, icon: '', annotations: [], description: '', groups: [] };
+    mockIPC((command) =>
+        command === 'read_hosts'
+            ? {
+                  ...report,
+                  diagnostics: [],
+                  createReason: null,
+                  blocks: report.blocks.map((block) => ({ ...block, readOnly: null })),
+              }
+            : {
+                  groups: [{ id: 'g', name: 'Production' }],
+                  machines: [
+                      { ...base, alias: 'other', id: 'a' },
+                      { ...base, alias: 'reports', id: 'b', groups: ['g'], description: 'Metrics' },
+                      { ...base, alias: 'finance', id: 'c' },
+                  ],
+              },
+    );
+    const user = openHosts();
+    const filter = await screen.findByLabelText('Filter by group');
+    for (const term of ['Production', 'metrics']) {
+        const field = screen.getByRole('searchbox');
+        await user.type(field, term);
+        expect(screen.getByText('reports')).toBeDefined();
+        expect(screen.queryByText('other')).toBeNull();
+        await user.clear(field);
+    }
+    await user.selectOptions(filter, 'g');
+    expect(screen.queryByText('other')).toBeNull();
+    expect(screen.getByText('Metrics')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Organize finance' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit reports finance' })).toBeDefined();
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'finance');
+    expect(screen.getByText('No matching blocks')).toBeDefined();
+    await user.clear(search);
+    await user.selectOptions(filter, 'ungrouped');
+    expect(screen.getByText('other')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Organize finance' })).toBeDefined();
+    expect(screen.queryByText('Metrics')).toBeNull();
+    await user.type(search, 'Production');
+    expect(screen.getByText('No matching blocks')).toBeDefined();
+});
+
+it('keeps SSH hosts visible when workspace storage fails', async () => {
+    mockIPC((command) => (command === 'read_hosts' ? { ...report, diagnostics: [] } : Promise.reject('unavailable')));
+    openHosts();
+    expect(await screen.findByText(/Organization unavailable/)).toBeDefined();
+    expect(screen.getByText('finance')).toBeDefined();
+});
+
 function openHosts() {
     render(
         <Providers>
@@ -75,7 +129,7 @@ it('distinguishes missing, inaccessible, empty and malformed configs and reloads
         blocks: [],
         diagnostics: [],
     };
-    mockIPC(() => current);
+    mockIPC((command) => (command === 'read_workspace' ? emptyWorkspace : current));
     const user = openHosts();
     expect(await screen.findByText('No SSH config found')).toBeDefined();
     const reload = screen.getByRole('button', { name: 'Reload' });
@@ -114,6 +168,7 @@ it('edits the selected wildcard row and carries a full block through review with
     mockIPC((command, args) => {
         if (command === 'read_hosts')
             return { ...report, createReason: null, diagnostics: [], blocks: [report.blocks[0], wildcard] };
+        if (command === 'read_workspace') return emptyWorkspace;
         requests.push(args);
         if (command === 'read_host_block')
             return { draft, text: requests.length === 1 ? edited.replace('60', '30') : edited };
@@ -150,6 +205,7 @@ it('edits the selected wildcard row and carries a full block through review with
 it('opens the selected source block and cancels without changing the file', async () => {
     const commands: string[] = [];
     mockIPC((command) => {
+        if (command === 'read_workspace') return emptyWorkspace;
         commands.push(command);
         return {
             ...report,
@@ -203,6 +259,7 @@ it.each([true, false])(
 it('creates the first config only after reviewing and approving a preview', async () => {
     const calls: string[] = [];
     mockIPC((command, args) => {
+        if (command === 'read_workspace') return emptyWorkspace;
         calls.push(command);
         if (command === 'read_hosts') {
             return { status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] };

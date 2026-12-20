@@ -2,6 +2,23 @@
     min-width: 0;
 
     .scope {
+        .alias {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-1);
+            align-items: center;
+            small {
+                flex-basis: 100%;
+                overflow-wrap: anywhere;
+            }
+            svg {
+                color: var(--accent);
+            }
+            button {
+                border: 0;
+                padding: var(--space-1);
+            }
+        }
         display: grid;
         gap: var(--space-1);
 

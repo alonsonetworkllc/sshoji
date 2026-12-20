@@ -42,11 +42,11 @@ fn first_save_requires_a_matching_preview_and_creates_a_private_config() {
     assert!(!home.join(".ssh").exists());
     assert_eq!(preview.line, 1);
     assert!(matches!(
-        save::execute(home, &reviews, "unreviewed"),
+        save::execute(home, Some(&home.join("data")), &reviews, "unreviewed"),
         Err(EditError::Stale)
     ));
     assert!(!config.exists());
-    let saved = save::execute(home, &reviews, &preview.id).unwrap();
+    let saved = save::execute(home, Some(&home.join("data")), &reviews, &preview.id).unwrap();
     assert!(saved.backup.is_none());
     assert_eq!(saved.report.status, Status::Ready);
     assert_eq!(
@@ -58,7 +58,7 @@ fn first_save_requires_a_matching_preview_and_creates_a_private_config() {
         0o600
     );
     assert!(matches!(
-        save::execute(home, &reviews, &preview.id),
+        save::execute(home, Some(&home.join("data")), &reviews, &preview.id),
         Err(EditError::Stale)
     ));
 }
@@ -85,7 +85,7 @@ fn only_patches_the_selected_include_and_never_serializes_unrelated_bytes() {
     assert_eq!(fs::read_to_string(root.join("work.conf")).unwrap(), before);
     let json = serde_json::to_string(&preview).unwrap();
     assert!(!json.contains("never-print") && !json.contains("# keep"));
-    let saved = save::execute(home, &reviews, &preview.id).unwrap();
+    let saved = save::execute(home, Some(&home.join("data")), &reviews, &preview.id).unwrap();
     let backup = home.join(saved.backup.as_ref().unwrap().strip_prefix("~/").unwrap());
     assert_eq!(fs::read_to_string(backup).unwrap(), before);
     assert_eq!(fs::read_to_string(root.join("config")).unwrap(), main);
@@ -119,12 +119,12 @@ fn external_changes_and_superseded_previews_require_another_review() {
     let a = preview::execute(home, &reviews, session(home, None)).unwrap();
     let b = preview::execute(home, &reviews, session(home, None)).unwrap();
     assert!(matches!(
-        save::execute(home, &reviews, &a.id),
+        save::execute(home, Some(&home.join("data")), &reviews, &a.id),
         Err(EditError::Stale)
     ));
     fs::write(root.join("external.conf"), "Host office\n").unwrap();
     assert!(matches!(
-        save::execute(home, &reviews, &b.id),
+        save::execute(home, Some(&home.join("data")), &reviews, &b.id),
         Err(EditError::Stale)
     ));
     assert_eq!(
@@ -135,6 +135,31 @@ fn external_changes_and_superseded_previews_require_another_review() {
         preview::execute(home, &reviews, session(home, None)),
         Err(EditError::Collision)
     ));
+}
+
+#[test]
+fn unavailable_workspace_stops_rename_before_replacement() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    let path = root.join("config");
+    fs::write(&path, "Host old\n").unwrap();
+    let reviews = Reviews::default();
+    let preview =
+        preview::execute(home.path(), &reviews, session(home.path(), Some("old"))).unwrap();
+    let other = crate::domains::workspace_guard(home.path()).unwrap();
+    assert!(matches!(
+        save::execute(home.path(), Some(home.path()), &reviews, &preview.id),
+        Err(EditError::WorkspaceUnavailable)
+    ));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "Host old\n");
+    drop(other);
+    assert!(crate::domains::workspace_guard(home.path()).is_ok());
+    assert!(matches!(
+        save::execute(home.path(), None, &reviews, &preview.id),
+        Err(EditError::WorkspaceUnavailable)
+    ));
+    assert_eq!(fs::read_to_string(path).unwrap(), "Host old\n");
 }
 
 #[test]
@@ -151,7 +176,7 @@ fn refuses_a_save_when_another_include_loses_protection() {
     let preview = preview::execute(home, &reviews, session(home, Some("old"))).unwrap();
     fs::set_permissions(other, fs::Permissions::from_mode(0o666)).unwrap();
     assert!(matches!(
-        save::execute(home, &reviews, &preview.id),
+        save::execute(home, Some(&home.join("data")), &reviews, &preview.id),
         Err(EditError::Stale)
     ));
     assert_eq!(fs::read_to_string(root.join("config")).unwrap(), main);
@@ -217,7 +242,13 @@ fn edits_only_the_reviewed_wildcard_block_without_a_destination() {
     assert_eq!(review.earlier, ["~/.ssh/config:1"]);
     assert!(!serde_json::to_string(&review).unwrap().contains("private"));
     assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    save::execute(home.path(), &reviews, &review.id).unwrap();
+    save::execute(
+        home.path(),
+        Some(&home.path().join("data")),
+        &reviews,
+        &review.id,
+    )
+    .unwrap();
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
         original.replace(

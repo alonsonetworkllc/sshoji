@@ -44,7 +44,13 @@ pub async fn preview_host_block(
 pub async fn save_host(app: AppHandle, id: String) -> Result<SaveResult, EditError> {
     let home = home().ok_or(EditError::Unsafe)?;
     tauri::async_runtime::spawn_blocking(move || {
-        save::execute(&home, &app.state::<preview::Reviews>(), &id)
+        let data = app.path().app_data_dir().ok();
+        save::execute(
+            &home,
+            data.as_deref(),
+            &app.state::<preview::Reviews>(),
+            &id,
+        )
     })
     .await
     .map_err(|_| EditError::WriteFailed)?

@@ -42,6 +42,7 @@ export type EditError =
     | 'stale'
     | 'unsafe'
     | 'writeFailed'
+    | 'workspaceUnavailable'
     | 'noChanges'
     | 'limit'
     | 'failed';
@@ -79,5 +80,6 @@ export interface HostPreview extends Source {
 
 export interface SaveResult {
     backup: string | null;
+    workspacePending: boolean;
     report: HostReport;
 }

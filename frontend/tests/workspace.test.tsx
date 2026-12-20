@@ -12,7 +12,11 @@ afterEach(() => {
 });
 
 it('returns from the key reference to the host browser using the sidebar', async () => {
-    mockIPC(() => ({ status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] }));
+    mockIPC((command) =>
+        command === 'read_workspace'
+            ? { machines: [], groups: [] }
+            : { status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] },
+    );
     const user = userEvent.setup();
     const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
     render(

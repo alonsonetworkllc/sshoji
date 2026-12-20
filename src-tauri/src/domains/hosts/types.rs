@@ -122,6 +122,7 @@ pub enum EditError {
     Stale,
     Unsafe,
     WriteFailed,
+    WorkspaceUnavailable,
     NoChanges,
     Limit,
 }
@@ -175,7 +176,9 @@ pub struct HostPreview {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SaveResult {
+    pub workspace_pending: bool,
     pub backup: Option<String>,
     pub report: HostReport,
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readHosts, type ReadFailure } from '@/app/hosts/api';
+import { useOrganization } from '@/app/hosts/list/use-organization';
 import type { EditorSession, HostBlock, HostDraft, HostReport, SaveResult } from '@/app/hosts/types';
 
 function draftFrom(block?: HostBlock): HostDraft {
@@ -34,6 +35,7 @@ export function useHostList() {
     const [loading, setLoading] = useState(true);
     const [session, setSession] = useState<EditorSession>();
     const [backup, setBackup] = useState<string | null>();
+    const [pending, setPending] = useState(false);
 
     useEffect(() => {
         if (!loading) return;
@@ -70,13 +72,15 @@ export function useHostList() {
         [loading, report],
     );
 
-    function saved({ report, backup }: SaveResult) {
+    function saved({ report, backup, workspacePending }: SaveResult) {
+        setPending(workspacePending);
         setResult(report);
         setBackup(backup);
         setSession(undefined);
     }
 
     function reload() {
+        setPending(false);
         setBackup(undefined);
         setLoading(true);
     }
@@ -98,7 +102,8 @@ export function useHostList() {
         canCreate: report?.createReason === null,
         createReason: report?.createReason,
         status: typeof result === 'string' ? result : displayStatus(result),
-        blocks: report?.blocks ?? [],
+        pending,
+        organization: useOrganization(report, loading),
         diagnostics: report?.diagnostics ?? [],
     };
 }

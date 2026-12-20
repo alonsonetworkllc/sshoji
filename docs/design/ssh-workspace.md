@@ -26,7 +26,7 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Hosts supports search, creation and editing. Search matches aliases, destinations, users and key paths. Reload reads the files again. Keys still shows a reference panel. Organization and key management are planned.
+Hosts supports search, creation, editing and organization. Search matches aliases, destinations, users, key paths, groups and descriptions. Reload reads the files again. Keys still shows a reference panel. Key management is planned.
 
 ## Business rules
 
@@ -38,7 +38,6 @@ Hosts supports search, creation and editing. Search matches aliases, destination
 
 
 - The request to put a dropped key in `~/.ssh` does not say to delete the original. Copy rather than move. Moving would need explicit deletion consent and recovery behavior.
-- A machine in the workspace represents a configured alias, not a remote server. Two aliases for one destination can carry different notes. If users want server-wide notes, they need a separate way to identify that server.
 - Groups can overlap. Restricting a machine to one group would prevent organizing by both client and environment.
 
 ## Design
@@ -90,7 +89,9 @@ The first save creates a private config if it is missing. An inaccessible or mal
 ### Organize machines
 
 
-Membership relates a machine to a group once. An annotation describes one machine.
+Choose **Organize** next to a literal alias to give it an icon, description, notes and group memberships. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but **Edit** still changes the entire SSH block. Choose **Manage groups** to change groups or reassign notes after an external edit. Deleting a group removes memberships, not machines or SSH settings.
+
+The workspace lives in `workspace.sqlite3` in the app data directory. Organization changes never write to SSH files. Each annotation belongs to one machine.
 
 ```mermaid
 erDiagram

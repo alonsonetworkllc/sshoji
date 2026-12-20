@@ -1,0 +1,260 @@
+use std::collections::HashMap;
+
+use rusqlite::{OptionalExtension, Transaction, params};
+use uuid::Uuid;
+
+use super::super::types::{Annotation, Group, Machine, Workspace, WorkspaceError};
+
+pub struct Binding {
+    pub id: String,
+    pub file: String,
+    pub alias: String,
+    pub pending: Option<Pending>,
+}
+
+pub struct Pending {
+    pub alias: String,
+    pub before: Vec<u8>,
+    pub after: Vec<u8>,
+}
+
+pub fn bindings(tx: &Transaction<'_>) -> Result<Vec<Binding>, WorkspaceError> {
+    let mut query = tx.prepare(
+        "SELECT id, file, alias, new_alias, before_hash, after_hash FROM machine
+         LEFT JOIN pending_rename ON machine_id = id WHERE attached = 1",
+    )?;
+    let rows = query.query_map([], |row| {
+        let pending = match row.get(3)? {
+            Some(alias) => Some(Pending {
+                alias,
+                before: row.get(4)?,
+                after: row.get(5)?,
+            }),
+            None => None,
+        };
+        Ok(Binding {
+            id: row.get(0)?,
+            file: row.get(1)?,
+            alias: row.get(2)?,
+            pending,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn prepare_rename(
+    file: &str,
+    old: &str,
+    new: &str,
+    before: &[u8],
+    after: &[u8],
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "INSERT INTO pending_rename(machine_id, new_alias, before_hash, after_hash)
+         SELECT id, ?3, ?4, ?5 FROM machine WHERE file = ?1 AND alias = ?2 AND attached = 1",
+        params![file, old, new, before, after],
+    )?)
+}
+
+pub fn clear_pending(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    tx.execute("DELETE FROM pending_rename WHERE machine_id = ?", [id])?;
+    Ok(())
+}
+
+pub fn attach(
+    file: &str,
+    alias: &str,
+    id: &str,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "UPDATE machine SET file = ?, alias = ?, attached = 1 WHERE id = ?",
+        [file, alias, id],
+    )?)
+}
+
+pub fn create<'a>(
+    entries: impl Iterator<Item = (&'a str, &'a str)>,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    let mut insert = tx.prepare("INSERT INTO machine(id, file, alias) VALUES (?, ?, ?)")?;
+    for (file, alias) in entries {
+        insert.execute(params![Uuid::new_v4().to_string(), file, alias])?;
+    }
+    Ok(())
+}
+
+pub fn detach(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    tx.execute("UPDATE machine SET attached = 0 WHERE id = ?", [id])?;
+    Ok(())
+}
+
+pub fn discard_empty(tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    tx.execute(
+        "DELETE FROM machine WHERE attached = 0 AND description = '' AND icon = ''
+         AND NOT EXISTS (SELECT 1 FROM annotation WHERE machine_id = machine.id)
+         AND NOT EXISTS (SELECT 1 FROM membership WHERE machine_id = machine.id)",
+        [],
+    )?;
+    Ok(())
+}
+
+pub fn reassign(id: &str, target: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    let (file, alias): (String, String) = tx
+        .query_row(
+            "DELETE FROM machine WHERE id = ? AND attached = 1
+         AND description = '' AND icon = ''
+         AND NOT EXISTS (SELECT 1 FROM annotation WHERE machine_id = machine.id)
+         AND NOT EXISTS (SELECT 1 FROM membership WHERE machine_id = machine.id)
+         AND EXISTS (SELECT 1 FROM machine WHERE id = ? AND attached = 0)
+         RETURNING file, alias",
+            [target, id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?
+        .ok_or(WorkspaceError::Conflict)?;
+    attach(&file, &alias, id, tx)
+}
+
+fn changed(count: usize) -> Result<(), WorkspaceError> {
+    if count == 1 {
+        Ok(())
+    } else {
+        Err(WorkspaceError::Stale)
+    }
+}
+
+pub fn update(
+    id: &str,
+    description: &str,
+    icon: &str,
+    groups: &[String],
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "UPDATE machine SET description = ?, icon = ? WHERE id = ? AND attached = 1",
+        [description, icon, id],
+    )?)?;
+    tx.execute("DELETE FROM membership WHERE machine_id = ?", [id])?;
+    let mut insert = tx.prepare("INSERT INTO membership(machine_id, group_id) VALUES (?, ?)")?;
+    for group in groups {
+        insert.execute([id, group])?;
+    }
+    Ok(())
+}
+
+pub fn save_annotation(
+    id: &str,
+    number: Option<i64>,
+    text: &str,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    if let Some(number) = number {
+        return changed(tx.execute(
+            "UPDATE annotation SET text = ? WHERE machine_id = ? AND number = ?
+             AND EXISTS (SELECT 1 FROM machine WHERE id = machine_id AND attached = 1)",
+            params![text, id, number],
+        )?);
+    }
+    changed(tx.execute(
+        "INSERT INTO annotation(machine_id, number, text)
+         SELECT id, next_number, ? FROM machine WHERE id = ? AND attached = 1",
+        [text, id],
+    )?)?;
+    tx.execute(
+        "UPDATE machine SET next_number = next_number + 1 WHERE id = ?",
+        [id],
+    )?;
+    Ok(())
+}
+
+pub fn delete_annotation(
+    id: &str,
+    number: i64,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "DELETE FROM annotation WHERE machine_id = ? AND number = ?
+         AND EXISTS (SELECT 1 FROM machine WHERE id = machine_id AND attached = 1)",
+        params![id, number],
+    )?)
+}
+
+pub fn save_group(
+    id: Option<&str>,
+    name: &str,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    if let Some(id) = id {
+        return changed(tx.execute("UPDATE group_name SET name = ? WHERE id = ?", [name, id])?);
+    }
+    tx.execute(
+        "INSERT INTO group_name(id, name) VALUES (?, ?)",
+        params![Uuid::new_v4().to_string(), name],
+    )?;
+    Ok(())
+}
+
+pub fn delete_group(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    changed(tx.execute("DELETE FROM group_name WHERE id = ?", [id])?)
+}
+
+pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
+    let mut query = tx.prepare(
+        "SELECT id, file, alias, attached, description, icon FROM machine ORDER BY alias, id",
+    )?;
+    let mut machines: Vec<_> = query
+        .query_map([], |row| {
+            Ok(Machine {
+                id: row.get(0)?,
+                file: row.get(1)?,
+                alias: row.get(2)?,
+                attached: row.get(3)?,
+                description: row.get(4)?,
+                icon: row.get(5)?,
+                annotations: Vec::new(),
+                groups: Vec::new(),
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut index: HashMap<_, _> = machines
+        .iter_mut()
+        .map(|m| (m.id.as_str(), (&mut m.annotations, &mut m.groups)))
+        .collect();
+    let mut notes =
+        tx.prepare("SELECT machine_id, number, text FROM annotation ORDER BY machine_id, number")?;
+    let mut rows = notes.query([])?;
+    while let Some(row) = rows.next()? {
+        let id = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|_| WorkspaceError::Failed)?;
+        let (annotations, _) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
+        annotations.push(Annotation {
+            number: row.get(1)?,
+            text: row.get(2)?,
+        });
+    }
+    let mut memberships =
+        tx.prepare("SELECT machine_id, group_id FROM membership ORDER BY machine_id, group_id")?;
+    let mut rows = memberships.query([])?;
+    while let Some(row) = rows.next()? {
+        let id = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|_| WorkspaceError::Failed)?;
+        let (_, groups) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
+        groups.push(row.get(1)?);
+    }
+    let mut query = tx.prepare("SELECT id, name FROM group_name ORDER BY name")?;
+    let groups = query
+        .query_map([], |row| {
+            Ok(Group {
+                id: row.get(0)?,
+                name: row.get(1)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(Workspace { machines, groups })
+}

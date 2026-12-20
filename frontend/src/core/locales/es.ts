@@ -1,9 +1,11 @@
 import { es as directives } from '@/app/hosts/directives/es';
 import { es as editor } from '@/app/hosts/edit/es';
+import { es as organize } from '@/app/workspace/organize/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
     directives,
+    organize,
     editor,
     validation: { invalid: 'Revisa este valor.' },
     app: {
@@ -13,6 +15,14 @@ export const es: Strings = {
         reference: 'Referencia rápida',
     },
     hosts: {
+        manage: 'Gestionar grupos',
+        organize: 'Organizar',
+        filter: 'Filtrar por grupo',
+        allGroups: 'Todos los grupos',
+        ungrouped: 'Sin grupo',
+        unavailable: 'Organización no disponible. Vuelve a cargar para reintentar. La configuración SSH sigue visible.',
+        pending: 'Archivo SSH guardado. Vínculo del equipo pendiente. Vuelve a cargar para reconciliarlo.',
+        detached: 'Equipos pendientes de reasignación',
         title: 'Equipos',
         summary: 'En el orden del archivo. Solo se muestran los valores declarados, no los heredados.',
         reload: 'Recargar',
@@ -55,7 +65,7 @@ export const es: Strings = {
             unsupported: 'Se omitió una expresión no compatible.',
         },
         search: 'Buscar equipos',
-        placeholder: 'Buscar alias, destinos, usuarios o rutas de claves',
+        placeholder: 'Buscar equipos, usuarios, claves, grupos o descripciones',
         noResults: 'No hay bloques que coincidan',
         host: 'Equipo',
         destination: 'Destino',

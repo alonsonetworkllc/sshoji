@@ -1,0 +1,399 @@
+use super::types::{Action::*, Workspace, WorkspaceError};
+use super::use_cases::{organize, rename};
+use crate::domains::hosts::types::HostReport;
+use crate::domains::hosts::use_cases::read;
+use std::path::Path;
+
+const FILE: &str = "~/.ssh/config";
+const BEFORE: &str = "Host one two\n  HostName shared\n";
+const AFTER: &str = "Host two three\n  HostName shared\n";
+
+fn config(home: &Path, text: &str) -> HostReport {
+    let dir = home.join(".ssh");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("config"), text).unwrap();
+    read::execute(home)
+}
+
+fn workspace(home: &Path, report: &HostReport) -> Workspace {
+    organize::execute(home, report, Read).unwrap()
+}
+
+fn id(view: &Workspace, alias: &str) -> String {
+    view.machines
+        .iter()
+        .find(|m| m.alias == alias && m.attached)
+        .unwrap()
+        .id
+        .clone()
+}
+
+#[test]
+fn a_second_save_recovers_the_literal_rename_even_when_patterns_also_changed() {
+    use crate::domains::hosts::{
+        types::BlockSession,
+        use_cases::{preview, save},
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let before = "Host one *.dev !old\n";
+    let after = "Host three *.prod !new\n";
+    let report = config(home, before);
+    let original = id(&workspace(home, &report), "one");
+    let updated = config(home, after);
+    rename::prepare(
+        home,
+        &report,
+        FILE,
+        &report.blocks[0].aliases,
+        &updated.blocks[0].aliases,
+        before,
+        after,
+    )
+    .unwrap();
+    let reviews = preview::Reviews::default();
+    let request = BlockSession {
+        revision: updated.revision,
+        row: Some(0),
+        draft: None,
+        text: Some(format!("{after}    Port 2222\n")),
+    };
+    let review = preview::execute(home, &reviews, request).unwrap();
+    save::execute(home, Some(home), &reviews, &review.id).unwrap();
+    assert_eq!(
+        id(&workspace(home, &read::execute(home)), "three"),
+        original
+    );
+}
+
+#[test]
+fn incomplete_reports_cannot_discard_the_pending_rename() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    rename::prepare(
+        home,
+        &report,
+        FILE,
+        &["one".into(), "two".into()],
+        &["two".into(), "three".into()],
+        BEFORE,
+        AFTER,
+    )
+    .unwrap();
+    let mut incomplete = HostReport::default();
+    incomplete.status = crate::domains::hosts::types::Status::Unreadable;
+    assert_eq!(
+        rename::reconcile(home, &incomplete),
+        Err(WorkspaceError::Unavailable)
+    );
+    assert_eq!(id(&workspace(home, &config(home, AFTER)), "three"), one);
+}
+
+#[test]
+fn ambiguous_header_replacements_never_pair_aliases_by_position() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let original = workspace(home, &report);
+    let one = id(&original, "one");
+    organize::execute(
+        home,
+        &report,
+        SaveAnnotation {
+            id: one.clone(),
+            number: None,
+            text: "keep".into(),
+        },
+    )
+    .unwrap();
+    let after = "Host three four\n  HostName shared\n";
+    rename::prepare(
+        home,
+        &report,
+        FILE,
+        &["one".into(), "two".into()],
+        &["three".into(), "four".into()],
+        BEFORE,
+        after,
+    )
+    .unwrap();
+    let view = workspace(home, &config(home, after));
+    assert!(view.machines.iter().any(|m| m.id == one && !m.attached));
+    assert_ne!(id(&view, "three"), one);
+    assert_ne!(id(&view, "four"), one);
+}
+
+#[test]
+fn unavailable_database_blocks_rename_preparation() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    std::fs::create_dir(home.join("workspace.sqlite3")).unwrap();
+    assert_eq!(
+        rename::prepare(
+            home,
+            &report,
+            FILE,
+            &["one".into(), "two".into()],
+            &["two".into(), "three".into()],
+            BEFORE,
+            AFTER
+        ),
+        Err(WorkspaceError::Unavailable)
+    );
+}
+
+#[test]
+fn invalid_edits_leave_existing_machine_and_notes_intact() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    let run = |action| organize::execute(home, &report, action);
+    for text in ["  ".into(), "a".repeat(4001)] {
+        assert!(matches!(
+            run(SaveAnnotation {
+                id: one.clone(),
+                number: None,
+                text
+            }),
+            Err(WorkspaceError::Invalid)
+        ));
+    }
+    for (description, icon) in [
+        ("a".repeat(1001), String::new()),
+        (String::new(), "b".repeat(65)),
+    ] {
+        assert!(matches!(
+            run(UpdateMachine {
+                id: one.clone(),
+                description,
+                icon,
+                groups: vec![]
+            }),
+            Err(WorkspaceError::Invalid)
+        ));
+    }
+    assert!(matches!(
+        run(SaveGroup {
+            id: None,
+            name: "a".repeat(81)
+        }),
+        Err(WorkspaceError::Invalid)
+    ));
+    let view = run(SaveAnnotation {
+        id: one.clone(),
+        number: None,
+        text: "  first  ".into(),
+    })
+    .unwrap();
+    let machine = view.machines.iter().find(|m| m.id == one).unwrap();
+    assert_eq!(machine.annotations[0].number, 1);
+    assert_eq!(machine.annotations[0].text, "first");
+    assert!(machine.description.is_empty() && machine.icon.is_empty());
+}
+
+#[test]
+fn restart_resolves_both_sides_of_interrupted_rename() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let original = workspace(home, &report);
+    let one = id(&original, "one");
+    organize::execute(
+        home,
+        &report,
+        SaveAnnotation {
+            id: one.clone(),
+            number: None,
+            text: "keep".into(),
+        },
+    )
+    .unwrap();
+    let prepare = || {
+        rename::prepare(
+            home,
+            &report,
+            FILE,
+            &["one".into(), "two".into()],
+            &["two".into(), "three".into()],
+            BEFORE,
+            AFTER,
+        )
+        .unwrap()
+    };
+    prepare();
+    assert_eq!(id(&workspace(home, &report), "one"), one);
+    prepare();
+    let saved = config(home, AFTER);
+    let view = workspace(home, &saved);
+    assert_eq!(id(&view, "three"), one);
+    assert_eq!(id(&view, "two"), id(&original, "two"));
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == one)
+            .unwrap()
+            .annotations[0]
+            .text,
+        "keep"
+    );
+    rename::reconcile(home, &saved).unwrap();
+    assert_eq!(id(&workspace(home, &saved), "three"), one);
+}
+
+#[test]
+fn unexpected_source_never_inherits_a_pending_link() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    organize::execute(
+        home,
+        &report,
+        SaveAnnotation {
+            id: one.clone(),
+            number: None,
+            text: "keep".into(),
+        },
+    )
+    .unwrap();
+    rename::prepare(
+        home,
+        &report,
+        FILE,
+        &["one".into(), "two".into()],
+        &["two".into(), "three".into()],
+        BEFORE,
+        AFTER,
+    )
+    .unwrap();
+    let external = config(home, "Host three two\n  HostName other\n");
+    let view = workspace(home, &external);
+    assert_ne!(id(&view, "three"), one);
+    assert!(view.machines.iter().any(|m| m.id == one && !m.attached));
+}
+
+#[test]
+fn duplicate_aliases_detach_and_reassignment_never_merges_metadata() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let original = workspace(home, &report);
+    let one = id(&original, "one");
+    let two = id(&original, "two");
+    for machine in [&one, &two] {
+        organize::execute(
+            home,
+            &report,
+            SaveAnnotation {
+                id: machine.clone(),
+                number: None,
+                text: machine.clone(),
+            },
+        )
+        .unwrap();
+    }
+    let report = config(home, "Host one two !ignore * ?rule\nHost ONE spare\n");
+    let view = workspace(home, &report);
+    assert_eq!(view.machines.len(), 3);
+    assert!(view.machines.iter().any(|m| m.id == one && !m.attached));
+    let assign = |target| {
+        organize::execute(
+            home,
+            &report,
+            ReassignMachine {
+                id: one.clone(),
+                target,
+            },
+        )
+    };
+    assert!(matches!(assign(two), Err(WorkspaceError::Conflict)));
+    let view = assign(id(&view, "spare")).unwrap();
+    assert_eq!(id(&view, "spare"), one);
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == one)
+            .unwrap()
+            .annotations[0]
+            .text,
+        one
+    );
+}
+
+#[test]
+fn groups_and_numbered_notes_survive_restart_without_changing_config() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    let one = id(&workspace(home, &report), "one");
+    let group = |name: &str| {
+        run(SaveGroup {
+            id: None,
+            name: name.into(),
+        })
+    };
+    group("Alpha").unwrap();
+    assert!(matches!(group(" alpha "), Err(WorkspaceError::Conflict)));
+    let groups: Vec<_> = group("Beta")
+        .unwrap()
+        .groups
+        .into_iter()
+        .map(|g| g.id)
+        .collect();
+    let update = |groups| {
+        run(UpdateMachine {
+            id: one.clone(),
+            description: "prod".into(),
+            icon: "server".into(),
+            groups,
+        })
+    };
+    update(groups.clone()).unwrap();
+    assert!(update(vec!["missing".into()]).is_err());
+    let save = |number, text: &str| {
+        run(SaveAnnotation {
+            id: one.clone(),
+            number,
+            text: text.into(),
+        })
+    };
+    save(None, "first").unwrap();
+    save(None, "second").unwrap();
+    save(Some(1), "edited").unwrap();
+    run(DeleteAnnotation {
+        id: one.clone(),
+        number: 2,
+    })
+    .unwrap();
+    save(None, "third").unwrap();
+    let view = workspace(home, &report);
+    let machine = view.machines.iter().find(|m| m.id == one).unwrap();
+    assert_eq!(machine.groups.len(), 2);
+    assert_eq!(machine.description, "prod");
+    assert_eq!(machine.icon, "server");
+    assert_eq!(machine.annotations[0].text, "edited");
+    assert_eq!(machine.annotations[1].number, 3);
+    run(SaveGroup {
+        id: Some(groups[1].clone()),
+        name: "renamed".into(),
+    })
+    .unwrap();
+    let view = run(DeleteGroup {
+        id: groups[0].clone(),
+    })
+    .unwrap();
+    assert_eq!(view.groups[0].name, "renamed");
+    assert_eq!(
+        view.machines.iter().find(|m| m.id == one).unwrap().groups,
+        groups[1..]
+    );
+    assert_eq!(
+        std::fs::read_to_string(home.join(".ssh/config")).unwrap(),
+        BEFORE
+    );
+}

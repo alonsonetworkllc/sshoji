@@ -46,6 +46,8 @@ export const es: typeof en = {
         stale: 'La configuración ha cambiado. Recárgala para comparar el borrador con la última versión.',
         unsafe: 'SSHUI no puede sustituir este archivo de forma segura. Revisa el propietario, los permisos y los enlaces.',
         writeFailed: 'No se pudieron guardar los cambios. Revisa los permisos del archivo y el espacio disponible.',
+        workspaceUnavailable:
+            'No se puede actualizar el vínculo del equipo. Revisa el almacenamiento y vuelve a la vista previa. No se modificó el archivo SSH.',
         noChanges: 'No hay cambios que mostrar.',
         limit: 'El cambio supera el límite de tamaño o de entradas. Redúcelo e inténtalo de nuevo.',
         failed: 'No se pudo completar la solicitud. Revisa la configuración antes de intentarlo de nuevo.',
