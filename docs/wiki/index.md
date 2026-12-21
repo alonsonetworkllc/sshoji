@@ -3,7 +3,7 @@ type: Index
 description: Where SSHUI reads and edits SSH configuration, manages keys and stores local organization.
 ---
 <wiki-type>repo</wiki-type>
-<scan-sha>2902efd51b7141e84071e2964e5dff5eee11fd50</scan-sha>
+<scan-sha>7e5b773392b144cd0e686806f32906becbb97e48</scan-sha>
 <wiki-schema>1</wiki-schema>
 
 # Project signals
@@ -17,7 +17,7 @@ SSHUI is a local desktop app for inspecting and editing OpenSSH configuration. U
 | Domain | Start here | What it does | Detail |
 |---|---|---|---|
 | hosts | [`src-tauri/src/domains/hosts/`](../../src-tauri/src/domains/hosts) | Inspect and edit OpenSSH host entries | [`docs/wiki/hosts.md`](hosts.md) |
-| keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover and import SSH keys | [`docs/wiki/keys.md`](keys.md) |
+| keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover, import and generate SSH keys | [`docs/wiki/keys.md`](keys.md) |
 | workspace | [`src-tauri/src/domains/workspace/`](../../src-tauri/src/domains/workspace) | Organize machines in local storage | [`docs/wiki/workspace.md`](workspace.md) |
 | desktop | [`src-tauri/src/apps/desktop/`](../../src-tauri/src/apps/desktop) | Connect the React interface to native actions | [`docs/wiki/desktop.md`](desktop.md) |
 

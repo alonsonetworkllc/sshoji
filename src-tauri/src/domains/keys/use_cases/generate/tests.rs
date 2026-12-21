@@ -25,6 +25,10 @@ fn encrypted_pair_round_trips_and_inventory_recognizes_it() {
         assert_eq!(dir.join(name).metadata().unwrap().mode() & 0o777, mode);
     }
     let text = fs::read_to_string(dir.join("work")).unwrap();
+    let reply = serde_json::to_string(&result).unwrap();
+    assert!(!reply.contains(" phrase "));
+    let key_lines = text.lines().filter(|line| line.len() >= 16);
+    assert!(key_lines.clone().all(|line| !reply.contains(line)));
     let encrypted = PrivateKey::from_openssh(&text).unwrap();
     assert!(encrypted.is_encrypted());
     let key = encrypted.decrypt(" phrase ").unwrap();
@@ -39,6 +43,8 @@ fn encrypted_pair_round_trips_and_inventory_recognizes_it() {
     let mut entry = probe::empty(String::new());
     probe::classify(text.trim(), &mut entry);
     assert_eq!(entry.status, Status::Locked);
+    let inventory = serde_json::to_string(&entry).unwrap();
+    assert!(key_lines.clone().all(|line| !inventory.contains(line)));
     assert_eq!(entry.fingerprint, Some(result.fingerprint));
 }
 

@@ -25,10 +25,13 @@ fn copies_exact_bytes_and_requires_explicit_verified_reuse() {
     let import = || sessions.start(&home, &source);
     let result = import();
     assert_eq!(result.status, Imported);
+    let reply = serde_json::to_string(&result).unwrap();
+    assert!(!reply.contains("secret comment"));
+    let key = fs::read_to_string(&source).unwrap();
     assert!(
-        !serde_json::to_string(&result)
-            .unwrap()
-            .contains("PRIVATE KEY")
+        key.lines()
+            .filter(|line| line.len() >= 16)
+            .all(|line| !reply.contains(line))
     );
     let dest = home.join(".ssh/work.pem");
     let bytes = fs::read(&source).unwrap();

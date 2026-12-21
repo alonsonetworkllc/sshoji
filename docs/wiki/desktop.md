@@ -8,52 +8,51 @@ tags: [desktop, frontend, tauri]
 
 ## What it does
 
-SSHUI lets users switch between Hosts and Keys without leaving the current list or draft. The desktop shell connects both views to local files and machine details through Tauri commands. `Workspace` is the whole screen at `/`. The native `workspace` domain owns only the organization data that OpenSSH cannot store.
+The desktop window lets users work with hosts and keys side by side in two tabs. Both tabs use the same host report, so changing a key assignment opens the same editor and review flow as editing the host directly. Generating or importing a key refreshes the inventory without changing the host configuration.
 
 ## How it works
 
-The screen shares one host report across both tabs. Each frontend adapter calls a separate family of native commands.
+The `/` route opens `Workspace`. Its `useWorkspace` hook waits for the host list to finish loading a report before calling `read_keys`. Rust reads the host configuration again to find key references and scans the locations selected in this session. The two reads can see different revisions.
+
+The refresh path depends on what changed. A host save or an added search location reloads the report. A new key only needs another inventory read.
 
 ```mermaid
 flowchart TD
-    %% source: docs/design/ssh-workspace.md, frontend/src/app/workspace/overview/template.tsx, frontend/src/app/workspace/overview/use-workspace.ts
-    %% source: frontend/src/app/hosts/api.ts, frontend/src/app/keys/api.ts, frontend/src/app/workspace/api.ts, src-tauri/src/apps/desktop/mod.rs
-    W["Workspace"] --> H["useHostList"]
-    W --> K["Keys API"]
-    H --> A["Hosts API"]
-    H --> O["Workspace API"]
-    A -->|invoke| CH["commands::hosts"]
-    O -->|invoke| CO["commands::workspace"]
-    K -->|invoke| CK["commands::keys"]
-    CK -.->|key-import| K
+    %% source: docs/design/ssh-workspace.md; frontend/src/app/workspace/overview/use-workspace.ts; frontend/src/app/workspace/overview/template.tsx; frontend/src/app/keys/list/use-key-list.ts; frontend/src/app/keys/generate/use-generate.ts; frontend/src/app/keys/import/use-imports.ts; frontend/src/app/keys/import/use-result.ts; src-tauri/src/apps/desktop/commands/keys.rs
+    A[Open workspace, reload, save host or add location] --> B[Load host report]
+    B --> C[Read key inventory]
+    D[Generate, import or reuse a key] --> E[Request inventory refresh]
+    E --> C
+    C --> F{Revisions match?}
+    F -->|Yes| G[Map key links to host blocks in both tabs]
+    F -->|No| H[Withhold mappings and disable assignment edits]
 ```
 
-`SidebarTabs` keeps both lists mounted. The host list exposes its editor and organization state to Keys. Keys reports when it is editing so the host list and group filters can account for that edit. Both views use the host list’s reload and save callbacks.
+`GenerateKey` sends `name`, `comment`, `passphrase` and `allowEmpty` through `generate_key`. The native command wraps the passphrase in `Zeroizing` and runs generation on a blocking worker. On success the form resets, shows the two paths and fingerprint, and calls `refreshKeys`. The result describes the new pair. It does not replace the inventory.
 
-`useWorkspace` requests an inventory when a host report is ready or an import requests a refresh. For a new report, the inventory is `undefined` until the first read finishes. A refresh for the same report keeps the previous result visible while it runs. `useWorkspace` ignores superseded requests and turns a failed inventory read into `null` without replacing the host report.
-
-The import picker returns results directly. Dropping files on the `main` window starts the same native import routine, but delivers results through `key-import`. `ImportResults` sits outside the tabs, so the user can see the outcome from either view.
+The native picker returns import results directly. Window drops deliver the same result shape through `key-import`. `Workspace` listens above the tabs, so a drop does not depend on the Keys tab being open. A batch triggers a refresh if any item was imported. Resolving a conflict refreshes the inventory on `imported` or `reused`.
 
 ## Where it lives
 
 | Path | Responsibility |
 |---|---|
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx), [`frontend/src/router.ts`](../../frontend/src/router.ts), [`frontend/src/pages/`](../../frontend/src/pages) | Mount the app and route `/` to `Workspace`. |
-| [`frontend/src/app/workspace/overview/`](../../frontend/src/app/workspace/overview) | Compose the tabs, coordinate editors and match inventory links to host blocks. |
-| [`frontend/src/core/`](../../frontend/src/core) | Provide shared form bindings, motion preferences and localization. Spanish browser locales select Spanish. English is the fallback. |
+| [`frontend/src/app/workspace/overview/`](../../frontend/src/app/workspace/overview) | Coordinate tabs, editors, import results and inventory reads. |
+| [`frontend/src/core/`](../../frontend/src/core) | Share form bindings, motion preferences and localization. Spanish browser locales select Spanish. English is the fallback. |
 | [`frontend/src/components/`](../../frontend/src/components) | Share field, tab and table controls, style tokens and list focus behavior. |
-| `frontend/src/app/{hosts,keys,workspace}/api.ts` | Map UI operations to Tauri command names and payloads. |
-| [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs) | Register commands, window events and app state for reviews, key locations and pending imports. |
-| [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Resolve local paths, run blocking work off the UI thread and call Rust use cases. |
+| [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts), [`frontend/src/app/keys/api.ts`](../../frontend/src/app/keys/api.ts), [`frontend/src/app/workspace/api.ts`](../../frontend/src/app/workspace/api.ts) | Map UI actions to native commands, payloads and events. |
+| [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs) | Register commands, window events and session state for reviews, key locations and pending imports. |
+| [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Resolve local paths and dispatch blocking work to Rust use cases. |
+| [`src-tauri/capabilities/key-import.json`](../../src-tauri/capabilities/key-import.json) | Allow the main window to subscribe and unsubscribe from events. |
 
 ## Constraints
 
-- A key link identifies a block by row. `indexKeys` returns no mappings unless the inventory and report revisions match. A row in a newer report could describe another host.
-- The native shell resolves the home and app data directories. `save_host` accepts a review ID, not replacement text. Organization commands reread the host report under `workspace_guard` and reject a stale revision before applying an action.
-- `useBrowserFocus` looks for a pressed row button when an editor closes and loading finishes. Without one, focus falls back to the first search input or enabled button. Keep the search input inside the list for Cmd+F and Ctrl+F to work there.
+- A key link identifies a block by row. If the configuration changed between reads, that row might now describe another host. `indexKeys` requires matching revisions, and the Keys tab blocks assignment edits on stale data.
+- `useWorkspace` ignores superseded reads and only exposes a snapshot for the report object that requested it. A refresh for the same report keeps the previous inventory visible until the read finishes. `undefined` means loading and `null` means unavailable.
+- Outside an editor, Command+F or Ctrl+F selects the list search field. When an editor closes, `useBrowserFocus` waits for loading to finish. If focus is outside the list, it prefers the pressed row button, then the first search field or enabled button.
 
 ## Coupling
 
-- [Hosts](hosts.md) supplies the report, block order and review contract. Changes to block identity affect key mappings and editor reloads.
-- [Keys](keys.md) supplies inventory links and import results. Keep the picker response and the `key-import` event payload aligned.
-- [Workspace](workspace.md) owns machine details and groups. `changeWorkspace` uses the action’s `type` as the command name, so action names, Rust handlers and desktop registration must change together.
+- [Hosts](hosts.md) owns block order, revisions and review sessions. `save_host` takes a review ID rather than replacement file contents. Changes to block identity affect both tabs.
+- [Keys](keys.md) owns generation, import and inventory links. Keep `generate_key` and its caller aligned on empty-passphrase consent and returned metadata. The picker and `key-import` listener share the import result contract.
+- [Workspace](workspace.md) owns machine details and groups. `changeWorkspace` uses the action’s `type` as the native command name and sends the revision with the remaining fields.
