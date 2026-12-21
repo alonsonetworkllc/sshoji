@@ -6,6 +6,7 @@ import type {
     BlockView,
     EditError,
     EditorSession,
+    HostBlock,
     HostDraft,
     HostPreview,
     SaveResult,
@@ -15,25 +16,28 @@ export interface HostEditorProps {
     session: EditorSession;
     onCancel: (refresh: boolean) => void;
     onSaved: (result: SaveResult) => void;
+    summary?: HostBlock;
 }
 
 interface EditorContext extends HostEditorProps {
     preview: HostPreview | null;
     dialog: string | null;
+    original: string | null;
     block: BlockView | null;
     error: EditError | null;
     refreshOnCancel: boolean;
 }
 
 type EditorEvent =
-    | { type: 'preview'; draft: HostDraft }
+    | { type: 'preview'; draft: HostDraft; text?: string }
+    | { type: 'inspect' }
     | { type: 'cancel' }
     | { type: 'back' }
     | { type: 'save'; id: string }
-    | { type: 'open'; draft: HostDraft }
+    | { type: 'open'; draft: HostDraft; text?: string; clean: boolean }
     | { type: 'apply'; text: string }
     | { type: 'dismiss' }
-    | { type: 'reload' };
+    | { type: 'reload'; keepSource: boolean };
 
 const types: { context?: EditorContext; events?: EditorEvent; input?: HostEditorProps } = {};
 
@@ -50,7 +54,28 @@ function request({ context, event }: { context: EditorContext; event: EditorEven
 
     const { revision, row } = context.session;
 
-    return { revision, row, text: context.block?.text, draft: event.draft };
+    return { revision, row, text: event.text ?? context.block?.text, draft: event.draft };
+}
+
+interface SheetRequest {
+    session: BlockRequest;
+    original: string | null;
+    loadOriginal: boolean;
+    clean: boolean;
+}
+
+async function openSheet({ session, original, loadOriginal, clean }: SheetRequest) {
+    if (loadOriginal) {
+        const { revision, row } = session;
+
+        original = (await readHostBlock({ revision, row })).text;
+
+        if (clean) return { original, dialog: original };
+    }
+
+    const { text } = await readHostBlock(session);
+
+    return { original, dialog: text };
 }
 
 export const editorMachine = setup({
@@ -58,6 +83,7 @@ export const editorMachine = setup({
 
     actors: {
         read: fromPromise<BlockView, BlockRequest>(({ input }) => readHostBlock(input)),
+        sheet: fromPromise(({ input }: { input: SheetRequest }) => openSheet(input)),
         preview: fromPromise<HostPreview, EditorSession>(({ input }) => previewHost(input)),
         save: fromPromise<SaveResult, string>(({ input }) => saveHost(input)),
         reload: fromPromise<EditorSession, EditorSession>(({ input }) => reloadSession(input)),
@@ -66,21 +92,40 @@ export const editorMachine = setup({
     context: ({ input }) => ({
         ...input,
         dialog: null,
+        original: null,
         block: null,
         preview: null,
         error: null,
         refreshOnCancel: false,
     }),
-    initial: 'editing',
+    initial: 'start',
     on: { cancel: '.cancelled' },
 
     states: {
+        start: {
+            always: [{ guard: ({ context }) => !!context.summary, target: 'editing' }, { target: 'inspecting' }],
+        },
+        inspecting: {
+            always: {
+                guard: ({ context }) =>
+                    context.session.row === null || !!context.block || context.original !== null || !!context.error,
+                target: 'editing',
+            },
+            invoke: {
+                src: 'read',
+                input: ({ context: { session } }) => ({ revision: session.revision, row: session.row }),
+                onDone: { target: 'editing', actions: assign({ original: ({ event }) => event.output.text }) },
+                onError: { target: 'editing', actions: assign({ error: failure }) },
+            },
+        },
+
         editing: {
             always: {
                 guard: ({ context }) => context.error === 'stale' || context.error === 'readOnly',
                 target: 'conflict',
             },
             on: {
+                inspect: { target: 'inspecting', actions: assign({ error: null }) },
                 preview: { target: 'previewing', actions: assign({ error: null }) },
                 open: { target: 'opening', actions: assign({ error: null }) },
             },
@@ -88,9 +133,18 @@ export const editorMachine = setup({
 
         opening: {
             invoke: {
-                src: 'read',
-                input: request,
-                onDone: { target: 'directives', actions: assign({ dialog: ({ event }) => event.output.text }) },
+                src: 'sheet',
+                input: ({ context, event }) => {
+                    assertEvent(event, 'open');
+
+                    return {
+                        session: request({ context, event }),
+                        original: context.original,
+                        loadOriginal: !!context.summary && context.original === null,
+                        clean: event.clean,
+                    };
+                },
+                onDone: { target: 'directives', actions: assign(({ event }) => event.output) },
                 onError: { target: 'editing', actions: assign({ error: failure }) },
             },
         },
@@ -98,7 +152,7 @@ export const editorMachine = setup({
         directives: {
             on: {
                 dismiss: {
-                    target: 'editing',
+                    target: 'inspecting',
                     actions: assign({
                         dialog: null,
                         error: ({ context }) =>
@@ -161,6 +215,10 @@ export const editorMachine = setup({
         },
 
         reloading: {
+            entry: assign({
+                original: ({ context, event }) =>
+                    event.type === 'reload' && event.keepSource ? context.original : null,
+            }),
             invoke: {
                 src: 'reload',
                 input: ({ context }) => context.session,
@@ -170,7 +228,7 @@ export const editorMachine = setup({
                         target: 'directives',
                         actions: assign({ session: ({ event }) => event.output, error: null }),
                     },
-                    { target: 'editing', actions: assign({ session: ({ event }) => event.output }) },
+                    { target: 'inspecting', actions: assign({ session: ({ event }) => event.output }) },
                 ],
                 onError: [
                     {

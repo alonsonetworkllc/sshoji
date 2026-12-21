@@ -1,6 +1,7 @@
 import { es as directives } from '@/app/hosts/directives/locales/es';
 import { es as editor } from '@/app/hosts/edit/locales/es';
 import { es as organize } from '@/app/workspace/organize/locales/es';
+import { es as keys } from '@/app/keys/locales/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
@@ -12,9 +13,10 @@ export const es: Strings = {
         name: 'SSHUI',
         workspace: 'Espacio de trabajo',
         privacy: 'Tus archivos SSH se quedan en este dispositivo.',
-        reference: 'Referencia rápida',
     },
     hosts: {
+        connection: 'Conexión',
+        details: 'Detalles y notas',
         manage: 'Gestionar grupos',
         organize: 'Organizar',
         filter: 'Filtrar por grupo',
@@ -24,7 +26,6 @@ export const es: Strings = {
         pending: 'Archivo SSH guardado. Vínculo del equipo pendiente. Vuelve a cargar para reconciliarlo.',
         detached: 'Equipos pendientes de reasignación',
         title: 'Equipos',
-        summary: 'En el orden del archivo. Solo se muestran los valores declarados, no los heredados.',
         reload: 'Recargar',
         loading: 'Leyendo la configuración SSH…',
         failed: 'No se pudieron cargar los equipos',
@@ -36,7 +37,6 @@ export const es: Strings = {
         missing: 'No se encontró la configuración SSH',
         missingHelp: 'Al guardar el primer equipo se creará ~/.ssh/config.',
         newHost: 'Nuevo equipo',
-        edit: 'Editar',
         saved: 'Equipo guardado.',
         backup: 'Copia de seguridad:',
         locked: 'Solo lectura',
@@ -65,7 +65,7 @@ export const es: Strings = {
             unsupported: 'Se omitió una expresión no compatible.',
         },
         search: 'Buscar equipos',
-        placeholder: 'Buscar equipos, usuarios, claves, grupos o descripciones',
+        placeholder: 'Buscar equipos',
         noResults: 'No hay bloques que coincidan',
         host: 'Equipo',
         destination: 'Destino',
@@ -81,12 +81,5 @@ export const es: Strings = {
         clear: 'Borrar búsqueda',
         of: 'de',
     },
-    keys: {
-        title: 'Claves',
-        summary: 'SSH usa una clave privada en tu computadora y una clave pública en el equipo remoto.',
-        private: 'Nombre habitual de una clave privada. No compartas este archivo.',
-        public: 'Clave pública del par. Compártela con quien administra el servidor.',
-        pem: 'Extensión habitual de las claves descargadas de AWS.',
-        outside: 'Una identidad también puede apuntar a una clave fuera de la carpeta SSH.',
-    },
+    keys,
 };

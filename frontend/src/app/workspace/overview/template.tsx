@@ -1,17 +1,18 @@
 import { KeyRound, Server, ShieldCheck, SquareTerminal } from 'lucide-react';
-import * as m from 'motion/react-m';
 import { HostList } from '@/app/hosts/list/template';
+import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
-import { Reference } from '@/components/templates/reference/reference';
-import { riseIn } from '@/core/motion';
+import { KeyList } from '@/app/keys/list/template';
+import { useWorkspace } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
 
 export function Workspace() {
     const { t } = useLocalize();
+    const { hosts, inventory, mappings, editingKey, setEditingKey } = useWorkspace();
 
     return (
-        <m.main className="workspace" {...riseIn}>
+        <main className="workspace">
             <SidebarTabs
                 brand={
                     <div className="brand">
@@ -20,12 +21,19 @@ export function Workspace() {
                     </div>
                 }
                 label={t('app.workspace')}
+                footer={
+                    <small title={t('app.privacy')}>
+                        <ShieldCheck aria-hidden="true" />
+                        {t('app.privacy')}
+                    </small>
+                }
                 sections={[
                     {
                         value: 'hosts',
+                        navigation: <GroupFilters hosts={hosts} editingKey={editingKey} />,
                         label: t('hosts.title'),
                         icon: <Server aria-hidden="true" />,
-                        content: <HostList />,
+                        content: <HostList hosts={hosts} mappings={mappings} editingKey={editingKey} />,
                         keepMounted: true,
                     },
                     {
@@ -33,26 +41,19 @@ export function Workspace() {
                         label: t('keys.title'),
                         icon: <KeyRound aria-hidden="true" />,
                         content: (
-                            <Reference
-                                title={t('keys.title')}
-                                summary={t('keys.summary')}
-                                source="~/.ssh/"
-                                heading={t('app.reference')}
-                                entries={[
-                                    ['id_ed25519', t('keys.private')],
-                                    ['id_ed25519.pub', t('keys.public')],
-                                    ['.pem', t('keys.pem')],
-                                    ['IdentityFile', t('keys.outside')],
-                                ]}
+                            <KeyList
+                                report={hosts.report}
+                                inventory={hosts.loading ? undefined : inventory}
+                                onReload={hosts.reload}
+                                onSaved={hosts.saved}
+                                editing={!!hosts.session || !!hosts.organization.editor}
+                                onEditingChange={setEditingKey}
                             />
                         ),
+                        keepMounted: true,
                     },
                 ]}
             />
-            <footer>
-                <ShieldCheck aria-hidden="true" />
-                {t('app.privacy')}
-            </footer>
-        </m.main>
+        </main>
     );
 }

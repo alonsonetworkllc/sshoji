@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HostEditor } from '@/app/hosts/edit/template';
-import type { EditorSession, HostPreview, HostReport, SaveResult } from '@/app/hosts/types';
+import type { BlockView, EditorSession, HostPreview, HostReport, SaveResult } from '@/app/hosts/types';
 import { Providers } from '@/core/providers';
 
 const session: EditorSession = {
@@ -16,6 +16,10 @@ const session: EditorSession = {
         port: '',
         identities: ['~/.ssh/old', '~/.ssh/second'],
     },
+};
+const original = {
+    text: 'Host reports\n  HostName reports.example.org\n  User analyst\n  IdentityFile ~/.ssh/old\n  IdentityFile ~/.ssh/second\n',
+    draft: session.draft,
 };
 const file = '~/.ssh/clients/work.conf';
 const preview: HostPreview = {
@@ -58,6 +62,7 @@ function openEditor(initial = session) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
+const previewRequest = (command: string) => (command === 'read_host_block' ? original : preview);
 
 afterEach(() => {
     cleanup();
@@ -79,6 +84,7 @@ it('shows field errors together and keeps invalid values out of the preview', as
     await user.click(button('Add identity file'));
     await user.click(button('Preview changes'));
     expect(await screen.findByText(/Enter a hostname or IP address/)).toBeDefined();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Alias')));
     expect(screen.getByText(/1 and 65535/)).toBeDefined();
     expect(screen.getByText(/Enter a file path/)).toBeDefined();
     expect(invoke).not.toHaveBeenCalled();
@@ -106,8 +112,69 @@ it('shows field errors together and keeps invalid values out of the preview', as
     });
 });
 
+it('keeps edits made while reading the source and never overlays the read on a later preview', async () => {
+    const pending: { resolve?: (block: BlockView) => void } = {};
+    const invoke = vi.fn((command: string) => {
+        if (command !== 'read_host_block') return preview;
+
+        return new Promise<BlockView>((resolve) => {
+            pending.resolve = resolve;
+        });
+    });
+    mockIPC(invoke);
+
+    const { user } = openEditor();
+    await user.type(screen.getByLabelText('User'), '2');
+    pending.resolve?.({ ...original, text: original.text + '  ServerAliveInterval 60\n' });
+    await screen.findByText('ServerAliveInterval');
+    expect(screen.getByDisplayValue('analyst2')).toBeDefined();
+    await user.click(button('Preview changes'));
+    expect(invoke).toHaveBeenLastCalledWith('preview_host_block', {
+        session: { ...session, draft: { ...session.draft, user: 'analyst2' } },
+    });
+});
+
+it('shows extra settings in source order and keeps the common draft intact when the sheet is cancelled', async () => {
+    const text =
+        original.text + '  User fallback\n  LocalForward 80 localhost:8080 # private\n  VendorOption "a # b"\n';
+    const edited = text.replace('analyst', 'analyst2');
+    const invoke = vi
+        .fn(previewRequest)
+        .mockReturnValueOnce({ text, draft: session.draft })
+        .mockReturnValueOnce({ text: edited, draft: { ...session.draft, user: 'analyst2' } });
+    mockIPC(invoke);
+
+    const { user } = openEditor();
+    const extra = await screen.findByRole('region', { name: 'Additional directives' });
+    expect(extra.textContent).toMatch(/User.*LocalForward.*VendorOption/);
+    expect(screen.getByLabelText('User 2')).toBe(screen.getByDisplayValue('fallback'));
+    expect(screen.getByLabelText('LocalForward')).toBe(screen.getByDisplayValue('80 localhost:8080'));
+    expect(screen.getByLabelText('VendorOption')).toBe(screen.getByDisplayValue('"a # b"'));
+    expect(extra.textContent).not.toMatch(/analyst|reports\.example\.org|IdentityFile|private/);
+    await user.type(screen.getByLabelText('User'), '2');
+    await user.click(button('All directives'));
+    expect(await screen.findByRole('dialog')).toBeDefined();
+    expect(invoke).toHaveBeenLastCalledWith('read_host_block', {
+        session: { ...session, draft: { ...session.draft, user: 'analyst2' } },
+    });
+    expect(screen.queryByRole('button', { name: 'Preview changes' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Alias' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Block text' }));
+    expect(screen.getByLabelText('Host block')).toBe(screen.getByDisplayValue(/User analyst2/));
+    await user.type(screen.getByLabelText('Host block'), '  ConnectTimeout 30');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(button('All directives')));
+    expect(screen.getByLabelText('User')).toBe(screen.getByDisplayValue('analyst2'));
+    expect(extra.textContent).not.toContain('ConnectTimeout');
+    await user.click(button('Preview changes'));
+    expect(invoke).toHaveBeenLastCalledWith('preview_host_block', {
+        session: { ...session, draft: { ...session.draft, user: 'analyst2' } },
+    });
+});
+
 it('keeps the original target and identity order across review and cancels without saving', async () => {
-    const invoke = vi.fn(() => preview);
+    const invoke = vi.fn(previewRequest);
     mockIPC(invoke);
     const { user, onCancel, onSaved } = openEditor();
     await user.type(screen.getByLabelText('Alias'), '-new');
@@ -125,20 +192,31 @@ it('keeps the original target and identity order across review and cancels witho
             draft: { ...session.draft, alias: 'reports-new', identities: ['~/.ssh/second', '~/Work Keys/reports.pem'] },
         },
     });
-    await user.click(button('Back to edit'));
+    const review = screen.getByRole('dialog', { name: 'Review changes' });
+    expect(review.contains(button('Save changes'))).toBe(true);
+    const login = screen.getByDisplayValue('analyst');
+    expect(login.closest('[inert]')).not.toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByLabelText('User')).toBe(login);
     expect(screen.getByDisplayValue('reports-new')).toBeDefined();
     expect(screen.getByDisplayValue('~/Work Keys/reports.pem')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     await user.click(button('Preview changes'));
     await screen.findByRole('button', { name: 'Save changes' });
+    await user.click(button('Back to edit'));
     await user.click(button('Cancel'));
     expect(onCancel).toHaveBeenCalledOnce();
-    expect(invoke.mock.calls).toHaveLength(2);
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual([
+        'read_host_block',
+        'preview_host_block',
+        'preview_host_block',
+    ]);
     expect(onSaved).not.toHaveBeenCalled();
 });
 
 it('previews identities in the chosen order without moving the wrong entry at either end', async () => {
-    const invoke = vi.fn(() => preview);
+    const invoke = vi.fn(previewRequest);
     mockIPC(invoke);
     const { user } = openEditor();
     await user.click(button('Move identity file 1 up'));
@@ -166,6 +244,7 @@ it('retains a stale draft, requires a new review and saves only the newly approv
     };
     const invoke = vi.fn((command: string) => {
         if (command === 'read_hosts') return reloaded;
+        if (command === 'read_host_block') return original;
         if (command === 'preview_host_block') return preview;
         return Promise.reject('stale');
     });
@@ -198,7 +277,7 @@ it('retains a stale draft, requires a new review and saves only the newly approv
 });
 
 it('allows an unrelated change without reformatting existing SSH values', async () => {
-    const invoke = vi.fn(() => preview);
+    const invoke = vi.fn(previewRequest);
     mockIPC(invoke);
     const draft = { ...session.draft, destination: '%h.example.org', port: 'ssh' };
     const { user } = openEditor({ ...session, draft });
@@ -210,6 +289,57 @@ it('allows an unrelated change without reformatting existing SSH values', async 
     });
 });
 
+it('honors a sheet edit that restores the original source after an inline edit', async () => {
+    const text = original.text + '  IdentitiesOnly yes\n';
+    const inline = text.replace('yes', 'no');
+    const invoke = vi
+        .fn(previewRequest)
+        .mockReturnValueOnce({ ...original, text })
+        .mockReturnValueOnce({ ...original, text: inline })
+        .mockReturnValueOnce({ ...original, text });
+    mockIPC(invoke);
+    const { user } = openEditor();
+    await user.click(await screen.findByRole('switch', { name: 'IdentitiesOnly', checked: true }));
+    await user.click(button('All directives'));
+    await screen.findByRole('dialog');
+    expect(invoke).toHaveBeenLastCalledWith('read_host_block', { session: { ...session, text: inline } });
+    await user.click(screen.getByRole('switch', { name: 'IdentitiesOnly', checked: false }));
+    await user.click(button('Apply changes'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('switch', { name: 'IdentitiesOnly', checked: true })).toBeDefined();
+    await user.type(screen.getByLabelText('User'), '2');
+    await user.click(button('Preview changes'));
+    await screen.findByRole('button', { name: 'Save changes' });
+    expect(invoke).toHaveBeenLastCalledWith('preview_host_block', {
+        session: { ...session, text, draft: { ...session.draft, user: 'analyst2' } },
+    });
+});
+
+it('keeps duration expressions editable and restores focus to reload after a rejected sheet edit', async () => {
+    const text = original.text + '  ConnectTimeout 2m\n';
+    const edited = text.replace('2m', '10m');
+    const invoke = vi
+        .fn(previewRequest)
+        .mockReturnValueOnce({ ...original, text })
+        .mockReturnValueOnce({ ...original, text: edited })
+        .mockImplementationOnce(() => {
+            throw 'stale';
+        });
+    mockIPC(invoke);
+    const { user } = openEditor();
+    const timeout = await screen.findByRole('textbox', { name: 'ConnectTimeout' });
+    await user.clear(timeout);
+    await user.type(timeout, '10m');
+    await user.click(button('All directives'));
+    await screen.findByRole('dialog');
+    expect(invoke).toHaveBeenLastCalledWith('read_host_block', { session: { ...session, text: edited } });
+    await user.click(button('Apply changes'));
+    await screen.findByRole('alert');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(button('Reload and keep draft')));
+    expect(screen.getByDisplayValue('10m')).toBeDefined();
+});
+
 it('keeps modal edits through a stale revision and validates against the reloaded row', async () => {
     const text = 'Host reports\n    ServerAliveInterval 30\n';
     const requests: unknown[] = [];
@@ -217,12 +347,13 @@ it('keeps modal edits through a stale revision and validates against the reloade
         if (command === 'read_hosts') return reloaded;
         if (command !== 'read_host_block') throw new Error('Unexpected save');
         requests.push(args);
-        if (requests.length === 2) return Promise.reject('stale');
-        return { text, draft: session.draft };
+        if (requests.length === 3) return Promise.reject('stale');
+
+        return { text: requests.length === 4 ? text.replace('30', '45') : text, draft: session.draft };
     });
     const { user } = openEditor();
     await user.click(button('All directives'));
-    const field = await screen.findByDisplayValue('30');
+    const field = await screen.findByRole('spinbutton', { name: 'ServerAliveInterval' });
     await user.clear(field);
     await user.type(field, '45');
     await user.click(button('Apply changes'));
@@ -230,11 +361,13 @@ it('keeps modal edits through a stale revision and validates against the reloade
     expect(await screen.findByDisplayValue('45')).toBeDefined();
     await user.click(await screen.findByRole('button', { name: 'Apply changes' }));
     await screen.findByText(/Block changes are in your draft/);
+    await waitFor(() => expect(document.activeElement).toBe(button('All directives')));
+    expect(screen.getByLabelText('ServerAliveInterval')).toBe(screen.getByDisplayValue('45'));
     expect(requests.at(-1)).toEqual({ session: { revision: 'updated', row: 0, text: text.replace('30', '45') } });
 });
 
 it('keeps a rejected rename editable without offering to save it', async () => {
-    mockIPC(() => Promise.reject('collision'));
+    mockIPC((command) => (command === 'read_host_block' ? original : Promise.reject('collision')));
     const { user, onSaved } = openEditor();
     await user.type(screen.getByLabelText('Alias'), '-new');
     await user.click(button('Preview changes'));

@@ -1,36 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { readHosts, type ReadFailure } from '@/app/hosts/api';
 import { useOrganization } from '@/app/hosts/list/use-organization';
-import type { EditorSession, HostBlock, HostDraft, HostReport, SaveResult } from '@/app/hosts/types';
-
-function draftFrom(block?: HostBlock): HostDraft {
-    const draft: HostDraft = {
-        alias: block?.aliases.join(' ') ?? '',
-        destination: '',
-        user: '',
-        port: '',
-        identities: [],
-    };
-
-    for (const { name, value } of block?.settings ?? []) {
-        switch (name) {
-            case 'HostName':
-                draft.destination ||= value;
-                break;
-            case 'User':
-                draft.user ||= value;
-                break;
-            case 'Port':
-                draft.port ||= value;
-                break;
-            case 'IdentityFile':
-                draft.identities.push(value);
-                break;
-        }
-    }
-
-    return draft;
-}
+import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
+import { editorSession } from '@/app/hosts/list/session';
 
 export function useHostList() {
     const [result, setResult] = useState<HostReport | ReadFailure>();
@@ -58,29 +30,14 @@ export function useHostList() {
 
     const report = typeof result === 'string' ? undefined : result;
 
-    const edit = useCallback(
-        (block?: HostBlock) => {
-            if (!report || loading || (block ? block.readOnly : report.createReason)) return;
+    const [reset, setReset] = useState(0);
 
-            setBackup(undefined);
+    function create() {
+        if (!report || loading || report.createReason || session) return;
 
-            const draft = draftFrom(block);
-
-            const repeated =
-                block &&
-                report.blocks.some(
-                    (item) => item !== block && item.file === block.file && item.aliases.join(' ') === draft.alias,
-                );
-
-            setSession({
-                revision: report.revision,
-                row: block ? report.blocks.indexOf(block) : null,
-                source: block ? { file: block.file, line: block.line, repeated: !!repeated } : undefined,
-                draft,
-            });
-        },
-        [loading, report],
-    );
+        setBackup(undefined);
+        setSession(editorSession(report));
+    }
 
     function saved({ report, backup, workspacePending }: SaveResult) {
         setPending(workspacePending);
@@ -96,20 +53,21 @@ export function useHostList() {
     }
 
     return {
+        report,
         loading,
         reload,
         session,
-        edit,
+        reset,
+        setSession,
+        create,
         cancel: (refresh: boolean) => {
             setSession(undefined);
+            setReset((value) => value + 1);
 
-            if (refresh) {
-                setResult(undefined);
-                reload();
-            }
+            if (refresh) reload();
         },
         saved,
-        backup,
+        backup: session ? undefined : backup,
         canCreate: report?.createReason === null,
         createReason: report?.createReason,
         status: typeof result === 'string' ? result : displayStatus(result),

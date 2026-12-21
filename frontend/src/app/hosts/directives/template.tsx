@@ -29,6 +29,9 @@ export function DirectiveModal(props: DirectiveProps) {
             <DialogContent
                 inline={!('showPopover' in HTMLElement.prototype)}
                 initialFocus=".filter input"
+                finalFocus={props.finalFocus}
+                inert={!present}
+                aria-hidden={!present}
                 className="directives"
                 aria-busy={busy}
                 render={<m.div {...riseIn} exit={riseIn.initial} />}

@@ -1,0 +1,52 @@
+.keys .inspector {
+    code {
+        display: block;
+    }
+    .card .status {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        color: var(--warning);
+        font-weight: var(--weight-medium);
+        &[data-status='available'] {
+            color: var(--success);
+        }
+        code {
+            color: var(--ink);
+            margin-inline-start: auto;
+        }
+    }
+    .mappings {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+        > div {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: var(--space-1) var(--space-2);
+            flex-wrap: wrap;
+        }
+        > div + div {
+            border-top: var(--divider);
+            padding-top: var(--space-2);
+        }
+        code {
+            order: 1;
+            width: 100%;
+            color: var(--muted);
+        }
+        div button {
+            margin-inline-start: auto;
+            font: var(--small);
+        }
+        > button {
+            color: var(--accent);
+        }
+        select {
+            max-width: 100%;
+        }
+    }
+}

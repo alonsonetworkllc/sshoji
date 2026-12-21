@@ -2,45 +2,76 @@
 
 :root {
     color-scheme: light dark;
-    --paper: light-dark(#ffffff, #181b20);
-    --sidebar: light-dark(#f4f6f9, #12151a);
-    --ink: light-dark(#1a2331, #f2f5fa);
-    --muted: light-dark(#566478, #b2bccc);
-    --stroke: light-dark(#dce2ea, #323842);
-    --accent: light-dark(#125e59, #84e7cd);
-    --selected: light-dark(#d9eee9, #173c36);
-    --hover: light-dark(#e8edf2, #222831);
-    --font: system-ui, sans-serif;
-    --mono: ui-monospace, monospace;
-    --title: 650 30px/1.05 var(--font);
-    --wordmark: 700 18px/1.2 var(--font);
-    --body: 400 14px/1.5 var(--font);
-    --small: 500 12px/1.5 var(--font);
-    --label: 650 10px/1.5 var(--font);
-    --code: 500 13px/1.5 var(--mono);
-    --tracking-title: -0.03em;
+    --paper: light-dark(#fff, #222225);
+    --panel: light-dark(#f6f6f8, #1c1c1e);
+    --sidebar: light-dark(#eceef3, #28282c);
+    --card: light-dark(#fff, #2c2c2f);
+    --ink: light-dark(#1d1d1f, #f5f5f7);
+    --muted: light-dark(#606069, #b3b3bb);
+    --stroke: light-dark(#dedee3, #414145);
+    --accent: light-dark(#004fa9, #91caff);
+    --action: light-dark(#0768d7, #0869d9);
+    --action-hover: light-dark(#005abc, #0061c8);
+    --on-action: #fff;
+    --selected: light-dark(#d8e7fd, #254568);
+    --hover: light-dark(#0000000c, #ffffff11);
+    --success: light-dark(#167340, #61d78a);
+    --danger: light-dark(#bc2822, #ff8278);
+    --warning: light-dark(#955500, #ffb553);
+    --toolbar: light-dark(#fafafbd9, #252529dc);
+    --blur: blur(24px) saturate(160%);
+    --shadow: 0 1px 2px light-dark(#0000000a, #00000020);
+    --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', monospace;
+    --title: 600 1.125rem/1.15 var(--font);
+    --wordmark: 650 1.0625rem/1.2 var(--font);
+    --heading: 600 0.8125rem/1.35 var(--font);
+    --body: 400 0.8125rem/1.5 var(--font);
+    --small: 450 0.75rem/1.4 var(--font);
+    --label: 600 0.6875rem/1.4 var(--font);
+    --code: 400 0.75rem/1.5 var(--mono);
+    --tracking-title: -0.025em;
     --tracking-brand: -0.04em;
-    --tracking-label: 0.14em;
+    --tracking-label: 0.02em;
     --tracking-small: 0.005em;
     --weight-medium: 550;
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-6: 24px;
-    --space-8: 32px;
-    --gutter: clamp(24px, 5vw, 64px);
-    --rail: clamp(168px, 23vw, 248px);
-    --measure: 760px;
-    --term: 144px;
-    --icon: 17px;
-    --radius-control: 8px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --control: 1.875rem;
+    --bar: 3.625rem;
+    --gutter: clamp(1rem, 2.2vw, 2rem);
+    --rail: clamp(10.875rem, 19vw, 13.125rem);
+    --list: clamp(14.5rem, 27vw, 22rem);
+    --measure: 47.5rem;
+    --term: 9rem;
+    --icon: 1rem;
+    --symbol: 2.75rem;
+    --radius-control: 0.5rem;
+    --radius-panel: 0.75rem;
     --divider: 1px solid var(--stroke);
     --focus: 2px solid var(--accent);
 }
-
+@media (max-width: 820px) {
+    :root {
+        --rail: 9.25rem;
+        --list: 12rem;
+        --gutter: 0.75rem;
+    }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root {
+        --toolbar: var(--paper);
+        --blur: none;
+    }
+}
 @media (prefers-contrast: more) {
     :root {
         --stroke: var(--muted);
+        --muted: var(--ink);
+        --action: #004795;
     }
 }

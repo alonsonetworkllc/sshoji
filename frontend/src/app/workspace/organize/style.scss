@@ -1,82 +1,126 @@
 .organize {
-    max-width: var(--measure);
+    container-type: inline-size;
+    min-height: 100%;
+    background: var(--panel);
     overflow-wrap: anywhere;
 
-    header,
-    footer,
-    .choices,
-    button,
-    .choices label {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-    }
-
-    header {
-        gap: var(--space-3);
-        margin-bottom: var(--space-4);
-
-        h1 {
-            font: var(--title);
-            letter-spacing: var(--tracking-title);
-            outline: none;
-        }
-
-        p {
-            flex-basis: 100%;
-        }
-    }
-
-    h2 {
-        margin-top: var(--space-4);
-    }
-    p {
-        color: var(--muted);
-    }
-    code {
-        color: var(--accent);
-    }
-
-    > [role] {
+    > header {
         position: sticky;
         top: 0;
         z-index: 1;
-        border-inline-start: var(--focus);
-        background: var(--sidebar);
-        padding: var(--space-2) var(--space-3);
-        margin-bottom: var(--space-3);
-        color: var(--ink);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        min-height: var(--bar);
+        padding: var(--space-2) var(--gutter);
+        border-bottom: var(--divider);
+        background: var(--toolbar);
+        backdrop-filter: var(--blur);
+
+        [role='alert'] {
+            flex-basis: 100%;
+            color: var(--danger);
+        }
+    }
+
+    .identity {
+        flex: 1;
+        min-width: 0;
+
+        h1,
+        code {
+            display: block;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        h1 {
+            outline: none;
+            font: var(--title);
+            letter-spacing: var(--tracking-title);
+        }
+    }
+
+    code,
+    p {
+        color: var(--muted);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+    }
+
+    [role='status'],
+    .local,
+    h3 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    [role='status'] {
+        color: var(--success);
+    }
+
+    .settings {
+        margin-inline: auto;
+        padding: var(--space-4) var(--gutter) var(--space-8);
+        max-width: calc(var(--measure) + 2 * var(--gutter));
+    }
+
+    .local {
+        margin-bottom: var(--space-4);
     }
 
     fieldset {
+        min-width: 0;
         margin: 0;
         padding: 0;
         border: 0;
-        min-width: 0;
     }
 
-    > fieldset,
+    .settings > fieldset {
+        display: grid;
+        align-items: start;
+        gap: var(--gutter);
+    }
+
+    @container (min-width: 680px) {
+        .columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .settings section {
+        min-width: 0;
+        padding-inline: var(--space-4);
+        border-radius: var(--radius-panel);
+        border: var(--divider);
+        background: var(--card);
+    }
+
+    h2,
+    h3 {
+        margin: 0;
+        font: var(--body);
+        font-weight: var(--weight-medium);
+    }
+
+    h2 {
+        padding-top: var(--space-4);
+    }
+
     form,
     article {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-3);
+        padding-block: var(--space-3) var(--space-4);
     }
 
-    > fieldset > form,
-    article {
-        padding: var(--space-4);
-        border: var(--divider);
-        border-radius: var(--radius-control);
-        background: var(--paper);
-    }
-
-    article p {
-        white-space: pre-wrap;
-        &:empty {
-            display: none;
-        }
+    form + form,
+    article + article {
+        border-top: var(--divider);
     }
 
     .field label {
@@ -85,71 +129,167 @@
         min-width: 0;
     }
 
-    textarea,
-    select,
-    button,
-    .choices label {
-        border: var(--divider);
-        border-radius: var(--radius-control);
-        padding: var(--space-2) var(--space-3);
-        background: var(--paper);
-        color: var(--ink);
-        font: var(--small);
-        letter-spacing: var(--tracking-small);
+    .field :is(input, select, textarea) {
+        width: 100%;
+        min-width: 0;
+        font: var(--body);
+        scroll-margin-top: calc(var(--bar) + var(--space-4));
     }
 
-    textarea,
-    select {
-        min-width: 0;
-        width: 100%;
+    textarea {
         resize: vertical;
     }
 
-    .choices {
+    .icons,
+    .memberships {
+        gap: var(--space-2);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+
         legend {
+            padding: 0;
             margin-bottom: var(--space-2);
-            font: var(--small);
             font-weight: var(--weight-medium);
         }
 
-        input {
-            accent-color: var(--accent);
+        label {
+            display: flex;
+            align-items: center;
+            gap: var(--space-1);
+            border: var(--divider);
+            border-radius: var(--radius-control);
+            cursor: pointer;
+
+            @media (hover: hover) and (pointer: fine) {
+                &:has(:enabled):hover {
+                    background: var(--hover);
+                }
+            }
+
+            &:has(:checked) {
+                background: var(--selected);
+                border-color: var(--accent);
+                color: var(--accent);
+            }
         }
-        label:has(:checked) {
-            background: var(--selected);
-            border-color: var(--accent);
+    }
+
+    .icons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        label {
+            position: relative;
+            flex-direction: column;
+            justify-content: center;
+            padding: var(--space-2) var(--space-1);
+            text-align: center;
+
+            &:has(:focus-visible) {
+                outline: var(--focus);
+                outline-offset: var(--space-1);
+            }
+        }
+
+        input {
+            position: absolute;
+            inset: 0;
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            cursor: inherit;
+            opacity: 0;
+        }
+
+        .check {
+            position: absolute;
+            top: var(--space-1);
+            right: var(--space-1);
+            width: var(--space-3);
+            height: var(--space-3);
+        }
+    }
+
+    .memberships {
+        display: flex;
+        flex-wrap: wrap;
+
+        label {
+            min-height: var(--control);
+            padding: var(--space-1) var(--space-2);
+        }
+
+        input {
+            margin: 0;
+            accent-color: var(--action);
         }
     }
 
     footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: flex-end;
+        gap: var(--space-2);
     }
 
-    button,
-    .choices label {
-        cursor: pointer;
-        @media (hover: hover) and (pointer: fine) {
-            &:hover {
-                background: var(--hover);
+    button.delete,
+    button.confirm {
+        color: var(--danger);
+    }
+
+    button.delete {
+        margin-right: auto;
+        padding-inline: var(--space-1);
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    button.confirm {
+        border-color: currentColor;
+    }
+
+    .groups form,
+    article form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+
+        .field {
+            flex: 1 1 var(--term);
+        }
+
+        footer {
+            margin-left: auto;
+        }
+
+        footer:has(.confirm) {
+            flex-basis: 100%;
+
+            p {
+                margin-right: auto;
             }
         }
     }
 
-    button.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--paper);
-        @media (hover: hover) and (pointer: fine) {
-            &:enabled:hover {
-                background: var(--ink);
-            }
-        }
+    .detached > p {
+        margin-top: var(--space-1);
     }
 
-    button:disabled {
-        cursor: not-allowed;
-        color: var(--muted);
-        background: var(--sidebar);
-        border-color: var(--stroke);
+    article {
+        gap: var(--space-1);
+
+        p {
+            white-space: pre-wrap;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        form {
+            padding-bottom: 0;
+        }
     }
 }

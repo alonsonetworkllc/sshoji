@@ -76,7 +76,7 @@ fn expands_in_place_preserving_nested_conditions_and_restoring_the_caller() {
     fs::write(root.join("d1/b.conf"), "Host b").unwrap();
     fs::write(
         root.join("d1/a.conf"),
-        "IdentityFile first\nMatch user alice\nInclude nested\nUser local\n",
+        "IdentityFile first\nCompression yes\nMatch user alice\nInclude nested\nUser local\n",
     )
     .unwrap();
     fs::write(root.join("nested"), "Host nested\nInclude config").unwrap();
@@ -88,6 +88,8 @@ fn expands_in_place_preserving_nested_conditions_and_restoring_the_caller() {
     assert_eq!(blocks[0].aliases, ["*.example"]);
     assert_eq!(blocks[0].settings[0].file, "~/.ssh/d1/a.conf");
     assert_eq!(blocks[0].settings[0].value, "first");
+    assert_eq!(blocks[0].directives[0].file, "~/.ssh/d1/a.conf");
+    assert_eq!(blocks[0].directives[0].line, 2);
     assert_eq!(blocks[0].settings[1].value, "22");
     assert_eq!(blocks[1].kind, Kind::Match);
     assert_eq!(blocks[1].conditions, ["Host *.example", "user"]);
@@ -104,6 +106,29 @@ fn expands_in_place_preserving_nested_conditions_and_restoring_the_caller() {
     assert_eq!(report.diagnostics[0].code, Code::Cycle);
     assert_eq!(report.diagnostics[0].file, "~/.ssh/nested");
     assert_eq!(report.diagnostics[0].line, 2);
+}
+
+#[test]
+fn shows_declared_options_in_order_but_only_discloses_recognized_scalar_values() {
+    let home = home(b"Host demo\n  Compression YES # internal\n  ServerAliveInterval=5m\n  ServerAliveInterval 30\n  ProxyCommand secret\n  ForwardAgent /secret\n  Vendor secret\n  BatchMode secret\n");
+    let report = execute(home.path());
+    let directives = &report.blocks[0].directives;
+    assert_eq!(
+        directives
+            .iter()
+            .map(|item| (item.name.as_str(), item.value.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("Compression", Some("YES")),
+            ("ServerAliveInterval", Some("5m")),
+            ("ServerAliveInterval", Some("30")),
+            ("ProxyCommand", None),
+            ("ForwardAgent", None),
+            ("Vendor", None),
+            ("BatchMode", None)
+        ]
+    );
+    assert!(!serde_json::to_string(&report).unwrap().contains("secret"));
 }
 
 #[test]

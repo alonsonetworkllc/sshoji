@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { EntryField } from '@/app/workspace/organize/components/entry-field';
 import { useEntry } from '@/app/workspace/organize/use-entry';
@@ -22,6 +22,8 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
     const { t } = useLocalize();
     const form = useEntry(kind, value, submit, controls.save);
     const key = remove?.type === 'delete_annotation' ? String(remove.number) : remove?.id;
+    const subject = remove?.type === 'delete_annotation' ? `#${remove.number}` : value;
+    const deleteLabel = remove && t(kind === 'group' ? 'organize.deleteGroup' : 'organize.deleteNote');
 
     return (
         <form.AppForm>
@@ -44,7 +46,8 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                             </m.button>
                             <m.button
                                 type="button"
-                                className="primary"
+                                className="confirm"
+                                aria-label={`${t('organize.confirm')}: ${subject}`}
                                 onClick={() => controls.save(remove)}
                                 {...press}
                             >
@@ -54,12 +57,23 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                     ) : (
                         <>
                             {key && (
-                                <m.button type="button" onClick={() => controls.confirm(key)} {...press}>
-                                    <Trash2 aria-hidden="true" />
-                                    {t(kind === 'group' ? 'organize.deleteGroup' : 'organize.deleteNote')}
+                                <m.button
+                                    type="button"
+                                    className="delete"
+                                    aria-label={`${deleteLabel}: ${subject}`}
+                                    onClick={() => controls.confirm(key)}
+                                    {...press}
+                                >
+                                    {deleteLabel}
                                 </m.button>
                             )}
-                            <m.button type="submit" className={remove ? undefined : 'primary'} {...press}>
+                            <m.button
+                                type="submit"
+                                className={remove ? undefined : 'primary'}
+                                aria-label={remove ? `${button}: ${subject}` : undefined}
+                                {...press}
+                            >
+                                {!remove && kind !== 'target' && <Plus aria-hidden="true" />}
                                 {button}
                             </m.button>
                         </>

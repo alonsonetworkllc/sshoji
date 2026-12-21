@@ -23,6 +23,7 @@ fn block() -> HostBlock {
     HostBlock {
         kind: Kind::Host,
         aliases: vec!["demo".into()],
+        directives: vec![],
         conditions: vec![],
         file: "~/.ssh/config".into(),
         line: 1,

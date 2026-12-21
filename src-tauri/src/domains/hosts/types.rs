@@ -38,6 +38,16 @@ pub struct HostBlock {
     pub aliases: Vec<String>,
     pub conditions: Vec<String>,
     pub settings: Vec<Setting>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub directives: Vec<DeclaredOption>,
+}
+
+#[derive(Serialize)]
+pub struct DeclaredOption {
+    pub name: String,
+    pub value: Option<String>,
+    pub file: String,
+    pub line: usize,
 }
 
 #[derive(Debug, PartialEq, Serialize)]

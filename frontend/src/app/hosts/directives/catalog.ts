@@ -1,5 +1,9 @@
+import type { help } from './locales/help-en';
+
+type Keyword = keyof typeof help;
+
 // ssh_config(5): OpenBSD and macOS, excluding the structural Host, Match and Include keywords.
-export const catalog = [
+export const catalog: Keyword[] = [
     'AddKeysToAgent',
     'AddressFamily',
     'BatchMode',
@@ -104,3 +108,15 @@ export const catalog = [
     'WarnWeakCrypto',
     'XAuthLocation',
 ];
+
+const names = new Map<string, Keyword>();
+
+for (const name of catalog) names.set(name.toLowerCase(), name);
+
+names.set('host', 'Host');
+names.set('match', 'Match');
+names.set('include', 'Include');
+
+export function helpKey(keyword: string) {
+    return names.get(keyword) ?? 'Unknown';
+}

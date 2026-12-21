@@ -1,4 +1,5 @@
 mod repositories;
+pub(crate) use repositories::config::Directory;
 pub mod types;
 pub mod use_cases;
 

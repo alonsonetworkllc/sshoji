@@ -1,192 +1,214 @@
 .host-editor {
-    max-width: var(--measure);
     overflow-wrap: anywhere;
+    container-type: inline-size;
+    min-height: 100%;
+    background: var(--panel);
 
-    header,
-    footer,
-    .location {
+    fieldset header,
+    aside {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: var(--space-3);
+        gap: var(--space-2);
     }
 
-    > header {
-        margin-bottom: var(--space-2);
-        > button {
-            margin-inline-start: auto;
-        }
+    .toolbar {
         h1 {
-            font: var(--title);
-            letter-spacing: var(--tracking-title);
             outline: none;
         }
-    }
 
-    p {
-        color: var(--muted);
-    }
-
-    > aside {
-        margin-block-end: var(--space-4);
-    }
-
-    header code,
-    .location code {
-        color: var(--accent);
-    }
-
-    button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-2);
-        border: var(--divider);
-        border-radius: var(--radius-control);
-        background: var(--paper);
-        padding: var(--space-2) var(--space-3);
-        font: var(--small);
-        letter-spacing: var(--tracking-small);
-        cursor: pointer;
-
-        &.primary {
-            background: var(--accent);
-            color: var(--paper);
-            border-color: var(--accent);
+        code {
+            min-width: 0;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        &:disabled {
-            background: var(--sidebar);
-            color: var(--muted);
-            border-color: var(--stroke);
-            cursor: not-allowed;
-        }
-        @media (hover: hover) and (pointer: fine) {
-            &:enabled:hover {
-                background: var(--hover);
-                color: var(--ink);
-            }
-            &.primary:enabled:hover {
-                background: var(--ink);
-                color: var(--paper);
-            }
-        }
+    }
+
+    .content,
+    fieldset {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+
+    .content {
+        max-width: calc(var(--measure) + 2 * var(--gutter));
+        margin-inline: auto;
+        padding: var(--space-4) var(--gutter) var(--space-8);
     }
 
     fieldset {
         min-width: 0;
-        margin: var(--space-6) 0 0;
+        margin: 0;
         padding: 0;
         border: 0;
+    }
+
+    fieldset > section {
+        border: var(--divider);
+        border-radius: var(--radius-panel);
+        background: var(--card);
+    }
+
+    fieldset header {
+        justify-content: space-between;
+        flex-wrap: wrap;
+
+        code {
+            color: var(--muted);
+        }
+    }
+
+    h2 {
+        font: var(--body);
+        font-weight: var(--weight-medium);
+    }
+
+    fieldset p,
+    small {
+        color: var(--muted);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+    }
+
+    button,
+    input {
+        scroll-margin-block: calc(var(--bar) + var(--space-2)) var(--space-4);
+    }
+
+    .connection,
+    .identities {
+        padding: var(--space-4);
     }
 
     .connection {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
-        gap: var(--space-4);
+        gap: var(--space-3) var(--space-4);
 
-        @media (max-width: 760px) {
-            grid-template-columns: minmax(0, 1fr);
+        > header,
+        > p {
+            grid-column: 1 / -1;
         }
     }
 
-    .identities,
-    footer {
-        margin-block-start: var(--space-6);
-        padding-block-start: var(--space-4);
-        border-top: var(--divider);
+    .additional {
+        > button {
+            justify-content: flex-start;
+            width: 100%;
+            padding: var(--space-3) var(--space-4);
+            border: none;
+            border-radius: inherit;
+            gap: var(--space-3);
+            background: var(--selected);
+            color: var(--accent);
+            small {
+                color: var(--ink);
+            }
+            text-align: start;
+            font: var(--body);
+            font-weight: var(--weight-medium);
+
+            &:not(:last-child) {
+                border-end-start-radius: 0;
+                border-end-end-radius: 0;
+            }
+
+            small {
+                display: block;
+            }
+
+            svg:last-child {
+                margin-inline-start: auto;
+            }
+
+            @media (hover: hover) and (pointer: fine) {
+                &:enabled:hover {
+                    background: color-mix(in srgb, var(--accent) 8%, var(--selected));
+                }
+            }
+        }
+
+        p {
+            color: var(--success);
+            padding: var(--space-2) var(--space-4);
+        }
+
+        .field {
+            padding: var(--space-2) var(--space-3);
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            align-items: center;
+            gap: var(--space-3);
+            label {
+                font: var(--code);
+            }
+            & + .field {
+                border-top: var(--divider);
+            }
+        }
     }
 
     .identities {
-        header {
-            justify-content: space-between;
-        }
-        h2 {
-            font: var(--body);
-            font-weight: var(--weight-medium);
-        }
-        p {
-            margin-block-start: var(--space-1);
-            font: var(--small);
-            letter-spacing: var(--tracking-small);
-        }
         > div {
             display: grid;
             grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-            align-items: start;
-            gap: var(--space-2);
+            grid-template-rows: auto auto auto;
+            align-items: center;
+            gap: var(--space-1) var(--space-2);
             margin-block-start: var(--space-3);
+
+            .field {
+                grid-row: 1 / -1;
+                grid-template-rows: subgrid;
+            }
+
             > button {
-                margin-block-start: calc(var(--space-6) - var(--space-1));
-                padding: var(--space-2);
+                grid-row: 2;
+                width: var(--control);
+                padding: 0;
+            }
+
+            > button:last-child {
+                color: var(--danger);
             }
         }
     }
 
     aside {
-        display: flex;
-        align-items: baseline;
-        gap: var(--space-2);
-        margin-block-start: var(--space-4);
+        align-items: flex-start;
         padding: var(--space-3) var(--space-4);
         border: var(--divider);
-        border-radius: var(--radius-control);
-        background: var(--sidebar);
+        border-radius: var(--radius-panel);
+        background: var(--card);
+
         svg {
-            align-self: flex-start;
+            color: var(--warning);
         }
-        ul {
-            margin: var(--space-1) 0 0;
-            padding-inline-start: var(--space-4);
-            max-height: var(--term);
-            overflow: auto;
+
+        &[role='alert'] svg {
+            color: var(--danger);
         }
     }
 
-    .diff {
-        margin-block-start: var(--space-6);
-        border: var(--divider);
-        border-radius: var(--radius-control);
-        overflow: hidden;
-        font: var(--code);
-        > div {
-            display: grid;
-            grid-template-columns: minmax(max-content, var(--gutter)) auto minmax(0, 1fr);
-            gap: var(--space-2);
-            padding: var(--space-1) var(--space-3);
+    @container (max-width: 630px) {
+        .toolbar code {
+            min-width: var(--bar);
         }
-        span:first-child {
-            text-align: end;
-            color: var(--muted);
+
+        .actions svg {
+            display: none;
         }
-        .remove {
-            background: var(--sidebar);
-        }
-        .add {
-            background: var(--selected);
-            color: var(--accent);
-        }
-        code {
-            white-space: pre-wrap;
+
+        .actions button {
+            padding-inline: var(--space-2);
         }
     }
 
-    form footer {
-        position: sticky;
-        bottom: 0;
-        padding-block: var(--space-3);
-        background: var(--paper);
-    }
-
-    input {
-        scroll-margin-block-end: calc(var(--space-8) * 3);
-    }
-
-    footer {
-        justify-content: flex-end;
-        gap: var(--space-2);
-        button:first-child:nth-last-child(3) {
-            margin-inline-end: auto;
+    @container (max-width: 500px) {
+        .connection {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 }

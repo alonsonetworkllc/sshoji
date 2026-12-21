@@ -4,6 +4,7 @@ export const es: typeof en = {
     back: 'Volver a los hosts',
     manage: 'Gestionar grupos',
     local: 'Solo se guarda en este dispositivo. No cambia la configuración SSH.',
+    machineDetails: 'Detalles de la máquina',
     description: 'Descripción',
     icon: 'Icono',
     none: 'Ninguno',

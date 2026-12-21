@@ -86,6 +86,30 @@ it('creates, edits and removes an individually numbered annotation', async () =>
     expect(invoke).toHaveBeenCalledWith('delete_annotation', { revision: 'rev', id: 'm', number: 7 });
 });
 
+it('saves the selected annotation without losing a new draft or editing another note', async () => {
+    const first = { number: 2, text: 'Owner' };
+    const next = { number: 7, text: 'Hours' };
+    const workspace = (text: string): Workspace => ({
+        machines: [{ ...host, annotations: [first, { ...next, text }] }],
+        groups: [],
+    });
+    const invoke = vi.fn().mockResolvedValue(workspace('Hours: 9–5'));
+    mockIPC(invoke);
+    const user = open(workspace(next.text));
+    await user.type(screen.getByLabelText('New annotation'), 'Draft');
+    await user.type(screen.getByLabelText('Annotation #7'), ': 9–5');
+    await user.click(screen.getByRole('button', { name: /Save annotation.*#7/ }));
+    await screen.findByText('Saved');
+    expect(invoke).toHaveBeenCalledWith('save_annotation', {
+        id: 'm',
+        revision: 'rev',
+        number: 7,
+        text: 'Hours: 9–5',
+    });
+    expect(screen.getByDisplayValue('Draft')).toBeTruthy();
+    expect(screen.getByDisplayValue('Owner')).toBeTruthy();
+});
+
 it('creates, renames and deletes a group without changing hosts', async () => {
     const empty = { machines: [host], groups: [] };
     const invoke = vi

@@ -1,16 +1,10 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Scope, type HostRow } from '@/app/hosts/list/components/scope';
-import { Declarations } from '@/app/hosts/list/components/declarations';
-import type { OrganizationIndex } from '@/app/hosts/list/use-organization';
-import type { HostBlock } from '@/app/hosts/types';
+import { Asterisk, Server, StickyNote, LockKeyhole } from 'lucide-react';
+import type { HostRow } from './components/scope';
+import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
-import { useLocalize } from '@/core/providers';
 
-function searchText(block: HostBlock, organization: OrganizationIndex) {
-    const aliases = organization.group
-        ? block.aliases.filter((alias) => organization.aliases.has(alias))
-        : block.aliases;
-
+function searchText({ block, aliases, organization, identities }: HostRow) {
     let text = aliases.join(' ');
 
     for (const alias of aliases) {
@@ -21,42 +15,40 @@ function searchText(block: HostBlock, organization: OrganizationIndex) {
         if (machine.description) text += `\n${machine.description}`;
 
         for (const id of machine.groups) text += `\n${organization.names.get(id)}`;
+
+        for (const note of machine.annotations) text += `\n${note.text}`;
     }
 
-    for (const setting of block.settings) {
-        if (setting.name !== 'Port') text += `\n${setting.value}`;
-    }
+    for (const setting of block.settings) text += `\n${setting.value}`;
+
+    for (const mapping of identities ?? []) text += `\n${mapping.key.path}`;
 
     return text;
 }
 
-export function createColumns(
-    onEdit: (block: HostBlock) => void,
-    loading: boolean,
-): ColumnDef<typeof dataTableFeatures, HostRow>[] {
-    return [
-        {
-            id: 'host',
-            accessorFn: ({ block, organization }) => searchText(block, organization),
-            enableGlobalFilter: true,
-            header: function HostHeader() {
-                return useLocalize().t('hosts.host');
-            },
-            cell: ({ row }) => <Scope {...row.original} onEdit={onEdit} loading={loading} />,
+export const columns: ColumnDef<typeof dataTableFeatures, HostRow>[] = [
+    {
+        id: 'host',
+        accessorFn: searchText,
+        enableGlobalFilter: true,
+        cell: ({ row }) => {
+            const { block, aliases, organization, name } = row.original;
+            const machine = organization.aliases.get(aliases[0]);
+            const Glyph = /[*?]|(?:^| )!/.test(name) ? Asterisk : Server;
+            const destination = block.settings.find((setting) => setting.name === 'HostName')?.value;
+            const subtitle = destination || machine?.description || `${block.file}:${block.line}`;
+
+            return (
+                <>
+                    {machine?.icon ? <MachineIcon name={machine.icon} /> : <Glyph aria-hidden="true" />}
+                    <span>
+                        <strong title={name}>{name}</strong>
+                        <small title={subtitle}>{subtitle}</small>
+                    </span>
+                    {block.readOnly && <LockKeyhole aria-hidden="true" />}
+                    {!!machine?.annotations.length && <StickyNote aria-hidden="true" />}
+                </>
+            );
         },
-        {
-            id: 'destination',
-            header: function DestinationHeader() {
-                return useLocalize().t('hosts.destination');
-            },
-            cell: ({ row }) => <Declarations block={row.original.block} identities={false} />,
-        },
-        {
-            id: 'identity',
-            header: function IdentityHeader() {
-                return useLocalize().t('hosts.identity');
-            },
-            cell: ({ row }) => <Declarations block={row.original.block} identities />,
-        },
-    ];
-}
+    },
+];

@@ -1,107 +1,190 @@
 @layer components {
     .data-table {
+        flex: 1;
+        min-height: calc(var(--bar) * 4);
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-4);
-
+        grid-template-columns: var(--list) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        > p {
+            place-self: center;
+            color: var(--muted);
+        }
+        .browser {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            min-width: 0;
+            background: var(--paper);
+            border-right: var(--divider);
+            output {
+                padding: var(--space-2);
+                text-align: center;
+                font: var(--small);
+                color: var(--muted);
+                border-top: var(--divider);
+            }
+        }
         .search {
             display: flex;
             align-items: center;
-            gap: var(--space-2);
-            padding-inline: var(--space-3);
-            border: var(--divider);
+            gap: var(--space-1);
+            margin: var(--space-3);
+            padding-inline: var(--space-2);
+            background: var(--hover);
             border-radius: var(--radius-control);
-            background: var(--paper);
             color: var(--muted);
-
-            &:has(input:focus-visible) {
+            &:focus-within {
                 outline: var(--focus);
             }
-
             input {
-                flex: 1;
-                min-width: 0;
-                padding: var(--space-2) 0;
                 font: inherit;
                 color: var(--ink);
-                background: transparent;
-                border: 0;
-
-                &:focus-visible {
-                    outline: none;
+                background: none;
+                outline: none;
+                border: none;
+                min-width: 0;
+                padding: 0;
+                flex: 1;
+                &::-webkit-search-cancel-button {
+                    display: none;
                 }
-
                 &::placeholder {
                     color: var(--muted);
                 }
-
-                &::-webkit-search-cancel-button {
-                    appearance: none;
-                }
             }
-
             button {
-                display: grid;
-                place-items: center;
-                background: transparent;
-                border: 0;
-                padding: var(--space-1);
+                padding: 0;
+                box-shadow: none;
+                border: none;
+                background: none;
+            }
+        }
+        .results {
+            overflow: auto;
+            flex: 1;
+            padding-inline: var(--space-2);
+            scroll-padding-block: var(--space-1);
+            table {
+                table-layout: fixed;
+                width: 100%;
+                border-spacing: 0;
+            }
+            td {
+                padding: 0 0 var(--space-1);
+            }
+            button {
+                display: flex;
+                gap: var(--space-2);
+                align-items: center;
+                width: 100%;
+                border: none;
+                text-align: start;
+                box-shadow: none;
+                background: none;
+                padding: var(--space-2) var(--space-3);
                 border-radius: var(--radius-control);
-
-                cursor: pointer;
-
-                @media (hover: hover) and (pointer: fine) {
-                    &:hover {
-                        background: var(--hover);
-                        color: var(--ink);
+                span {
+                    min-width: 0;
+                    flex: 1;
+                }
+                strong,
+                small {
+                    display: block;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    overflow: hidden;
+                }
+                strong {
+                    font: var(--heading);
+                }
+                > svg:first-child {
+                    color: var(--accent);
+                }
+                > svg:last-child {
+                    color: var(--muted);
+                    width: var(--space-3);
+                }
+                &:hover {
+                    background: var(--hover);
+                }
+                &:focus-visible {
+                    outline-offset: calc(-1 * var(--space-1));
+                }
+                &[aria-pressed='true'] {
+                    background: var(--action);
+                    color: var(--on-action);
+                    small,
+                    svg {
+                        color: inherit;
+                    }
+                    &:focus-visible {
+                        outline-color: var(--on-action);
                     }
                 }
             }
-
-            output {
-                font: var(--small);
-                letter-spacing: var(--tracking-small);
-                font-variant-numeric: tabular-nums;
-                white-space: nowrap;
-                padding-inline-start: var(--space-3);
-                border-inline-start: var(--divider);
-            }
         }
-
-        table {
-            width: 100%;
-            table-layout: fixed;
-            border-spacing: 0;
-            text-align: start;
+        .inspector {
+            &:focus-visible {
+                outline-offset: calc(-1 * var(--space-1));
+            }
+            min-width: 0;
+            overflow: auto;
+            padding: var(--gutter);
             overflow-wrap: anywhere;
-        }
-
-        th,
-        td {
-            padding: var(--space-3) var(--space-2);
-            text-align: start;
-            vertical-align: top;
-            border-bottom: var(--divider);
-        }
-
-        th {
-            padding-block: var(--space-2);
-            color: var(--muted);
-            font: var(--small);
-            letter-spacing: var(--tracking-small);
-            background: var(--sidebar);
-        }
-
-        @media (hover: hover) and (pointer: fine) {
-            tbody tr:hover {
-                background: var(--sidebar);
+            > * {
+                max-width: var(--measure);
+                margin-inline: auto;
             }
-        }
-
-        > [role='status'] {
-            text-align: center;
-            color: var(--muted);
-            padding-block: var(--space-8);
+            > header,
+            .subject {
+                display: flex;
+                align-items: center;
+                gap: var(--space-3);
+                flex-wrap: wrap;
+                > div:not(.actions) {
+                    flex: 1;
+                    min-width: var(--bar);
+                }
+                h2 {
+                    font: var(--title);
+                    letter-spacing: var(--tracking-title);
+                }
+                .symbol {
+                    width: var(--symbol);
+                    height: var(--symbol);
+                    display: grid;
+                    place-items: center;
+                    background: var(--selected);
+                    color: var(--accent);
+                    border-radius: var(--radius-panel);
+                    svg {
+                        width: var(--space-6);
+                        height: var(--space-6);
+                    }
+                }
+            }
+            > p {
+                margin-top: var(--space-3);
+                color: var(--muted);
+                font: var(--small);
+            }
+            h3 {
+                margin-block: var(--space-4) var(--space-2);
+            }
+            .card {
+                background: var(--card);
+                border: var(--divider);
+                border-radius: var(--radius-panel);
+                padding-inline: var(--space-3);
+                box-shadow: var(--shadow);
+                > * {
+                    display: block;
+                    padding-block: var(--space-2);
+                }
+                > * + * {
+                    border-top: var(--divider);
+                }
+            }
         }
     }
 }

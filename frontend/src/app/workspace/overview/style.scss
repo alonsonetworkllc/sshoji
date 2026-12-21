@@ -1,12 +1,11 @@
 .workspace {
-    display: grid;
     height: 100dvh;
-    grid-template-rows: minmax(0, 1fr) auto;
     .brand {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-        margin-inline: var(--space-3);
+        min-height: var(--bar);
+        margin-inline: var(--space-2);
         font: var(--wordmark);
         letter-spacing: var(--tracking-brand);
         > svg {
@@ -15,17 +14,51 @@
             color: var(--accent);
         }
     }
-    > footer {
+    :is(.hosts, .keys) {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow-wrap: anywhere;
+        > p {
+            padding: var(--space-2) var(--gutter);
+            font: var(--small);
+            background: var(--card);
+            border-bottom: var(--divider);
+        }
+    }
+    .toolbar {
         display: flex;
         align-items: center;
-        gap: var(--space-2);
-        padding: var(--space-3) var(--space-6);
-        border-top: var(--divider);
-        font: var(--small);
-        letter-spacing: var(--tracking-small);
-        color: var(--muted);
-        > svg {
-            color: var(--accent);
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        min-height: var(--bar);
+        padding: var(--space-2) var(--gutter);
+        background: var(--toolbar);
+        backdrop-filter: var(--blur);
+        border-bottom: var(--divider);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        flex: none;
+        code {
+            color: var(--muted);
+        }
+        .actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            margin-left: auto;
+        }
+        .reload {
+            border: none;
+            box-shadow: none;
+            background: transparent;
+            width: var(--control);
+            border-radius: 50%;
+            &:hover {
+                background: var(--hover);
+            }
         }
     }
 }

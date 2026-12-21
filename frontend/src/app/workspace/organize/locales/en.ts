@@ -4,6 +4,7 @@ export const en = {
     back: 'Back to hosts',
     manage: 'Manage groups',
     local: 'Saved on this device only. SSH settings stay unchanged.',
+    machineDetails: 'Machine details',
     description: 'Description',
     icon: 'Icon',
     none: 'None',

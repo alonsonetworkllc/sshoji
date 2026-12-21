@@ -3,8 +3,14 @@ import type { en } from '@/app/hosts/edit/locales/en';
 export const es: typeof en = {
     create: 'Nuevo host',
     edit: 'Editar host',
-    summary:
-        'Deja los ajustes en blanco para omitirlos. En Todas las directivas también puedes editar el texto del bloque.',
+    connection: 'Conexión',
+    summary: 'Deja los ajustes en blanco para omitirlos.',
+    additional: 'Directivas adicionales',
+    hidden: 'Valor oculto',
+    show: 'Mostrar {name}',
+    saveDraft: 'Guardar',
+    options: 'Busca opciones de SSH o edita el texto del bloque.',
+    reading: 'Leyendo directivas…',
     all: 'Todas las directivas',
     loading: 'Abriendo bloque…',
     defaults: 'Host * coincide con todos los equipos. Los ajustes anteriores pueden tener prioridad.',
@@ -29,6 +35,7 @@ export const es: typeof en = {
     cancel: 'Cancelar',
     save: 'Guardar cambios',
     saving: 'Guardando…',
+    retry: 'Reintentar',
     reload: 'Recargar y conservar borrador',
     reloading: 'Recargando…',
     errors: {

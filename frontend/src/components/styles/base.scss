@@ -15,9 +15,69 @@
     dd {
         margin: 0;
     }
-    button {
+    [hidden] {
+        display: none !important;
+    }
+    small {
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+        color: var(--muted);
+    }
+    h1 {
+        font: var(--title);
+        letter-spacing: var(--tracking-title);
+    }
+    h2 {
+        font: var(--wordmark);
+        letter-spacing: var(--tracking-title);
+    }
+    h3 {
+        font: var(--heading);
+        margin: 0;
+    }
+    button,
+    select,
+    input:not([type='checkbox'], [type='radio']),
+    textarea {
         font: inherit;
         color: inherit;
+        background: var(--card);
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        padding: var(--space-1) var(--space-2);
+        min-height: var(--control);
+        accent-color: var(--action);
+    }
+    button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-1);
+        padding-inline: var(--space-3);
+        font-weight: var(--weight-medium);
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        &:enabled:hover {
+            background: var(--hover);
+        }
+        &:enabled:active {
+            background: var(--selected);
+        }
+        &.primary {
+            background: var(--action);
+            color: var(--on-action);
+            border-color: transparent;
+            &:enabled:hover {
+                background: var(--action-hover);
+            }
+        }
+    }
+    :disabled {
+        opacity: 0.52;
+        cursor: default;
+    }
+    [role='alert'] {
+        color: var(--danger);
     }
     code {
         font: var(--code);

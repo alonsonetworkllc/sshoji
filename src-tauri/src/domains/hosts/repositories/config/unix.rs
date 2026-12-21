@@ -8,7 +8,7 @@ use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, open, openat, statat};
 
 use super::FileId;
 
-pub(super) struct Directory(pub(super) File);
+pub(crate) struct Directory(pub(super) File);
 
 const READ: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)
@@ -16,13 +16,13 @@ const READ: OFlags = OFlags::RDONLY
     .union(OFlags::CLOEXEC);
 
 impl Directory {
-    pub(super) fn open(path: &Path) -> io::Result<Self> {
+    pub(crate) fn open(path: &Path) -> io::Result<Self> {
         Ok(Self(
             open(path, READ | OFlags::DIRECTORY, Mode::empty())?.into(),
         ))
     }
 
-    pub(super) fn child(&self, name: &OsStr) -> io::Result<Self> {
+    pub(crate) fn child(&self, name: &OsStr) -> io::Result<Self> {
         let stat = statat(&self.0, name, AtFlags::SYMLINK_NOFOLLOW)?;
         if FileType::from_raw_mode(stat.st_mode).is_symlink() {
             return Err(ErrorKind::PermissionDenied.into());
@@ -31,7 +31,7 @@ impl Directory {
         Ok(Self(fd.into()))
     }
 
-    pub(super) fn file(&self, name: &OsStr) -> io::Result<(File, FileId)> {
+    pub(crate) fn file(&self, name: &OsStr) -> io::Result<(File, FileId)> {
         let stat = statat(&self.0, name, AtFlags::SYMLINK_NOFOLLOW)?;
         if !FileType::from_raw_mode(stat.st_mode).is_file() || stat.st_nlink != 1 {
             return Err(ErrorKind::PermissionDenied.into());
@@ -44,7 +44,7 @@ impl Directory {
         Ok((file, (metadata.dev(), metadata.ino())))
     }
 
-    pub(super) fn entries(&self, mut visit: impl FnMut(&str) -> io::Result<()>) -> io::Result<()> {
+    pub(crate) fn entries(&self, mut visit: impl FnMut(&str) -> io::Result<()>) -> io::Result<()> {
         for entry in Dir::read_from(&self.0)? {
             let entry = entry?;
             let name = entry

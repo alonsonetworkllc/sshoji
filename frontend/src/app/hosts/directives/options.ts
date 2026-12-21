@@ -1,18 +1,24 @@
 import { catalog } from '@/app/hosts/directives/catalog';
 
-export function directiveOptions(lines: { name: string }[], query: string) {
-    const filter = query.trim().toLowerCase();
+const common = { hostname: true, user: true, port: true, identityfile: true };
+
+/** Preserve source order. Outside the sheet, omit settings already shown in dedicated fields. */
+export function configured(lines: { name: string }[], sheet?: { filter: string; showHeader: boolean }) {
     const counts = new Map<string, number>();
     const rows = [];
 
     for (const [index, { name }] of lines.entries()) {
         const key = name.toLowerCase();
 
-        if (!name || !key.includes(filter)) continue;
+        if (!name || (sheet && !key.includes(sheet.filter))) continue;
 
         const occurrence = (counts.get(key) ?? 0) + 1;
 
         counts.set(key, occurrence);
+
+        if (key === 'host' && !sheet?.showHeader) continue;
+
+        if (!sheet && (key === 'identityfile' || (occurrence === 1 && Object.hasOwn(common, key)))) continue;
 
         const locked = key === 'include' || key === 'match';
 
@@ -23,7 +29,18 @@ export function directiveOptions(lines: { name: string }[], query: string) {
         if (counts.get(row.key) !== 1) row.label += ` ${row.occurrence}`;
     }
 
-    const available = catalog.filter((name) => name.toLowerCase().includes(filter) && !counts.has(name.toLowerCase()));
+    return { rows, counts };
+}
+
+export function directiveOptions(lines: { name: string }[], query: string, showHeader: boolean) {
+    const filter = query.trim().toLowerCase();
+    const { rows, counts } = configured(lines, { filter, showHeader });
+
+    const available = catalog.filter((name) => {
+        const key = name.toLowerCase();
+
+        return key.includes(filter) && !counts.has(key);
+    });
 
     return { rows, available };
 }

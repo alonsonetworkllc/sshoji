@@ -9,7 +9,7 @@ use super::super::types::{
 use super::patch;
 use super::read::syntax::{self, Directive};
 
-mod options;
+pub(super) mod options;
 use options::validate_options;
 
 #[cfg(test)]
@@ -131,7 +131,7 @@ fn parse(text: &str, collect_settings: bool) -> Result<Parsed, EditError> {
         }
         let (name, value) = match directive(raw)? {
             Directive::Setting(name, value) => (name, value),
-            Directive::Other => continue,
+            Directive::Other(_) => continue,
             Directive::Include(_) | Directive::Block(..) => return Err(EditError::InvalidBlock),
         };
         if collect_settings {
@@ -290,6 +290,7 @@ fn resolve<'a>(
             kind: Kind::Host,
             aliases: parsed.aliases,
             settings: parsed.settings,
+            directives: Vec::new(),
             file: String::new(),
             line: 1,
             conditions: Vec::new(),
@@ -382,21 +383,69 @@ fn diff(before: &str, after: &str, line: usize) -> Result<Vec<DiffLine>, EditErr
     if removed + added > MAX_DIFF_LINES {
         return Err(EditError::Limit);
     }
-    let mut diff = Vec::with_capacity(removed + added);
-    for (text, count, remove) in [(before, removed, true), (after, added, false)] {
-        for (i, raw) in text.lines().enumerate().skip(prefix).take(count) {
-            diff.push(DiffLine {
-                kind: if remove {
-                    DiffKind::Remove
-                } else {
-                    DiffKind::Add
-                },
-                line: line + i,
-                text: raw.into(),
-            });
-        }
+    let old = before.lines().skip(prefix).take(removed);
+    let new = after.lines().skip(prefix).take(added);
+    let mut changes = Vec::new();
+    let entry = |kind, index: usize, raw: &str| DiffLine {
+        kind,
+        line: line + prefix + index,
+        text: raw.into(),
+    };
+    let mut positions: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (index, raw) in new.clone().enumerate() {
+        positions.entry(raw).or_default().push(index);
     }
-    Ok(diff)
+    let find = |raw: &str, from: usize| {
+        let indices = positions.get(raw)?;
+        indices
+            .get(indices.partition_point(|&index| index < from))
+            .copied()
+    };
+
+    // Match commands and comments first so repeated options can't displace them in the preview.
+    let mut from = 0;
+    let mut anchors = old
+        .clone()
+        .enumerate()
+        .filter_map(|(i, raw)| {
+            let (name, _) = keyword(raw.trim_start());
+            if !name.starts_with('#')
+                && ![
+                    "ProxyCommand",
+                    "LocalCommand",
+                    "RemoteCommand",
+                    "KnownHostsCommand",
+                ]
+                .iter()
+                .any(|option| name.eq_ignore_ascii_case(option))
+            {
+                return None;
+            }
+            let index = find(raw, from)?;
+            from = index + 1;
+            Some((i, index))
+        })
+        .peekable();
+    let mut next = 0;
+    let mut additions = new.enumerate();
+    let add = |(index, raw): (usize, &str)| entry(DiffKind::Add, index, raw);
+    for (i, raw) in old.enumerate() {
+        let matched = if anchors.peek().is_some_and(|&(row, _)| row == i) {
+            anchors.next().map(|(_, index)| index)
+        } else {
+            find(raw, next)
+                .filter(|&index| anchors.peek().is_none_or(|&(_, anchor)| index < anchor))
+        };
+        let Some(index) = matched else {
+            changes.push(entry(DiffKind::Remove, i, raw));
+            continue;
+        };
+        changes.extend(additions.by_ref().take(index - next).map(add));
+        additions.next();
+        next = index + 1;
+    }
+    changes.extend(additions.map(add));
+    Ok(changes)
 }
 
 /// Replace a single declaration or append a new one, retaining unrelated source bytes.

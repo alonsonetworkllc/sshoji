@@ -1,7 +1,7 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { LayoutGroup } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { fadeIn } from '@/core/motion';
 import './style.scss';
 
@@ -10,23 +10,32 @@ interface Section {
     label: string;
     icon: ReactNode;
     content: ReactNode;
+    navigation?: ReactNode;
     keepMounted?: boolean;
 }
 
 interface Props {
     brand: ReactNode;
+    footer?: ReactNode;
     label: string;
     sections: [Section, ...Section[]];
 }
 
-export function SidebarTabs({ brand, label, sections }: Props) {
+export function SidebarTabs({ brand, label, sections, footer }: Props) {
     const group = useId();
+    const [active, setActive] = useState(sections[0].value);
 
     return (
-        <Tabs className="tabs" defaultValue={sections[0].value} orientation="vertical">
+        <Tabs
+            className="tabs"
+            value={active}
+            onValueChange={(value) => {
+                if (value) setActive(value);
+            }}
+            orientation="vertical"
+        >
             <aside>
                 {brand}
-                <div className="label">{label}</div>
                 <LayoutGroup id={group}>
                     <TabsList aria-label={label}>
                         {sections.map(({ value, icon, label }) => (
@@ -42,10 +51,14 @@ export function SidebarTabs({ brand, label, sections }: Props) {
                         ))}
                     </TabsList>
                 </LayoutGroup>
+                {sections.find((section) => section.value === active)?.navigation}
+                {footer}
             </aside>
             {sections.map(({ value, content, keepMounted }) => (
                 <TabsPanel key={value} value={value} keepMounted={keepMounted}>
-                    <m.div {...fadeIn}>{content}</m.div>
+                    <m.div initial={false} animate={active === value ? fadeIn.animate : fadeIn.initial}>
+                        {content}
+                    </m.div>
                 </TabsPanel>
             ))}
         </Tabs>

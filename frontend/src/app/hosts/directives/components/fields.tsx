@@ -1,18 +1,14 @@
-import { Field, FieldLabel } from '@ui-sdk/react/field';
-import { Input } from '@ui-sdk/react/input';
 import { TabsPanel } from '@ui-sdk/react/tabs';
-import { ListPlus, Plus, Trash2 } from 'lucide-react';
 import * as m from 'motion/react-m';
 import type { useDirectives } from '@/app/hosts/directives/use-directives';
-import { fadeIn, press } from '@/core/motion';
+import { fadeIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import { Option } from './option';
+import { OptionActions } from './option-actions';
 
-type Props = Pick<
-    ReturnType<typeof useDirectives>,
-    'form' | 'fields' | 'rows' | 'available' | 'add' | 'repeat' | 'remove'
->;
+type Props = Pick<ReturnType<typeof useDirectives>, 'form' | 'fields' | 'rows' | 'available' | 'repeat' | 'remove'>;
 
-export function DirectiveFields({ form, fields, rows, available, add, repeat, remove }: Props) {
+export function DirectiveFields({ form, fields, rows, available, repeat, remove }: Props) {
     const { t } = useLocalize();
 
     return (
@@ -24,64 +20,45 @@ export function DirectiveFields({ form, fields, rows, available, add, repeat, re
                     </form.AppField>
                 </div>
                 <div className="options">
+                    <p>{t('directives.hint')}</p>
                     {rows.length > 0 && <h3>{t('directives.configured')}</h3>}
-                    {rows.map(({ index, label, locked, canRepeat }) => (
-                        <div className="option" key={index} data-line={index}>
+                    {rows.map(({ index, key, label, locked, canRepeat }) => (
+                        <div className="option" key={`${key}:${index}`} data-line={index}>
                             <form.AppField name={`lines[${index}].value`}>
-                                {(field) =>
-                                    locked ? (
-                                        <Field className="field">
-                                            <FieldLabel>{label}</FieldLabel>
-                                            <Input readOnly value={field.state.value} />
-                                        </Field>
-                                    ) : (
-                                        <field.TextField label={label} />
-                                    )
-                                }
+                                {() => <Option keyword={key} label={label} locked={locked} explain />}
                             </form.AppField>
                             {canRepeat && (
-                                <>
-                                    <m.button
-                                        type="button"
-                                        aria-label={t('directives.repeat', { name: label })}
-                                        title={t('directives.repeat', { name: label })}
-                                        onClick={() => repeat(index)}
-                                        {...press}
-                                    >
-                                        <ListPlus aria-hidden="true" />
-                                    </m.button>
-                                    <m.button
-                                        type="button"
-                                        aria-label={t('directives.remove', { name: label })}
-                                        title={t('directives.remove', { name: label })}
-                                        onClick={() => remove(index)}
-                                        {...press}
-                                    >
-                                        <Trash2 aria-hidden="true" />
-                                    </m.button>
-                                </>
+                                <OptionActions
+                                    label={label}
+                                    repeat={() => repeat(index)}
+                                    remove={() => remove(index)}
+                                />
                             )}
                         </div>
                     ))}
-                    {available.length > 0 && (
-                        <>
-                            <h3>{t('directives.available')}</h3>
-                            <div className="catalog">
-                                {available.map((name) => (
-                                    <m.button
-                                        key={name}
-                                        type="button"
-                                        aria-label={t('directives.add', { name })}
-                                        onClick={() => add(name)}
-                                        {...press}
-                                    >
-                                        <Plus aria-hidden="true" />
-                                        {name}
-                                    </m.button>
-                                ))}
-                            </div>
-                        </>
-                    )}
+                    {available.length > 0 && <h3>{t('directives.available')}</h3>}
+                    {available.map((name) => (
+                        <form.AppField key={name} name={`pending.${name}`}>
+                            {(field) => (
+                                <div className="option">
+                                    <Option
+                                        keyword={name.toLowerCase()}
+                                        label={name}
+                                        locked={false}
+                                        onUnset={() => remove(name)}
+                                        explain
+                                    />
+                                    {field.state.value?.trim() && (
+                                        <OptionActions
+                                            label={name}
+                                            repeat={() => repeat(name)}
+                                            remove={() => remove(name)}
+                                        />
+                                    )}
+                                </div>
+                            )}
+                        </form.AppField>
+                    ))}
                     {!rows.length && !available.length && <p role="status">{t('directives.empty')}</p>}
                 </div>
             </m.div>

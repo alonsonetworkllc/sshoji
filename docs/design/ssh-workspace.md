@@ -26,7 +26,9 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Hosts supports search, creation, editing and organization. Search matches aliases, destinations, users, key paths, groups and descriptions. Reload reads the files again. Keys still shows a reference panel. Key management is planned.
+Choose **Hosts** or **Keys** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. **Reload** reads the files again.
+
+In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change an SSH setting. **Organize** changes local details, group membership and annotations. **Keys** shows the hosts that reference each file. Import and generation are separate actions planned for later.
 
 ## Business rules
 
@@ -59,13 +61,19 @@ The two stores answer different questions. Neither replaces the other.
 ### Inspect and edit hosts
 
 
-The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` and permitted includes under `~/.ssh`. It returns the read status, ordered blocks with source locations and declared settings, and diagnostics. The list does not receive the raw configuration. An include outside the SSH folder needs approval and stays unread. A reference to an outside `IdentityFile` is just a path, not permission to open it.
+The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` and permitted includes under `~/.ssh`. It returns the read status, ordered blocks with source locations and declared settings, and diagnostics. The list does not receive the raw configuration. An include outside the SSH folder needs approval and stays unread. The host reader reports identity paths without opening them. The key inventory inspects exact literal references, including those outside `~/.ssh`.
 
 [OpenSSH](https://man.openbsd.org/ssh_config) normally takes the first value it finds. Multiple `IdentityFile` directives accumulate. Preserve order, quoting, comments, source boundaries and unrecognized options. A list sort must never become file order. Expand permitted includes in place, detect cycles and report partial reads. Never run config-supplied commands, including `Match exec`, to discover settings. Label anything that cannot be resolved statically.
 
-**New host** appends a declaration to `~/.ssh/config`. **Edit** changes one `Host` block in its original file, even when several blocks use the same alias. A shared header stays together. `Host *` matches every host. Check the scope of a rule before changing it. Global settings outside a block, conditional declarations, blocks that contain `Include` and files included more than once are read-only. Open **Read only** to see the reason.
+**New host** appends a declaration to `~/.ssh/config`. Editing an existing host changes one `Host` block in its original file, even when several blocks use the same alias. A shared header stays together. `Host *` matches every host. Check the scope of a rule before changing it. Global settings outside a block, conditional declarations, blocks that contain `Include` and files included more than once are read-only. The inspector shows why a block is read-only.
 
-The common fields show the first value for each setting and every identity file. **All directives** opens a searchable form. Switch to **Block text** to edit the header, comments and directives together. `read_host_block` returns only that block to the local editor. Commands and comments may contain secrets. The app does not run commands or read key files. **Apply changes** updates the draft, not the file. Do not insert another `Host`, `Match` or `Include`.
+Edit the alias, connection settings and identity paths where they appear. The inspector lists additional directives in source order. It shows recognized scalar values but hides arbitrary arguments until you reveal them. Edit settings with switches, number fields or text fields. Values like `5m` and `accept-new` stay as text.
+
+**Save** and **Cancel** appear when a value changes. Save opens a review dialog over the draft. **Back to edit** or Escape closes the dialog without discarding changes. **Save changes** writes the reviewed diff. Cancel in the inspector restores the original values in the same pane. Reverting all changes also lets you switch hosts again.
+
+**All directives** lists configured settings in source order, then the remaining options. Search by name. Each row explains what the option does. Type in the field or flip a switch to set it. **Not set** leaves the option out of this block. **No** writes an explicit `no`, which can override a later rule. Remove a setting to leave it unspecified.
+
+Switch to **Block text** to edit the header, comments and directives together. `read_host_block` returns only that block to the local editor. Commands and comments may contain secrets. The editor does not run commands or open key files. **Apply changes** updates the host draft, not the file. Do not insert another `Host`, `Match` or `Include`.
 
 `preview_host_block` identifies the source by the revision and row from `read_hosts`, not the sorted table position. Review the file, line numbers, changed text and earlier rules that may take precedence. `save_host` accepts only the current preview ID. If the files change, reload and review the draft against the new contents. If the original block is no longer unique, reopen it from the list. Cancel does not write anything.
 
@@ -89,7 +97,7 @@ The first save creates a private config if it is missing. An inaccessible or mal
 ### Organize machines
 
 
-Choose **Organize** next to a literal alias to give it an icon, description, notes and group memberships. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but **Edit** still changes the entire SSH block. Choose **Manage groups** to change groups or reassign notes after an external edit. Deleting a group removes memberships, not machines or SSH settings.
+Choose **Organize** next to a literal alias to give it an icon, description, notes and group memberships. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing a setting still affects every alias on the shared SSH block. Choose **Manage groups** to change groups or reassign notes after an external edit. Deleting a group removes memberships, not machines or SSH settings.
 
 The workspace lives in `workspace.sqlite3` in the app data directory. Organization changes never write to SSH files. Each annotation belongs to one machine.
 
@@ -107,7 +115,9 @@ A database transaction cannot commit a file replacement. Record the pending asso
 ### Discover and assign keys
 
 
-Inspect the SSH folder, approved external references and user-selected directories, not the whole disk. Distinguish key files, public companions, certificates, missing paths and unresolved expressions. Report file paths separately even if two public fingerprints match. Map explicit, inherited and possible default identities separately. Neither a path nor a fingerprint proves that a server accepts a key.
+`read_keys` inspects `~/.ssh`, exact literal identity paths and locations selected through `choose_key_file` or `choose_key_folder`. Selecting a location grants read access for this session. It does not copy files or authorize a scan of the parent directory. Private key contents never leave Rust. A public fingerprint can appear at several paths.
+
+Inspect explicit, inherited, conditional and possible default identities separately. Neither a path nor a fingerprint proves that a server accepts a key. Choose a machine from Keys to change its explicit identities, or edit the host directly. Review the configuration diff before saving. Removing an identity from a host leaves the file on disk.
 
 | Action | File effect | Host effect |
 |---|---|---|

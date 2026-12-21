@@ -4,7 +4,7 @@ pub(in crate::domains::hosts::use_cases) enum Directive {
     Block(Kind, Vec<String>),
     Include(Vec<String>),
     Setting(Name, String),
-    Other,
+    Other(Vec<String>),
 }
 
 pub(in crate::domains::hosts::use_cases) fn parse(
@@ -44,8 +44,7 @@ pub(in crate::domains::hosts::use_cases) fn parse(
         "port" => Name::Port,
         "identityfile" => Name::IdentityFile,
         _ => {
-            arguments(rest)?;
-            return Ok(Directive::Other);
+            return Ok(Directive::Other(arguments(rest)?));
         }
     };
     let mut values = arguments(rest)?;

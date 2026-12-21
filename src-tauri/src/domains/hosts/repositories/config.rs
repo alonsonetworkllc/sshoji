@@ -10,11 +10,11 @@ pub mod write;
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]
-use unix::Directory;
+pub(crate) use unix::Directory;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-use windows::Directory;
+pub(crate) use windows::Directory;
 
 pub type FileId = (u64, u64);
 pub const BYTE_LIMIT: usize = 2 * 1024 * 1024;

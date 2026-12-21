@@ -46,13 +46,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
         return { aliases, names, detached, group: workspace ? group : '', select };
     }, [workspace, group]);
 
-    const blocks = useMemo(() => {
-        const all = report?.blocks ?? [];
-
-        if (!index.group) return all;
-
-        return all.filter((block) => block.kind === 'host' && block.aliases.some((alias) => index.aliases.has(alias)));
-    }, [report, index]);
+    const blocks = report?.blocks ?? [];
 
     const editor =
         workspace && report && selection !== undefined

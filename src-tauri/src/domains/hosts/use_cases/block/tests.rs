@@ -15,6 +15,7 @@ fn host(line: usize, aliases: &[&str]) -> HostBlock {
         file: "~/.ssh/config".into(),
         line,
         aliases: aliases.iter().map(|s| (*s).into()).collect(),
+        directives: vec![],
         conditions: vec![],
         settings: vec![],
     }
@@ -135,6 +136,90 @@ fn edits_repeated_aliases_without_permitting_new_collisions() {
             .draft
             .alias,
         "db *.test"
+    );
+}
+
+#[test]
+fn shifted_commands_and_comments_take_priority_over_a_repeated_option() {
+    let before = "Compression no\nProxyCommand private\n# private\nCompression yes";
+    let after = "ProxyCommand private\n# private\nCompression no\nBatchMode yes";
+    let changes = diff(before, after, 1).unwrap();
+    assert_eq!(
+        changes
+            .iter()
+            .map(|change| (change.line, change.text.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (1, "Compression no"),
+            (4, "Compression yes"),
+            (3, "Compression no"),
+            (4, "BatchMode yes")
+        ]
+    );
+}
+
+#[test]
+fn balanced_insert_and_delete_hide_the_unchanged_shifted_command() {
+    let changes = diff(
+        "Compression no\nProxyCommand private",
+        "ProxyCommand private\nBatchMode yes",
+        7,
+    )
+    .unwrap();
+    assert_eq!(
+        changes,
+        [
+            DiffLine {
+                kind: DiffKind::Remove,
+                line: 7,
+                text: "Compression no".into()
+            },
+            DiffLine {
+                kind: DiffKind::Add,
+                line: 8,
+                text: "BatchMode yes".into()
+            },
+        ]
+    );
+}
+
+#[test]
+fn repeated_switch_edits_cannot_match_across_an_unchanged_command() {
+    let before = "Compression no\nProxyCommand private\n# private\nCompression yes";
+    let after = "Compression yes\nProxyCommand private\n# private\nCompression no";
+    let changes = diff(before, after, 2).unwrap();
+    assert_eq!(
+        changes
+            .iter()
+            .map(|change| (change.line, change.text.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (2, "Compression no"),
+            (2, "Compression yes"),
+            (5, "Compression yes"),
+            (5, "Compression no")
+        ]
+    );
+}
+
+#[test]
+fn preview_omits_unchanged_commands_and_comments_between_edits() {
+    let before =
+        "Host demo\n  Compression no\n  ProxyCommand private\n  # private\n  ServerAliveInterval 5";
+    let after = "Host demo\n  Compression yes\n  BatchMode yes\n  ProxyCommand private\n  # private\n  ServerAliveInterval 30";
+    let changes = diff(before, after, 8).unwrap();
+    assert_eq!(
+        changes
+            .iter()
+            .map(|change| (change.line, change.text.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (9, "  Compression no"),
+            (9, "  Compression yes"),
+            (10, "  BatchMode yes"),
+            (12, "  ServerAliveInterval 5"),
+            (13, "  ServerAliveInterval 30")
+        ]
     );
 }
 

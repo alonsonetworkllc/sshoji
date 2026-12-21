@@ -1,17 +1,22 @@
 @layer components {
     .tabs {
+        height: 100%;
         display: grid;
         grid-template-columns: var(--rail) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
         > aside {
-            padding: var(--space-8) var(--space-3);
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
+            padding: 0 var(--space-2);
             border-right: var(--divider);
             background: var(--sidebar);
-            > .label {
-                margin: var(--space-8) var(--space-3) var(--space-2);
-                text-transform: uppercase;
-                font: var(--label);
-                letter-spacing: var(--tracking-label);
-                color: var(--muted);
+            > small {
+                display: flex;
+                align-items: center;
+                gap: var(--space-2);
+                padding: var(--space-4) var(--space-2);
+                margin-top: auto;
             }
         }
         [role='tablist'] {
@@ -21,37 +26,39 @@
         [role='tab'] {
             position: relative;
             isolation: isolate;
-            display: flex;
-            gap: var(--space-3);
-            align-items: center;
+            justify-content: start;
+            gap: var(--space-2);
             padding: var(--space-2) var(--space-3);
             border: none;
-            border-radius: var(--radius-control);
-            font-weight: var(--weight-medium);
             background: transparent;
-            cursor: pointer;
-            @media (hover: hover) and (pointer: fine) {
-                &:hover {
-                    background: var(--hover);
-                }
-            }
-            &[aria-selected='true'] {
+            box-shadow: none;
+            > svg {
                 color: var(--accent);
+            }
+            &:hover {
+                background: var(--hover);
             }
             > .indicator {
                 position: absolute;
                 inset: 0;
                 z-index: -1;
                 border-radius: inherit;
-                background: var(--selected);
+                background: var(--hover);
                 pointer-events: none;
+            }
+            &[aria-selected='true'] {
+                font-weight: 600;
             }
         }
         > [role='tabpanel'] {
             overflow: auto;
-            padding: var(--gutter);
+            min-width: 0;
+            background: var(--panel);
             &:focus-visible {
                 outline-offset: calc(-1 * var(--space-1));
+            }
+            > div {
+                height: 100%;
             }
         }
     }

@@ -109,6 +109,19 @@ export function insertOption(lines: Line[], name: string, newline: string, after
     return { lines: next, index };
 }
 
+export function appendOptions(lines: Line[], pending: Record<string, string>, newline: string) {
+    for (const [name, value] of Object.entries(pending)) {
+        if (!value.trim()) continue;
+
+        const next = insertOption(lines, name, newline);
+
+        next.lines[next.index].value = value;
+        lines = next.lines;
+    }
+
+    return lines;
+}
+
 export function removeOption(lines: Line[], index: number) {
     const line = lines[index];
     const comment = line.suffix.trimStart();

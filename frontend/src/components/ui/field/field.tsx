@@ -9,9 +9,11 @@ interface TextFieldProps {
     description?: string;
     required?: boolean;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
+    type?: 'text' | 'number';
+    placeholder?: string;
 }
 
-export function TextField({ label, description, required, inputMode }: TextFieldProps) {
+export function TextField({ label, description, required, inputMode, type, placeholder }: TextFieldProps) {
     const { field, error } = useBoundField();
 
     return (
@@ -23,6 +25,8 @@ export function TextField({ label, description, required, inputMode }: TextField
                 onBlur={field.handleBlur}
                 aria-required={required}
                 inputMode={inputMode}
+                type={type}
+                placeholder={placeholder}
                 autoComplete="off"
                 spellCheck={false}
             />

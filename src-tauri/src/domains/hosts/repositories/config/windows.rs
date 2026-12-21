@@ -11,7 +11,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 use super::FileId;
 
-pub(super) struct Directory {
+pub(crate) struct Directory {
     path: PathBuf,
     _guard: File,
 }
@@ -37,7 +37,7 @@ fn open(path: &Path, directory: bool) -> io::Result<File> {
 }
 
 impl Directory {
-    pub(super) fn open(path: &Path) -> io::Result<Self> {
+    pub(crate) fn open(path: &Path) -> io::Result<Self> {
         Ok(Self {
             path: path.to_owned(),
             _guard: open(path, true)?,
@@ -71,11 +71,11 @@ impl Directory {
         Ok(self.path.join(name))
     }
 
-    pub(super) fn child(&self, name: &OsStr) -> io::Result<Self> {
+    pub(crate) fn child(&self, name: &OsStr) -> io::Result<Self> {
         Self::open(&self.path_for(name)?)
     }
 
-    pub(super) fn file(&self, name: &OsStr) -> io::Result<(File, FileId)> {
+    pub(crate) fn file(&self, name: &OsStr) -> io::Result<(File, FileId)> {
         let file = open(&self.path_for(name)?, false)?;
         let info = winapi_util::file::information(&file)?;
         if info.number_of_links() != 1 {
@@ -84,7 +84,7 @@ impl Directory {
         Ok((file, (info.volume_serial_number(), info.file_index())))
     }
 
-    pub(super) fn entries(&self, mut visit: impl FnMut(&str) -> io::Result<()>) -> io::Result<()> {
+    pub(crate) fn entries(&self, mut visit: impl FnMut(&str) -> io::Result<()>) -> io::Result<()> {
         for entry in fs::read_dir(&self.path)? {
             let name = entry?.file_name();
             visit(name.to_str().ok_or(ErrorKind::InvalidData)?)?;

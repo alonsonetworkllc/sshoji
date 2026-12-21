@@ -3,7 +3,14 @@ import type { EditError } from '@/app/hosts/types';
 export const en = {
     create: 'New host',
     edit: 'Edit host',
-    summary: 'Leave settings blank to omit them. All directives also lets you edit the block as text.',
+    connection: 'Connection',
+    summary: 'Leave settings blank to omit them.',
+    additional: 'Additional directives',
+    hidden: 'Value hidden',
+    show: 'Show {name}',
+    saveDraft: 'Save',
+    options: 'Search SSH options or edit the block as text.',
+    reading: 'Reading directives…',
     all: 'All directives',
     loading: 'Opening block…',
     defaults: 'Host * matches every host. Earlier settings can take precedence.',
@@ -28,6 +35,7 @@ export const en = {
     cancel: 'Cancel',
     save: 'Save changes',
     saving: 'Saving…',
+    retry: 'Retry',
     reload: 'Reload and keep draft',
     reloading: 'Reloading…',
     errors: {

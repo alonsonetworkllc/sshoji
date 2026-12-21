@@ -14,6 +14,7 @@ export interface HostBlock extends Source {
     aliases: string[];
     conditions: string[];
     settings: Setting[];
+    directives?: (Source & { name: string; value: string | null })[];
 }
 
 interface Diagnostic extends Source {

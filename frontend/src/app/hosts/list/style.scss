@@ -1,84 +1,29 @@
-.host-table {
-    min-width: 0;
+.hosts .browser[inert] .search {
+    opacity: 0.52;
+}
 
-    .scope {
-        .alias {
-            display: flex;
-            flex-wrap: wrap;
-            gap: var(--space-1);
-            align-items: center;
-            small {
-                flex-basis: 100%;
-                overflow-wrap: anywhere;
-            }
-            svg {
-                color: var(--accent);
-            }
-            button {
-                border: 0;
-                padding: var(--space-1);
-            }
-        }
-        display: grid;
-        gap: var(--space-1);
-
-        strong {
-            font-weight: var(--weight-medium);
-        }
-
-        button,
-        summary {
-            width: fit-content;
-            font: var(--small);
-            cursor: pointer;
+.hosts .inspector {
+    .card .declaration,
+    .card .membership,
+    .card .notes {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-2);
+        span,
+        svg {
             color: var(--muted);
         }
-        button {
-            display: inline-flex;
-            gap: var(--space-1);
-            align-items: center;
-            padding: var(--space-1) var(--space-2);
-            color: var(--accent);
-            border: var(--divider);
-            border-radius: var(--radius-control);
-            background: transparent;
-            svg {
-                width: var(--space-3);
-                height: var(--space-3);
-            }
-            @media (hover: hover) and (pointer: fine) {
-                &:enabled:hover {
-                    background: var(--selected);
-                }
-            }
+        small,
+        button,
+        span + code {
+            margin-inline-start: auto;
         }
-
-        .pattern {
-            display: inline-block;
-            margin-inline-start: var(--space-2);
-            padding-inline: var(--space-2);
-            border-radius: var(--radius-control);
-            background: var(--selected);
-            color: var(--accent);
-            font: var(--small);
-            letter-spacing: var(--tracking-small);
+        code {
+            min-width: 0;
         }
     }
-
-    small {
-        color: var(--muted);
-        font: var(--small);
-        letter-spacing: var(--tracking-small);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .declaration + .declaration {
-        margin-block-start: var(--space-1);
-    }
-
-    code,
-    strong,
-    small {
-        white-space: break-spaces;
+    .metadata p {
+        white-space: pre-wrap;
     }
 }

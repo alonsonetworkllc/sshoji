@@ -6,7 +6,8 @@ use sha2::{Digest, Sha256};
 use super::super::repositories::config::write;
 use super::super::repositories::config::{Config, Failure, FileId};
 use super::super::types::{
-    Code, Diagnostic, EditReason, HostBlock, HostReport, Kind, Setting, Source, Status,
+    Code, DeclaredOption, Diagnostic, EditReason, HostBlock, HostReport, Kind, Setting, Source,
+    Status,
 };
 use super::patch;
 
@@ -219,9 +220,10 @@ impl Reader<'_> {
                         aliases,
                         conditions,
                         settings: Vec::new(),
+                        directives: Vec::new(),
                     });
                 }
-                Directive::Setting(name, value) if !orphaned => {
+                Directive::Setting(..) | Directive::Other(_) if !orphaned => {
                     let blocks = &mut self.report.blocks;
                     let index = *active.get_or_insert_with(|| {
                         blocks.push(HostBlock {
@@ -232,15 +234,25 @@ impl Reader<'_> {
                             aliases: Vec::new(),
                             conditions: Vec::new(),
                             settings: Vec::new(),
+                            directives: Vec::new(),
                         });
                         blocks.len() - 1
                     });
-                    blocks[index].settings.push(Setting {
-                        name,
-                        value,
-                        file: file.into(),
-                        line,
-                    });
+                    if let Directive::Setting(name, value) = directive {
+                        blocks[index].settings.push(Setting {
+                            name,
+                            value,
+                            file: file.into(),
+                            line,
+                        });
+                    } else if let Directive::Other(values) = directive {
+                        blocks[index].directives.push(DeclaredOption {
+                            name: raw[..end].into(),
+                            value: super::block::options::summary(&keyword, values),
+                            file: file.into(),
+                            line,
+                        });
+                    }
                 }
                 Directive::Include(patterns) => {
                     if let Some(index) = active {

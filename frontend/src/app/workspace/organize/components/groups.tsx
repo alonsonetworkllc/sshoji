@@ -16,40 +16,43 @@ export function Groups({ groups, controls, detached, targets }: Props) {
 
     return (
         <>
-            <Entry
-                kind="group"
-                controls={controls}
-                label={t('organize.newGroup')}
-                button={t('organize.create')}
-                submit={(name) => ({ type: 'save_group', id: null, name })}
-            />
-            {groups.map(({ id, name }) => (
+            <section className="groups">
+                <h2>{t('organize.groups')}</h2>
                 <Entry
-                    key={id}
                     kind="group"
                     controls={controls}
-                    value={name}
-                    label={t('organize.group')}
-                    button={t('organize.rename')}
-                    submit={(name) => ({ type: 'save_group', id, name })}
-                    remove={{ type: 'delete_group', id }}
+                    label={t('organize.newGroup')}
+                    button={t('organize.create')}
+                    submit={(name) => ({ type: 'save_group', id: null, name })}
                 />
-            ))}
+                {groups.map(({ id, name }) => (
+                    <Entry
+                        key={id}
+                        kind="group"
+                        controls={controls}
+                        value={name}
+                        label={t('organize.group')}
+                        button={t('organize.rename')}
+                        submit={(name) => ({ type: 'save_group', id, name })}
+                        remove={{ type: 'delete_group', id }}
+                    />
+                ))}
+            </section>
             {detached.length > 0 && (
-                <>
+                <section className="detached">
                     <h2>{t('organize.detached')}</h2>
                     <p>{t('organize.explain')}</p>
-                </>
+                    {detached.map((item) => (
+                        <Detached
+                            key={`${item.id}:${targets.length}`}
+                            machine={item}
+                            groups={groups}
+                            controls={controls}
+                            targets={targets}
+                        />
+                    ))}
+                </section>
             )}
-            {detached.map((item) => (
-                <Detached
-                    key={`${item.id}:${targets.length}`}
-                    machine={item}
-                    groups={groups}
-                    controls={controls}
-                    targets={targets}
-                />
-            ))}
         </>
     );
 }

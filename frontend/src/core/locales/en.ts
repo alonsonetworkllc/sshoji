@@ -1,6 +1,7 @@
 import { en as directives } from '@/app/hosts/directives/locales/en';
 import { en as editor } from '@/app/hosts/edit/locales/en';
 import { en as organize } from '@/app/workspace/organize/locales/en';
+import { en as keys } from '@/app/keys/locales/en';
 
 export const en = {
     directives,
@@ -11,7 +12,6 @@ export const en = {
         name: 'SSHUI',
         workspace: 'Workspace',
         privacy: 'Your SSH files stay on this device.',
-        reference: 'Quick reference',
     },
     hosts: {
         manage: 'Manage groups',
@@ -23,7 +23,8 @@ export const en = {
         pending: 'SSH file saved. Machine link pending. Reload to reconcile it.',
         detached: 'Machines awaiting reassignment',
         title: 'Hosts',
-        summary: 'In file order. Only declared values are shown, not inherited settings.',
+        connection: 'Connection',
+        details: 'Details & notes',
         reload: 'Reload',
         loading: 'Reading SSH configuration…',
         failed: 'Could not load hosts',
@@ -35,7 +36,6 @@ export const en = {
         missing: 'No SSH config found',
         missingHelp: 'Saving your first host creates ~/.ssh/config.',
         newHost: 'New host',
-        edit: 'Edit',
         saved: 'Host saved.',
         backup: 'Backup:',
         locked: 'Read only',
@@ -64,7 +64,7 @@ export const en = {
             unsupported: 'Skipped an unsupported expression.',
         },
         search: 'Search hosts',
-        placeholder: 'Search hosts, users, keys, groups or descriptions',
+        placeholder: 'Search hosts',
         noResults: 'No matching blocks',
         host: 'Host',
         destination: 'Destination',
@@ -80,14 +80,7 @@ export const en = {
         clear: 'Clear search',
         of: 'of',
     },
-    keys: {
-        title: 'Keys',
-        summary: 'SSH uses a private key on your computer and a public key on the remote machine.',
-        private: 'A common private key filename. Keep this file private.',
-        public: 'The public half of the pair. Share this with the server administrator.',
-        pem: 'A file extension often used for keys downloaded from AWS.',
-        outside: 'An identity can also point to a key outside the SSH folder.',
-    },
+    keys,
 };
 
 export type Strings = typeof en;

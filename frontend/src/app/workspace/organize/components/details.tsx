@@ -1,4 +1,4 @@
-import { Save } from 'lucide-react';
+import { Check, CircleOff } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { EntryField } from '@/app/workspace/organize/components/entry-field';
 import { choices, MachineIcon } from '@/app/workspace/organize/components/icon';
@@ -26,7 +26,7 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                 </form.AppField>
                 <form.AppField name="icon">
                     {(field) => (
-                        <fieldset className="choices">
+                        <fieldset className="icons">
                             <legend>{t('organize.icon')}</legend>
                             {choices.map((name) => (
                                 <label key={name}>
@@ -36,8 +36,9 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                                         checked={field.state.value === name}
                                         onChange={() => field.handleChange(name)}
                                     />
-                                    <MachineIcon name={name} />
+                                    {name ? <MachineIcon name={name} /> : <CircleOff aria-hidden="true" />}
                                     {name ? t(`organize.icons.${name}`) : t('organize.none')}
+                                    {field.state.value === name && <Check className="check" aria-hidden="true" />}
                                 </label>
                             ))}
                         </fieldset>
@@ -45,7 +46,7 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                 </form.AppField>
                 <form.AppField name="groups">
                     {(field) => (
-                        <fieldset className="choices">
+                        <fieldset className="memberships">
                             <legend>{t('organize.groups')}</legend>
                             {!groups.length && <p>{t('organize.noGroups')}</p>}
                             {groups.map(({ id, name }) => (
@@ -69,7 +70,6 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                 </form.AppField>
                 <footer>
                     <m.button className="primary" type="submit" {...press}>
-                        <Save aria-hidden="true" />
                         {t('organize.details')}
                     </m.button>
                 </footer>

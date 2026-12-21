@@ -39,6 +39,22 @@ pub(super) fn validate_options(before: &str, after: &str) -> Result<(), EditErro
     Ok(())
 }
 
+// The inventory must not expose arbitrary arguments, including agent sockets and commands.
+pub(in crate::domains::hosts::use_cases) fn summary(
+    name: &str,
+    mut values: Vec<String>,
+) -> Option<String> {
+    if values.len() != 1 {
+        return None;
+    }
+    let value = values.pop()?;
+    let normalized = value.to_ascii_lowercase();
+    if name == "forwardagent" && !matches!(normalized.as_str(), "yes" | "no" | "true" | "false") {
+        return None;
+    }
+    (scalar(name, &normalized) == Some(true)).then_some(value)
+}
+
 fn scalar(name: &str, value: &str) -> Option<bool> {
     let flag = matches!(value, "yes" | "no" | "true" | "false");
     Some(match name {
