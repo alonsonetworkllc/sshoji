@@ -46,6 +46,7 @@ export function Workspace() {
                         icon: <KeyRound aria-hidden="true" />,
                         content: (
                             <KeyList
+                                refreshKeys={refreshKeys}
                                 onImport={imports.choose}
                                 importing={imports.choosing}
                                 report={hosts.report}

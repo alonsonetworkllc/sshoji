@@ -1,4 +1,7 @@
-import { FilePlus, FolderOpen, Import, RefreshCw } from 'lucide-react';
+import { FilePlus, FolderOpen, Import, KeyRound, RefreshCw } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { useRef } from 'react';
+import { GenerateKey } from '@/app/keys/generate/template';
 import * as m from 'motion/react-m';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { chooseKeyFile, chooseKeyFolder } from '@/app/keys/api';
@@ -12,12 +15,39 @@ import './style.scss';
 export function KeyList(props: KeyListProps) {
     const { t } = useLocalize();
     const { inventory, editing, onReload } = props;
-    const { session, cancel, saved, choose, picker, stale, editable, edit, loading, disabled } = useKeyList(props);
+
+    const {
+        session,
+        cancel,
+        saved,
+        choose,
+        picker,
+        stale,
+        editable,
+        edit,
+        loading,
+        disabled,
+        generation,
+        openGeneration,
+        closeGeneration,
+    } = useKeyList(props);
+
+    const trigger = useRef<HTMLButtonElement>(null);
     const browser = useBrowserFocus(!!session, loading);
 
     return (
         <>
             {session && <HostEditor session={session} onCancel={cancel} onSaved={saved} />}
+            <AnimatePresence>
+                {generation.open && (
+                    <GenerateKey
+                        key={generation.id}
+                        trigger={trigger}
+                        refreshKeys={props.refreshKeys}
+                        close={closeGeneration}
+                    />
+                )}
+            </AnimatePresence>
             <section className="keys" aria-busy={loading} {...browser}>
                 <header className="toolbar">
                     <h1>{t('keys.title')}</h1>
@@ -60,12 +90,25 @@ export function KeyList(props: KeyListProps) {
                         <m.button
                             type="button"
                             title={t('keys.drop')}
+                            className="discovery"
+                            aria-label={t('keys.import')}
                             disabled={props.importing || picker === 'choosing'}
                             onClick={props.onImport}
                             {...press}
                         >
                             <Import aria-hidden="true" />
-                            {t('keys.import')}
+                            <span>{t('keys.import')}</span>
+                        </m.button>
+                        <m.button
+                            type="button"
+                            ref={trigger}
+                            className="primary"
+                            disabled={props.importing || picker === 'choosing'}
+                            onClick={openGeneration}
+                            {...press}
+                        >
+                            <KeyRound aria-hidden="true" />
+                            {t('keys.generate')}
                         </m.button>
                     </div>
                 </header>

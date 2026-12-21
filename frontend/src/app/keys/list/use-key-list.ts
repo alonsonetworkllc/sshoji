@@ -10,6 +10,7 @@ export interface KeyListProps {
     editing: boolean;
     onSaved: (result: SaveResult) => void;
     onReload: () => void;
+    refreshKeys: () => void;
     onImport: () => void;
     importing: boolean;
     onEditingChange: (editing: boolean) => void;
@@ -17,6 +18,7 @@ export interface KeyListProps {
 
 export function useKeyList({ inventory, report, editing, onSaved, onReload, onEditingChange }: KeyListProps) {
     const [session, setSession] = useState<EditorSession>();
+    const [generation, setGeneration] = useState({ id: 0, open: false });
     const [picker, setPicker] = useState<'ready' | 'choosing' | 'failed'>('ready');
     const stale = !!inventory && inventory.revision !== report?.revision;
     const loading = inventory === undefined || picker === 'choosing';
@@ -74,6 +76,9 @@ export function useKeyList({ inventory, report, editing, onSaved, onReload, onEd
 
     return {
         session,
+        generation,
+        openGeneration: () => setGeneration(({ id }) => ({ id: id + 1, open: true })),
+        closeGeneration: () => setGeneration(({ id }) => ({ id, open: false })),
         cancel,
         saved,
         choose,

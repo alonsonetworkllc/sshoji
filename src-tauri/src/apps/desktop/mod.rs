@@ -17,6 +17,7 @@ pub fn run() -> tauri::Result<()> {
             commands::keys::choose_key_file,
             commands::keys::choose_key_import,
             commands::keys::import_key,
+            commands::keys::generate_key,
             commands::hosts::read_host_block,
             commands::hosts::preview_host_block,
             commands::hosts::save_host,

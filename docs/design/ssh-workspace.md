@@ -131,6 +131,8 @@ On macOS, drop private keys onto the window or use the import picker in **Keys**
 
 If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
 
+To create an Ed25519 pair on macOS, choose **Generate** in **Keys**. Enter a file name, an optional public comment and a passphrase. Confirm the passphrase, or explicitly choose to leave the private key unencrypted. If either the private name or its `.pub` companion already exists, choose a different name. After creation, compare the public fingerprint and assign the key separately.
+
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
 
 ## Alternatives and tradeoffs

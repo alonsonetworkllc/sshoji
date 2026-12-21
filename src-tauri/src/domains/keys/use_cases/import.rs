@@ -8,6 +8,8 @@ mod native;
 pub use native::Imports;
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 use native::Status;
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+pub(super) use native::safe_name;
 
 #[derive(Clone, Serialize)]
 pub struct ImportResult {

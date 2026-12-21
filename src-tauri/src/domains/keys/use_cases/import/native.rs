@@ -177,7 +177,7 @@ fn write_error(error: EditError) -> Status {
     }
 }
 
-fn safe_name(name: &str) -> bool {
+pub(in crate::domains::keys::use_cases) fn safe_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 255
         && !name.starts_with(['.', '-'])

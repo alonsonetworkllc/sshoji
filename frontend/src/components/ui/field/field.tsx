@@ -9,7 +9,7 @@ interface TextFieldProps {
     description?: string;
     required?: boolean;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
-    type?: 'text' | 'number';
+    type?: 'text' | 'number' | 'password';
     placeholder?: string;
 }
 

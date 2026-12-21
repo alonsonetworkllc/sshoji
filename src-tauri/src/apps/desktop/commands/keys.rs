@@ -3,6 +3,7 @@ use crate::domains::{
     keys::{
         types::Inventory,
         use_cases::{
+            generate,
             import::{ImportResult, Imports},
             inventory,
         },
@@ -61,6 +62,25 @@ pub async fn import_key(
     })
     .await
     .map_err(|_| "failed")
+}
+
+/// Create a key pair without sending private material back to the webview.
+#[tauri::command]
+pub async fn generate_key(
+    name: String,
+    comment: String,
+    passphrase: String,
+    allow_empty: bool,
+) -> Result<generate::Generated, &'static str> {
+    let passphrase = zeroize::Zeroizing::new(passphrase);
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = std::env::home_dir()
+            .filter(|path| path.is_absolute())
+            .ok_or("unavailable")?;
+        generate::execute(&home, &name, &comment, &passphrase, allow_empty)
+    })
+    .await
+    .map_err(|_| "failed")?
 }
 
 #[derive(Default)]

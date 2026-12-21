@@ -2,15 +2,11 @@ import { attempt } from '@logosdx/utils';
 import Joi from 'joi';
 import { useState } from 'react';
 import { importKey } from '@/app/keys/api';
+import { fileName } from '@/app/keys/rules';
 import type { ImportResult } from '@/app/keys/types';
 import { useAppForm } from '@/core/form';
 
-const basename = Joi.object({
-    name: Joi.string()
-        .required()
-        .pattern(/^(?!\.{1,2}$)(?=.*\S)[^/\\]+$/)
-        .messages({ '*': 'keys.basename' }),
-}).prefs({ abortEarly: false });
+const basename = Joi.object({ name: fileName }).prefs({ abortEarly: false });
 
 export function useNameForm(resolve: (name: string) => Promise<void>) {
     return useAppForm({

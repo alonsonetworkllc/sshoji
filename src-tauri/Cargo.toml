@@ -21,7 +21,7 @@ sec1 = { version = "0.7", features = ["der"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 ssh-encoding = "0.2"
-ssh-key = "0.6.7"
+ssh-key = { version = "0.6.7", features = ["ed25519", "encryption", "getrandom"] }
 tauri = { version = "2", features = [] }
 uuid = { version = "1", features = ["v4"] }
 zeroize = "1"

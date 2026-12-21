@@ -2,6 +2,16 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { ImportResult, Inventory } from '@/app/keys/types';
 
+export interface GeneratedPair {
+    path: string;
+    publicPath: string;
+    fingerprint: string;
+}
+
+export function generateKey(name: string, comment: string, passphrase: string, allowEmpty: boolean) {
+    return invoke<GeneratedPair>('generate_key', { name, comment, passphrase, allowEmpty });
+}
+
 export function chooseKeyImport() {
     return invoke<ImportResult[]>('choose_key_import');
 }
