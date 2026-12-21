@@ -51,6 +51,8 @@ function open(data: Inventory = inventory, editing = false) {
     render(
         <Providers>
             <KeyList
+                onImport={vi.fn()}
+                importing={false}
                 report={report}
                 inventory={data}
                 onReload={onReload}

@@ -20,6 +20,7 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 sec1 = { version = "0.7", features = ["der"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
+ssh-encoding = "0.2"
 ssh-key = "0.6.7"
 tauri = { version = "2", features = [] }
 uuid = { version = "1", features = ["v4"] }

@@ -1,0 +1,36 @@
+.imports {
+    max-height: 35%;
+    flex: none;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    font: var(--small);
+    background: var(--card);
+    > * {
+        padding: var(--space-2) var(--gutter);
+        border-bottom: var(--divider);
+    }
+    [role='group'],
+    form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        align-items: center;
+        min-width: 0;
+    }
+    [role='group'] > div:first-child {
+        flex: 1 1 var(--rail);
+        min-width: 0;
+    }
+    code {
+        display: block;
+        color: var(--muted);
+        white-space: pre-wrap;
+    }
+    form {
+        align-items: end;
+        > * {
+            min-width: 0;
+            max-width: 100%;
+        }
+    }
+}

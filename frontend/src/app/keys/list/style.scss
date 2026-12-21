@@ -1,3 +1,9 @@
+@media (max-width: 900px) {
+    .keys .toolbar .discovery span {
+        display: none;
+    }
+}
+
 .keys .inspector {
     code {
         display: block;

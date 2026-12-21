@@ -1,8 +1,10 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
+import type { ImportResult } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
 
@@ -181,4 +183,122 @@ it('returns from key inventory without losing a host draft', async () => {
     await user.click(screen.getByRole('tab', { name: 'Keys' }));
     await user.click(hosts);
     expect(await screen.findByDisplayValue('not-saved')).toBeDefined();
+});
+
+const imported: ImportResult = {
+    source: '/Downloads/work',
+    destination: '~/.ssh/work',
+    fingerprint: 'SHA256:sample',
+    status: 'imported',
+    id: null,
+};
+
+function openImports(results: ImportResult[]) {
+    const resolutions: unknown[] = [];
+    let copied = false;
+
+    mockIPC(
+        (command, args) => {
+            if (command === 'read_hosts')
+                return { status: 'missing', revision: 'missing', createReason: null, blocks: [], diagnostics: [] };
+            if (command === 'read_workspace') return { machines: [], groups: [] };
+            if (command === 'read_keys')
+                return {
+                    revision: 'missing',
+                    partial: false,
+                    keys: copied
+                        ? [
+                              {
+                                  path: '~/.ssh/work',
+                                  kind: 'private',
+                                  status: 'locked',
+                                  algorithm: null,
+                                  fingerprint: null,
+                                  links: [],
+                              },
+                          ]
+                        : [],
+                };
+            if (command === 'choose_key_import') return results;
+            if (command === 'import_key') {
+                resolutions.push(args);
+
+                return { ...imported, status: resolutions.length === 1 ? 'reused' : 'changed' };
+            }
+
+            throw new Error(command);
+        },
+        { shouldMockEvents: true },
+    );
+
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
+
+    render(
+        <Providers>
+            <RouterProvider router={router} />
+        </Providers>,
+    );
+
+    async function drop() {
+        copied = true;
+
+        await act(async () => {
+            await emit('key-import', [
+                imported,
+                { ...imported, source: '/Downloads/bad', destination: null, status: 'invalid' },
+            ]);
+        });
+    }
+
+    return { user: userEvent.setup(), resolutions, drop };
+}
+
+it('shows mixed drop results in Hosts and refreshes only inventory during an edit', async () => {
+    const { user, drop } = openImports([]);
+
+    await user.click(await screen.findByRole('button', { name: 'New host' }));
+    await user.type(screen.getByLabelText('Alias'), 'draft');
+    await drop();
+
+    expect(await screen.findByText('Not a valid private key.')).toBeDefined();
+    expect(screen.getByText('/Downloads/bad')).toBeDefined();
+    expect(screen.getByText('Copied to ~/.ssh.')).toBeDefined();
+    expect(screen.getByDisplayValue('draft')).toBeDefined();
+
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Keys' });
+
+    expect(await within(panel).findByText('~/.ssh/work')).toBeDefined();
+});
+
+it('resolves only selected conflicts by ID and never sends a source path or retries a changed key', async () => {
+    const { user, resolutions } = openImports([
+        { ...imported, status: 'duplicate', id: 'same' },
+        { ...imported, status: 'collision', id: 'other', source: '/other/work' },
+        { ...imported, status: 'collision', id: 'skip', source: '/skip/work' },
+    ]);
+
+    await user.click(await screen.findByRole('tab', { name: 'Keys' }));
+    await user.click(await screen.findByRole('button', { name: 'Import' }));
+    await user.click(await screen.findByRole('button', { name: 'Reuse existing' }));
+    await screen.findByText('Using the existing copy.');
+
+    const skipped = screen.getByRole('group', { name: '/skip/work' });
+
+    await user.click(within(skipped).getByRole('button', { name: 'Cancel' }));
+
+    const input = screen.getByLabelText('New file name');
+
+    await user.type(input, '../work{Enter}');
+    expect(resolutions).toEqual([{ id: 'same', name: null }]);
+
+    await user.clear(input);
+    await user.type(input, 'other-key{Enter}');
+    await screen.findByText('File changed. Choose it again.');
+    expect(resolutions).toEqual([
+        { id: 'same', name: null },
+        { id: 'other', name: 'other-key' },
+    ]);
+    expect(screen.queryByLabelText('New file name')).toBeNull();
 });

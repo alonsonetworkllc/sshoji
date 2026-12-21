@@ -1,8 +1,67 @@
 use crate::domains::{
     hosts::use_cases::read,
-    keys::{types::Inventory, use_cases::inventory},
+    keys::{
+        types::Inventory,
+        use_cases::{
+            import::{ImportResult, Imports},
+            inventory,
+        },
+    },
 };
 use std::{path::PathBuf, sync::Mutex};
+use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
+
+fn import_files(app: &tauri::AppHandle, paths: Vec<PathBuf>) -> Vec<ImportResult> {
+    let home = std::env::home_dir().filter(|path| path.is_absolute());
+    let imports = app.state::<Imports>();
+    paths
+        .iter()
+        .map(|path| match &home {
+            Some(home) => imports.start(home, path),
+            None => ImportResult::unavailable(path),
+        })
+        .collect()
+}
+
+pub fn drop_keys(window: &tauri::Window, event: &WindowEvent) {
+    if window.label() == "main"
+        && let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
+    {
+        let app = window.app_handle().clone();
+        let paths = paths.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let results = import_files(&app, paths);
+            let _ = app.emit_to("main", "key-import", results);
+        });
+    }
+}
+
+#[tauri::command]
+pub async fn choose_key_import(app: tauri::AppHandle) -> Result<Vec<ImportResult>, &'static str> {
+    let Some(files) = rfd::AsyncFileDialog::new().pick_files().await else {
+        return Ok(Vec::new());
+    };
+    let paths = files.iter().map(|file| file.path().to_owned()).collect();
+    tauri::async_runtime::spawn_blocking(move || import_files(&app, paths))
+        .await
+        .map_err(|_| "failed")
+}
+
+#[tauri::command]
+pub async fn import_key(
+    app: tauri::AppHandle,
+    id: String,
+    name: Option<String>,
+) -> Result<ImportResult, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        match std::env::home_dir().filter(|path| path.is_absolute()) {
+            Some(home) => app.state::<Imports>().resolve(&home, &id, name.as_deref()),
+            None => ImportResult::unavailable(std::path::Path::new("")),
+        }
+    })
+    .await
+    .map_err(|_| "failed")
+}
 
 #[derive(Default)]
 pub struct Locations(Mutex<Vec<(PathBuf, bool)>>);

@@ -71,7 +71,7 @@ fn resolve(home: &Path, value: &str) -> Option<PathBuf> {
     Some(path.components().collect())
 }
 
-fn display(home: &Path, path: &Path) -> Option<String> {
+pub(super) fn display(home: &Path, path: &Path) -> Option<String> {
     match path.strip_prefix(home) {
         Ok(relative) => {
             let label = format!("~/{}", relative.to_str()?);

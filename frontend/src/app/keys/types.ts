@@ -14,6 +14,25 @@ export interface KeyEntry {
     links: KeyLink[];
 }
 
+export interface ImportResult {
+    source: string;
+    destination: string | null;
+    fingerprint: string | null;
+    id: string | null;
+    status:
+        | 'imported'
+        | 'duplicate'
+        | 'reused'
+        | 'collision'
+        | 'invalid'
+        | 'unsupported'
+        | 'unreadable'
+        | 'unsafe'
+        | 'failed'
+        | 'changed'
+        | 'unavailable';
+}
+
 export interface Inventory {
     revision: string;
     keys: KeyEntry[];

@@ -16,6 +16,9 @@ use super::super::{Directory, FileId};
 use super::EditError::{Stale, Unsafe, WriteFailed};
 use super::{EditError, Source};
 
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+pub(crate) mod private;
+
 fn path_error(error: io::Error) -> EditError {
     match error.kind() {
         ErrorKind::NotFound | ErrorKind::UnexpectedEof => Stale,

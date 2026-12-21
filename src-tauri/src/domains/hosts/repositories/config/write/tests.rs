@@ -46,6 +46,27 @@ fn mode(path: &Path) -> u32 {
 }
 
 #[test]
+fn second_collision_rolls_back_only_the_new_output() {
+    let temp = private_home();
+    let home = temp.path().canonicalize().unwrap();
+    let root = home.join(".ssh");
+    fs::create_dir(&root).unwrap();
+    fs::set_permissions(&root, Permissions::from_mode(0o700)).unwrap();
+    fs::write(root.join("fixture.pub"), "original").unwrap();
+    let outputs = [("fixture", "private"), ("fixture.pub", "public")];
+    let result = super::private::create(
+        || super::super::Directory::open(&home).map_err(|_| EditError::Unsafe),
+        outputs,
+    );
+    assert!(result.is_err());
+    assert!(!root.join("fixture").exists());
+    assert_eq!(
+        fs::read_to_string(root.join("fixture.pub")).unwrap(),
+        "original"
+    );
+}
+
+#[test]
 fn preview_creates_nothing_and_first_save_is_private_and_exclusive() {
     let home = private_home();
     let root = home.path().join(".ssh");

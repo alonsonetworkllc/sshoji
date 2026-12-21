@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { useHostList } from '@/app/hosts/list/use-host-list';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
@@ -34,6 +34,10 @@ export function useWorkspace() {
     const hosts = useHostList();
     const { report, loading } = hosts;
     const [editingKey, setEditingKey] = useState(false);
+    const [keyVersion, setKeyVersion] = useState(0);
+
+    const refreshKeys = useCallback(() => setKeyVersion((version) => version + 1), []);
+
     const [snapshot, setSnapshot] = useState<{ report: HostReport; inventory: Inventory | null }>();
 
     useEffect(() => {
@@ -48,10 +52,17 @@ export function useWorkspace() {
         return () => {
             active = false;
         };
-    }, [report, loading]);
+    }, [report, loading, keyVersion]);
 
     const inventory = snapshot?.report === report ? snapshot?.inventory : undefined;
     const mappings = useMemo(() => indexKeys(report, inventory), [report, inventory]);
 
-    return { hosts, inventory: !report && !loading ? null : inventory, mappings, editingKey, setEditingKey };
+    return {
+        hosts,
+        inventory: !report && !loading ? null : inventory,
+        mappings,
+        editingKey,
+        setEditingKey,
+        refreshKeys,
+    };
 }

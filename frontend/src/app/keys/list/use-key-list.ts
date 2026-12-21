@@ -10,6 +10,8 @@ export interface KeyListProps {
     editing: boolean;
     onSaved: (result: SaveResult) => void;
     onReload: () => void;
+    onImport: () => void;
+    importing: boolean;
     onEditingChange: (editing: boolean) => void;
 }
 

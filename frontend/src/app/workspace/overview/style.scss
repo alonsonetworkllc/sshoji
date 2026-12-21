@@ -1,5 +1,11 @@
 .workspace {
     height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    > .tabs {
+        min-height: 0;
+        flex: 1;
+    }
     .brand {
         display: flex;
         align-items: center;

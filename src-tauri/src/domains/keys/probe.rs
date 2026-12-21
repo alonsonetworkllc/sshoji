@@ -1,7 +1,10 @@
 use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path};
 
-use ssh_key::{Certificate, HashAlg, PrivateKey, PublicKey, public::KeyData};
+use ssh_encoding::Encode;
+use ssh_key::{
+    Certificate, HashAlg, Kdf, PrivateKey, PublicKey, private::KeypairData, public::KeyData,
+};
 use zeroize::Zeroizing;
 
 use super::types::{KeyEntry, Kind, Status};
@@ -16,7 +19,7 @@ mod windows;
 const MAX_BYTES: u64 = 256 * 1024;
 
 pub(super) struct Pinned {
-    dir: Directory,
+    pub(super) dir: Directory,
     #[cfg(windows)]
     _parents: Vec<Directory>,
 }
@@ -57,14 +60,7 @@ pub(super) fn directory(path: &Path) -> io::Result<Pinned> {
 }
 
 pub(super) fn inspect(path: &Path, display: String) -> KeyEntry {
-    let mut entry = KeyEntry {
-        path: display,
-        kind: Kind::Unknown,
-        status: Status::Invalid,
-        algorithm: None,
-        fingerprint: None,
-        links: vec![],
-    };
+    let mut entry = empty(display);
     if let Err(error) = read(path, &mut entry) {
         entry.status = match error.kind() {
             ErrorKind::NotFound => Status::Missing,
@@ -74,7 +70,18 @@ pub(super) fn inspect(path: &Path, display: String) -> KeyEntry {
     entry
 }
 
-fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
+pub(super) fn empty(display: String) -> KeyEntry {
+    KeyEntry {
+        path: display,
+        kind: Kind::Unknown,
+        status: Status::Invalid,
+        algorithm: None,
+        fingerprint: None,
+        links: vec![],
+    }
+}
+
+pub(super) fn load(path: &Path) -> io::Result<(std::fs::File, Zeroizing<Vec<u8>>)> {
     let parent = directory(path.parent().ok_or(ErrorKind::InvalidInput)?)?;
     let (file, _) = parent
         .dir
@@ -88,6 +95,11 @@ fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
     if bytes.len() as u64 > MAX_BYTES {
         return Err(ErrorKind::FileTooLarge.into());
     }
+    Ok((file, bytes))
+}
+
+fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
+    let (file, bytes) = load(path)?;
     if let Ok(text) = std::str::from_utf8(&bytes) {
         classify(text.trim(), entry);
     }
@@ -98,6 +110,7 @@ fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
     #[cfg(unix)]
     if matches!(entry.kind, Kind::Private) {
         use std::os::unix::fs::MetadataExt;
+        let meta = file.metadata()?;
         if meta.mode() & 0o077 != 0 || meta.uid() != rustix::process::geteuid().as_raw() {
             entry.status = Status::Unsafe;
         }
@@ -105,9 +118,18 @@ fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
     Ok(())
 }
 
-fn classify(text: &str, entry: &mut KeyEntry) {
+pub(super) fn classify(text: &str, entry: &mut KeyEntry) {
     if text.starts_with("-----BEGIN OPENSSH PRIVATE KEY-----") {
         if let Ok(key) = PrivateKey::from_openssh(text) {
+            match (key.key_data(), key.kdf()) {
+                (KeypairData::Encrypted(data), Kdf::Bcrypt { salt, rounds })
+                    if !salt.is_empty()
+                        && *rounds > 0
+                        && encrypted_length(key.public_key().key_data(), data.len()) => {}
+                (KeypairData::Encrypted(_), _) => return,
+                (_, Kdf::None) => {}
+                _ => return,
+            }
             describe(entry, Kind::Private, key.public_key().key_data());
             if key.is_encrypted() {
                 entry.status = Status::Locked;
@@ -122,6 +144,28 @@ fn classify(text: &str, entry: &mut KeyEntry) {
             describe(entry, Kind::Public, key.key_data());
         }
     }
+}
+
+// ssh-key checks block alignment. The plaintext must also fit two checkints,
+// the encoded public fields, algorithm-specific secret fields and a comment length.
+fn encrypted_length(public: &KeyData, len: usize) -> bool {
+    let Ok(public_len) = public.encoded_len() else {
+        return false;
+    };
+    let secret_min = match public {
+        KeyData::Ed25519(_) => 4 + 64,
+        KeyData::Ecdsa(_) | KeyData::Dsa(_) => 4 + 1,
+        KeyData::Rsa(rsa) => {
+            let Some(n) = rsa.n.as_positive_bytes() else {
+                return false;
+            };
+            // Four mpints: d, iqmp, p, q. Together p and q span at least n.
+            4 * 4 + 2 + n.len()
+        }
+        KeyData::SkEcdsaSha2NistP256(_) | KeyData::SkEd25519(_) => 1 + 4 + 1 + 4,
+        _ => return false,
+    };
+    len >= 8 + public_len + secret_min + 4
 }
 
 fn certificate(text: &str) -> Option<Certificate> {

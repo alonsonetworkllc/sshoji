@@ -1,4 +1,4 @@
-import { FilePlus, FolderOpen, RefreshCw } from 'lucide-react';
+import { FilePlus, FolderOpen, Import, RefreshCw } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { chooseKeyFile, chooseKeyFolder } from '@/app/keys/api';
@@ -33,16 +33,43 @@ export function KeyList(props: KeyListProps) {
                         >
                             <RefreshCw aria-hidden="true" />
                         </m.button>
-                        <m.button type="button" disabled={disabled} onClick={() => choose(chooseKeyFile)} {...press}>
+                        <m.button
+                            type="button"
+                            className="discovery"
+                            aria-label={t('keys.file')}
+                            title={t('keys.file')}
+                            disabled={disabled || props.importing}
+                            onClick={() => choose(chooseKeyFile)}
+                            {...press}
+                        >
                             <FilePlus aria-hidden="true" />
-                            {t('keys.file')}
+                            <span>{t('keys.file')}</span>
                         </m.button>
-                        <m.button type="button" disabled={disabled} onClick={() => choose(chooseKeyFolder)} {...press}>
+                        <m.button
+                            type="button"
+                            className="discovery"
+                            aria-label={t('keys.folder')}
+                            title={t('keys.folder')}
+                            disabled={disabled || props.importing}
+                            onClick={() => choose(chooseKeyFolder)}
+                            {...press}
+                        >
                             <FolderOpen aria-hidden="true" />
-                            {t('keys.folder')}
+                            <span>{t('keys.folder')}</span>
+                        </m.button>
+                        <m.button
+                            type="button"
+                            title={t('keys.drop')}
+                            disabled={props.importing || picker === 'choosing'}
+                            onClick={props.onImport}
+                            {...press}
+                        >
+                            <Import aria-hidden="true" />
+                            {t('keys.import')}
                         </m.button>
                     </div>
                 </header>
+                <p>{t('keys.drop')}</p>
                 {picker === 'failed' && <p role="alert">{t('keys.chooseFailed')}</p>}
                 {inventory === undefined && <p role="status">{t('keys.loading')}</p>}
                 {inventory === null && <p role="alert">{t('keys.failed')}</p>}

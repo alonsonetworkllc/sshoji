@@ -1,5 +1,18 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { Inventory } from '@/app/keys/types';
+import { listen } from '@tauri-apps/api/event';
+import type { ImportResult, Inventory } from '@/app/keys/types';
+
+export function chooseKeyImport() {
+    return invoke<ImportResult[]>('choose_key_import');
+}
+
+export function importKey(id: string, name: string | null) {
+    return invoke<ImportResult>('import_key', { id, name });
+}
+
+export function listenForImports(receive: (results: ImportResult[]) => void) {
+    return listen<ImportResult[]>('key-import', ({ payload }) => receive(payload));
+}
 
 export function readKeys(): Promise<Inventory> {
     return invoke<Inventory>('read_keys');

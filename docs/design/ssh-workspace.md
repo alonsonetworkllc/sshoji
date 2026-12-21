@@ -28,7 +28,7 @@ The user can put `reports` in Finance, add a note and choose an icon. Reopening 
 
 Choose **Hosts** or **Keys** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. **Reload** reads the files again.
 
-In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change an SSH setting. **Organize** changes local details, group membership and annotations. **Keys** shows the hosts that reference each file. Import and generation are separate actions planned for later.
+In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change an SSH setting. **Organize** changes local details, group membership and annotations. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
 ## Business rules
 
@@ -87,7 +87,7 @@ flowchart TD
     D -->|Cancel| E["No write"]
     D -->|Approve| F{"Source still matches?"}
     F -->|No| C
-    F -->|Yes| G["Back up and replace<br/>one file atomically"]
+    F -->|Yes| G["Create privately or back up<br/>and replace the existing file"]
     G -->|Failure| C
     G -->|Success| H["Read both views again"]
 ```
@@ -104,6 +104,7 @@ The workspace lives in `workspace.sqlite3` in the app data directory. Organizati
 ```mermaid
 erDiagram
     MACHINE ||--o{ ANNOTATION : receives
+    MACHINE ||--o| PENDING_RENAME : awaits
     MACHINE ||--o{ MEMBERSHIP : participates_in
     GROUP_NAME ||--o{ MEMBERSHIP : includes
 ```
@@ -126,6 +127,10 @@ Inspect explicit, inherited, conditional and possible default identities separat
 | Generate a pair | Use a vetted local implementation, default Ed25519 | None |
 | Assign or remove a mapping | Apply the approved configuration diff | Refresh both views without deleting key files |
 
+On macOS, drop private keys onto the window or use the import picker in **Keys**. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
+
+If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
+
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
 
 ## Alternatives and tradeoffs
@@ -143,4 +148,6 @@ Choose targeted edits. The [OpenSSH configuration rules](https://man.openbsd.org
 ## Open decisions
 
 
-No product choice blocks planning. Before implementing a slice, confirm its public command and database contracts. Evaluate parser fidelity against the preservation fixtures before adopting a parser. Verify private file creation on each target OS before enabling key writes there.
+Use `choose_key_import` for a native picker. Native drops and picker selections start the same import. `import_key` resolves a conflict by session ID and optional new basename. `generate_key` takes a basename, comment, passphrase and explicit permission for an empty passphrase. No new database tables are needed.
+
+Verify private file creation on each target OS before enabling key writes there.

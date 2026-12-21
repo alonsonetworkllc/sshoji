@@ -2,6 +2,8 @@ import { KeyRound, Server, ShieldCheck, SquareTerminal } from 'lucide-react';
 import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
+import { ImportResults } from '@/app/keys/import/template';
+import { useImports } from '@/app/keys/import/use-imports';
 import { KeyList } from '@/app/keys/list/template';
 import { useWorkspace } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
@@ -9,10 +11,12 @@ import './style.scss';
 
 export function Workspace() {
     const { t } = useLocalize();
-    const { hosts, inventory, mappings, editingKey, setEditingKey } = useWorkspace();
+    const { hosts, inventory, mappings, editingKey, setEditingKey, refreshKeys } = useWorkspace();
+    const imports = useImports(refreshKeys);
 
     return (
         <main className="workspace">
+            <ImportResults imports={imports} />
             <SidebarTabs
                 brand={
                     <div className="brand">
@@ -42,6 +46,8 @@ export function Workspace() {
                         icon: <KeyRound aria-hidden="true" />,
                         content: (
                             <KeyList
+                                onImport={imports.choose}
+                                importing={imports.choosing}
                                 report={hosts.report}
                                 inventory={hosts.loading ? undefined : inventory}
                                 onReload={hosts.reload}

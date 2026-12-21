@@ -4,6 +4,8 @@ use super::super::super::types::{EditError, Source};
 mod macos;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix;
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+pub(crate) use unix::private;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use unix::{check, replace};
 
