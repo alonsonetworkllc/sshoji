@@ -1,0 +1,48 @@
+---
+type: Index
+description: Where SSHUI reads and edits SSH configuration, manages keys and stores local organization.
+---
+<wiki-type>repo</wiki-type>
+<scan-sha>2902efd51b7141e84071e2964e5dff5eee11fd50</scan-sha>
+<wiki-schema>1</wiki-schema>
+
+# Project signals
+
+## What this repo is
+
+SSHUI is a local desktop app for inspecting and editing OpenSSH configuration. Users can organize machines without changing their SSH configuration. The React interface requests specific actions from Rust, which owns SSH files, key handling and SQLite.
+
+## Domains
+
+| Domain | Start here | What it does | Detail |
+|---|---|---|---|
+| hosts | [`src-tauri/src/domains/hosts/`](../../src-tauri/src/domains/hosts) | Inspect and edit OpenSSH host entries | [`docs/wiki/hosts.md`](hosts.md) |
+| keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover and import SSH keys | [`docs/wiki/keys.md`](keys.md) |
+| workspace | [`src-tauri/src/domains/workspace/`](../../src-tauri/src/domains/workspace) | Organize machines in local storage | [`docs/wiki/workspace.md`](workspace.md) |
+| desktop | [`src-tauri/src/apps/desktop/`](../../src-tauri/src/apps/desktop) | Connect the React interface to native actions | [`docs/wiki/desktop.md`](desktop.md) |
+
+## Framework & runtime
+
+- Desktop: Tauri 2, Rust 1.91 or newer and bundled SQLite. See [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml).
+- Interface: React 19, TypeScript and Vite. See [`frontend/package.json`](../../frontend/package.json).
+- Development: Node 26 or newer, pnpm 12.18.0, rustfmt and the [Tauri desktop prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+## Build / test / lint
+
+Run from the repository root. `pnpm check` checks Rust compilation but does not run Rust tests.
+
+| Purpose | Command | Source |
+|---|---|---|
+| Install dependencies | `pnpm install --frozen-lockfile` | [`AGENTS.md`](../../AGENTS.md) |
+| Start the desktop app | `pnpm dev` | [`package.json`](../../package.json) |
+| Start the frontend alone | `pnpm dev:web` | [`package.json`](../../package.json) |
+| Lint the frontend | `pnpm lint` | [`package.json`](../../package.json) |
+| Check formatting | `pnpm fmt:check` | [`package.json`](../../package.json) |
+| Run frontend tests | `pnpm test` | [`package.json`](../../package.json) |
+| Check lint, formatting, types, web build, frontend tests and Rust compilation | `pnpm check` | [`package.json`](../../package.json) |
+| Run native tests | `cargo test --locked --manifest-path src-tauri/Cargo.toml` | [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml) |
+| Build the desktop bundle | `pnpm build` | [`package.json`](../../package.json) |
+
+## DevOps & CI
+
+The repository defines local checks and packaging in [`package.json`](../../package.json) and [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json). No CI workflow is checked in.

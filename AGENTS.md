@@ -1,5 +1,13 @@
 # SSHUI
 
+<atomic-signals>
+
+## Project signals (auto-loaded)
+
+@docs/wiki/index.md
+
+</atomic-signals>
+
 
 Read the [workspace design](docs/design/ssh-workspace.md) and [business rules](docs/business/ssh-workspace.md) before adding behavior. For React, read the [frontend architecture and rules](frontend/AGENTS.md). This is a local desktop app. Do not add a web server, analytics or broad filesystem, shell or SQL permissions to the webview.
 
