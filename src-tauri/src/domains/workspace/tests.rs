@@ -109,6 +109,24 @@ fn legacy_groups_migrate_without_losing_memberships() {
 }
 
 #[test]
+fn legacy_key_colors_default_without_losing_existing_icons() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let db = crate::clients::sqlite::open(home).unwrap();
+    db.execute_batch(
+        "CREATE TABLE key_metadata (path TEXT PRIMARY KEY NOT NULL, icon TEXT NOT NULL DEFAULT '');
+         INSERT INTO key_metadata(path, icon) VALUES ('~/.ssh/build', 'server');",
+    )
+    .unwrap();
+    drop(db);
+
+    let view = workspace(home, &report);
+    assert_eq!(view.keys[0].icon, "server");
+    assert_eq!(view.keys[0].color, "");
+}
+
+#[test]
 fn machine_color_migrates_and_survives_updates_and_reassignment() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
@@ -262,6 +280,7 @@ fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
     run(UpdateKey {
         path: "/tmp/example-key".into(),
         icon: "key".into(),
+        color: Some("green".into()),
         groups: vec![group.clone()],
     })
     .unwrap();
@@ -297,6 +316,7 @@ fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
         run(UpdateKey {
             path: "/tmp/example-key".into(),
             icon: "other".into(),
+            color: Some("red".into()),
             groups: vec!["missing".into()],
         })
         .is_err()
@@ -305,6 +325,7 @@ fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
         run(UpdateKey {
             path: "\0".into(),
             icon: String::new(),
+            color: None,
             groups: vec![],
         }),
         Err(WorkspaceError::Invalid)
@@ -313,6 +334,7 @@ fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
         run(UpdateKey {
             path: "/tmp/example-key".into(),
             icon: "x".repeat(65),
+            color: None,
             groups: vec![],
         }),
         Err(WorkspaceError::Invalid)
@@ -351,10 +373,12 @@ fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
     let view = run(UpdateKey {
         path: "/tmp/example-key".into(),
         icon: "changed".into(),
+        color: None,
         groups: vec![],
     })
     .unwrap();
     assert_eq!(view.keys[0].groups, vec![group.clone()]);
+    assert_eq!(view.keys[0].color, "green");
     let view = run(DeleteGroup { id: group }).unwrap();
     assert!(view.keys[0].groups.is_empty());
 }

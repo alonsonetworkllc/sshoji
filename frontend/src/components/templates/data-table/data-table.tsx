@@ -9,10 +9,8 @@ import {
     type ColumnDef,
     type RowData,
 } from '@tanstack/react-table';
-import { Search, X } from 'lucide-react';
-import * as m from 'motion/react-m';
+import { SearchField } from '@/components/ui/field/search';
 import { Table } from '@/components/ui/table/table';
-import { press } from '@/core/motion';
 import { RowSelection } from './selection';
 import './style.scss';
 
@@ -62,7 +60,6 @@ export function DataTable<Data extends RowData>({
     selectedId,
     wrapRow,
 }: DataTableProps<Data>) {
-    const input = useRef<HTMLInputElement>(null);
     const entries = useRef(new Map<string, { kind: 'host' | 'key'; id: string }>());
     const anchor = useRef<string | undefined>(undefined);
     const [activeId, setActiveId] = useState<string>();
@@ -152,11 +149,6 @@ export function DataTable<Data extends RowData>({
         setActiveId(id);
     }
 
-    function clearSearch() {
-        table.setGlobalFilter('');
-        input.current?.focus();
-    }
-
     let inspector: ReactNode = <p role="status">{empty}</p>;
 
     if (active && !detailOverride) {
@@ -178,31 +170,22 @@ export function DataTable<Data extends RowData>({
     return (
         <div className="data-table">
             <div className="browser" inert={locked || editingId !== undefined}>
-                <div className="search">
-                    <Search aria-hidden="true" />
-                    <input
-                        ref={input}
-                        type="search"
-                        aria-label={search}
-                        placeholder={placeholder}
-                        value={query}
-                        onChange={(event) => table.setGlobalFilter(event.currentTarget.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') clearSearch();
+                <SearchField
+                    label={search}
+                    clear={clear}
+                    placeholder={placeholder}
+                    value={query}
+                    onChange={(value) => table.setGlobalFilter(value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') table.setGlobalFilter('');
 
-                            if (event.key === 'ArrowDown')
-                                event.currentTarget
-                                    .closest('.browser')
-                                    ?.querySelector<HTMLButtonElement>('td button[tabindex="0"]')
-                                    ?.focus();
-                        }}
-                    />
-                    {query && (
-                        <m.button type="button" aria-label={clear} onClick={clearSearch} {...press}>
-                            <X aria-hidden="true" />
-                        </m.button>
-                    )}
-                </div>
+                        if (event.key === 'ArrowDown')
+                            event.currentTarget
+                                .closest('.browser')
+                                ?.querySelector<HTMLButtonElement>('td button[tabindex="0"]')
+                                ?.focus();
+                    }}
+                />
                 <div className="results">
                     {active && (
                         <Table

@@ -83,7 +83,7 @@ it('shows connection and identity directives alongside repeated values and exact
 
 it('distinguishes an explicit no from an unset directive and carries only edits through search and Block text', async () => {
     const { user, onApply } = openModal('Host box\n  User guest\n  # keep\n');
-    const search = screen.getByLabelText('Search directives');
+    const search = screen.getByRole('searchbox', { name: 'Search directives' });
     const compression = screen.getByRole('switch', { name: 'Compression', description: /Not set/ });
     await user.click(compression);
     await user.click(compression);
@@ -92,7 +92,8 @@ it('distinguishes an explicit no from an unset directive and carries only edits 
     await user.click(button('Remove BatchMode'));
     await user.type(search, 'proxyjump');
     await user.type(screen.getByLabelText('ProxyJump'), 'gateway');
-    await user.clear(search);
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(document.activeElement).toBe(search);
     await user.type(screen.getByLabelText('Port'), '2222');
     await user.click(tab('Block text'));
     const text = 'Host box\n  User guest\n  Compression no\n  ProxyJump gateway\n  Port 2222\n  # keep\n';

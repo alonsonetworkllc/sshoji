@@ -14,6 +14,10 @@
     --action-hover: light-dark(#005abc, #0061c8);
     --on-action: #fff;
     --selected: light-dark(#d8e7fd, #254568);
+    --segment-track: light-dark(#00000012, #ffffff10);
+    --segment-fill: light-dark(#fff, #ffffff29);
+    --segment-edge: light-dark(#0000000a, #ffffff14);
+    --segment-inset: 0.125rem;
     --hover: light-dark(#0000000c, #ffffff11);
     --group-blue: light-dark(#0869d9, #62adff);
     --group-green: light-dark(#16803d, #5ed88a);
@@ -25,13 +29,20 @@
     --success: light-dark(#167340, #61d78a);
     --danger: light-dark(#bc2822, #ff8278);
     --warning: light-dark(#955500, #ffb553);
-    --toolbar: light-dark(#fafafbd9, #252529dc);
-    --blur: blur(24px) saturate(160%);
+    --toolbar: light-dark(#f8f9fbc9, #27282dcc);
+    --blur: blur(26px) saturate(155%);
+    --glass-sheen: linear-gradient(165deg, light-dark(#ffffff85, #ffffff0f), transparent 48%);
+    --glass-edge: inset 0 1px 0 light-dark(#ffffffdb, #ffffff20);
+    --glass-control: light-dark(#ffffff94, #ffffff12);
+    --glass-shadow: var(--glass-edge), inset 0 0 0 1px light-dark(#15182312, #ffffff0c), 0 1px 3px #00000014;
     --shadow: 0 1px 2px light-dark(#0000000a, #00000020);
-    --dialog-scrim: light-dark(#10131b42, #00000072);
-    --dialog-surface: light-dark(#fff, #303034);
-    --dialog-edge: light-dark(#00000022, #ffffff36);
-    --dialog-shadow: 0 20px 60px light-dark(#00000038, #00000099), 0 4px 12px light-dark(#00000016, #00000052);
+    --dialog-scrim: light-dark(#11182430, #07080d60);
+    --scrim-blur: blur(7px) saturate(85%);
+    --dialog-surface: light-dark(#fafafbe0, #303136dd);
+    --dialog-edge: light-dark(#11152326, #ffffff29);
+    --dialog-shadow:
+        var(--glass-edge), 0 24px 64px light-dark(#10152536, #00000075), 0 4px 12px light-dark(#10152514, #00000042);
+    --dialog-radius: 1.125rem;
     --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --mono: ui-monospace, 'SFMono-Regular', monospace;
     --title: 600 1.125rem/1.15 var(--font);
@@ -73,17 +84,29 @@
         --gutter: 0.75rem;
     }
 }
+@supports not (backdrop-filter: blur(1px)) {
+    :root {
+        --toolbar: var(--paper);
+        --dialog-surface: var(--card);
+    }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root {
         --toolbar: var(--paper);
         --dialog-surface: var(--card);
         --dialog-edge: var(--muted);
         --blur: none;
+        --scrim-blur: none;
+        --glass-sheen: none;
+        --glass-edge: inset 0 0 0 1px var(--stroke);
+        --glass-control: var(--card);
     }
 }
 @media (prefers-contrast: more) {
     :root {
         --stroke: var(--muted);
+        --segment-edge: var(--ink);
+        --segment-fill: light-dark(#fff, #666);
         --muted: var(--ink);
         --action: #004795;
     }

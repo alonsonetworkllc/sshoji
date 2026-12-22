@@ -15,7 +15,7 @@ export function DirectiveHeader() {
         <header>
             <DialogTitle>{t('directives.title')}</DialogTitle>
             <LayoutGroup id={group}>
-                <TabsList aria-label={t('directives.title')}>
+                <TabsList className="segments" aria-label={t('directives.title')}>
                     <TabsTab value="fields" render={<m.button {...press} />}>
                         {({ selected }) => (
                             <>

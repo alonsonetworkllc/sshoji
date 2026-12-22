@@ -3,8 +3,7 @@
     [role='status'],
     .description,
     .card > .note-heading,
-    .membership,
-    footer {
+    .membership {
         display: flex;
         align-items: center;
         gap: var(--space-2);
@@ -103,8 +102,6 @@
     }
 
     footer {
-        justify-content: end;
-        flex-wrap: wrap;
         margin-top: var(--space-2);
 
         &:has(.delete) {

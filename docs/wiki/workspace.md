@@ -12,6 +12,8 @@ Users can group hosts and keys, give them icons and keep notes on individual SSH
 
 ## How it works
 
+Double-click or right-click the icon beside a host or key name to change its icon and color. From the keyboard, focus the icon and press Enter. Select **Done** to save. Key colors follow the file path and don’t change the key file.
+
 In **Details & notes**, save a machine’s description, icon, color and groups together. Each annotation saves separately. Deleting one leaves the other note numbers unchanged.
 
 The local SQLite database links notes to machine IDs and lets machines and key files share groups.

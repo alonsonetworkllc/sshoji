@@ -111,9 +111,20 @@ pub async fn update_key(
     revision: String,
     path: String,
     icon: String,
+    color: Option<String>,
     groups: Vec<String>,
 ) -> Result<Workspace, WorkspaceError> {
-    run(app, revision, Action::UpdateKey { path, icon, groups }).await
+    run(
+        app,
+        revision,
+        Action::UpdateKey {
+            path,
+            icon,
+            color,
+            groups,
+        },
+    )
+    .await
 }
 
 #[tauri::command]

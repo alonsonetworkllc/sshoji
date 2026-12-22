@@ -50,6 +50,7 @@ pub struct Group {
 pub struct Key {
     pub path: String,
     pub icon: String,
+    pub color: String,
     pub groups: Vec<String>,
 }
 
@@ -82,6 +83,7 @@ pub enum Action {
     UpdateKey {
         path: String,
         icon: String,
+        color: Option<String>,
         groups: Vec<String>,
     },
     AddGroupItems {

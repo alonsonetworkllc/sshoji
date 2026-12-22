@@ -5,6 +5,7 @@ import { EntryField } from '@/app/workspace/organize/components/entry-field';
 import { useEntry } from '@/app/workspace/organize/use-entry';
 import { useDraft, type Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine, WorkspaceAction } from '@/app/workspace/types';
+import { FormActions } from '@/components/ui/field/actions';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
@@ -34,7 +35,7 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
             <form.Form>
                 <form.AppField name="text">{() => <EntryField label={label} targets={targets} />}</form.AppField>
                 {(dirty || remove || targets) && (
-                    <footer>
+                    <FormActions>
                         {remove && key && controls.confirmation === key ? (
                             <>
                                 <m.button type="button" onClick={controls.cancel} {...press}>
@@ -81,7 +82,7 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                                 )}
                             </>
                         )}
-                    </footer>
+                    </FormActions>
                 )}
             </form.Form>
         </form.AppForm>

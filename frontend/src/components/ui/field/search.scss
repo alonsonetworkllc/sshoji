@@ -1,0 +1,48 @@
+@layer components {
+    .search {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+        background: var(--hover);
+        border-radius: var(--radius-control);
+        color: var(--muted);
+        min-width: 0;
+
+        [data-slot='dialog-content'] & {
+            background: var(--paper);
+            border: var(--divider);
+            min-height: calc(var(--control) + var(--space-1));
+        }
+
+        &:focus-within {
+            outline: var(--focus);
+        }
+
+        input {
+            font: inherit;
+            color: var(--ink);
+            background: none;
+            outline: none;
+            border: none;
+            min-width: 0;
+            padding: 0;
+            flex: 1;
+
+            &::-webkit-search-cancel-button {
+                display: none;
+            }
+
+            &::placeholder {
+                color: var(--muted);
+            }
+        }
+
+        button {
+            padding: 0;
+            box-shadow: none;
+            border: none;
+            background: none;
+        }
+    }
+}

@@ -26,31 +26,30 @@ pub fn transaction<T>(
         .map_err(|_| WorkspaceError::Unavailable)?;
     tx.execute_batch(include_str!("schema.sql"))
         .map_err(|_| WorkspaceError::Unavailable)?;
-    let has_machine_color: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('machine') WHERE name = 'color')",
-        [],
-        |row| row.get(0),
-    )?;
-    if !has_machine_color {
-        tx.execute_batch("ALTER TABLE machine ADD COLUMN color TEXT NOT NULL DEFAULT ''")?;
-    }
-    for (name, definition) in [
-        ("color", "TEXT NOT NULL DEFAULT ''"),
-        ("icon", "TEXT NOT NULL DEFAULT ''"),
+    for (table, name, definition) in [
+        ("machine", "color", "TEXT NOT NULL DEFAULT ''"),
+        ("key_metadata", "color", "TEXT NOT NULL DEFAULT ''"),
+        ("group_name", "color", "TEXT NOT NULL DEFAULT ''"),
+        ("group_name", "icon", "TEXT NOT NULL DEFAULT ''"),
         (
+            "group_name",
             "hosts",
             "INTEGER NOT NULL DEFAULT 1 CHECK (hosts IN (0, 1))",
         ),
-        ("keys", "INTEGER NOT NULL DEFAULT 1 CHECK (keys IN (0, 1))"),
+        (
+            "group_name",
+            "keys",
+            "INTEGER NOT NULL DEFAULT 1 CHECK (keys IN (0, 1))",
+        ),
     ] {
         let exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('group_name') WHERE name = ?)",
-            [name],
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?) WHERE name = ?)",
+            [table, name],
             |row| row.get(0),
         )?;
         if !exists {
             tx.execute_batch(&format!(
-                "ALTER TABLE group_name ADD COLUMN {name} {definition}"
+                "ALTER TABLE {table} ADD COLUMN {name} {definition}"
             ))?;
         }
     }

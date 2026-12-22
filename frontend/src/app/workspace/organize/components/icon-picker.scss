@@ -2,15 +2,13 @@
     display: block;
     min-width: 0;
 
-    > input {
-        width: 100%;
-        min-width: 0;
+    > .search {
         margin-bottom: var(--space-2);
         font: var(--body);
     }
 
     .icon-results {
-        max-height: calc(var(--control) * 6);
+        max-height: var(--icon-height, calc(var(--control) * 6));
         overflow-y: auto;
         padding: var(--space-1);
     }

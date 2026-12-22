@@ -5,7 +5,8 @@ import { IconPicker } from '@/app/workspace/organize/components/icon-picker';
 import { ColorPicker } from '@/app/workspace/organize/components/color-picker';
 import type { Group, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 import { useAppForm } from '@/core/form';
-import { CheckboxField } from '@/components/ui/field/checkbox';
+import { FormActions } from '@/components/ui/field/actions';
+import { SwitchField } from '@/components/ui/field/switch';
 import { useLocalize } from '@/core/providers';
 import { useState } from 'react';
 
@@ -59,50 +60,56 @@ export function GroupEditor({ group, close, onChange, saving, error }: Props) {
         >
             <DialogBackdrop className="group-shade" />
             <DialogContent
-                className="group-editor"
+                className="group-editor action-dialog"
                 inline={!('showPopover' in HTMLElement.prototype)}
                 initialFocus="input"
             >
                 <DialogTitle>{t(group ? 'organize.editGroup' : 'organize.newGroup')}</DialogTitle>
                 <form.AppForm>
                     <form.Form>
-                        <fieldset disabled={saving} className="group-name">
-                            <form.AppField name="name">
-                                {(field) => <field.TextField label={t('organize.group')} required />}
-                            </form.AppField>
-                        </fieldset>
-                        <form.AppField name="color">
-                            {(field) => (
-                                <ColorPicker
-                                    value={field.state.value}
-                                    onChange={field.handleChange}
-                                    disabled={saving}
-                                />
-                            )}
-                        </form.AppField>
-                        <form.AppField name="icon">
-                            {(field) => (
-                                <IconPicker value={field.state.value} onChange={field.handleChange} disabled={saving} />
-                            )}
-                        </form.AppField>
-                        <fieldset className="scopes" disabled={saving}>
-                            <legend>{t('organize.appliesTo')}</legend>
-                            {(['hosts', 'keys'] as const).map((name) => (
-                                <form.AppField key={name} name={name}>
-                                    {() => <CheckboxField label={t(`${name}.title`)} />}
+                        <div className="form-body">
+                            <fieldset disabled={saving} className="group-name">
+                                <form.AppField name="name">
+                                    {(field) => <field.TextField label={t('organize.group')} required />}
                                 </form.AppField>
-                            ))}
-                        </fieldset>
-                        {!hasScope && <p role="alert">{t('organize.scopeRequired')}</p>}
-                        {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
-                        <footer>
+                            </fieldset>
+                            <form.AppField name="color">
+                                {(field) => (
+                                    <ColorPicker
+                                        value={field.state.value}
+                                        onChange={field.handleChange}
+                                        disabled={saving}
+                                    />
+                                )}
+                            </form.AppField>
+                            <form.AppField name="icon">
+                                {(field) => (
+                                    <IconPicker
+                                        value={field.state.value}
+                                        onChange={field.handleChange}
+                                        disabled={saving}
+                                    />
+                                )}
+                            </form.AppField>
+                            <fieldset className="scopes" disabled={saving}>
+                                <legend>{t('organize.appliesTo')}</legend>
+                                {(['hosts', 'keys'] as const).map((name) => (
+                                    <form.AppField key={name} name={name}>
+                                        {() => <SwitchField label={t(`${name}.title`)} />}
+                                    </form.AppField>
+                                ))}
+                            </fieldset>
+                        </div>
+                        <FormActions>
+                            {!hasScope && <p role="alert">{t('organize.scopeRequired')}</p>}
+                            {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
                             <button type="button" disabled={saving} onClick={close}>
                                 {t('organize.cancel')}
                             </button>
                             <button type="submit" className="primary" disabled={saving || !hasScope}>
                                 {t(saving ? 'organize.saving' : 'organize.saveGroup')}
                             </button>
-                        </footer>
+                        </FormActions>
                     </form.Form>
                 </form.AppForm>
             </DialogContent>

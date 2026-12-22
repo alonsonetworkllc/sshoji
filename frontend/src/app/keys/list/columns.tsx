@@ -38,7 +38,9 @@ export function keyColumns(
 
                 return (
                     <>
-                        {metadata?.icon ? <MachineIcon name={metadata.icon} /> : <Glyph aria-hidden="true" />}
+                        <span className={`group-icon ${metadata?.color || 'default'}`}>
+                            {metadata?.icon ? <MachineIcon name={metadata.icon} /> : <Glyph aria-hidden="true" />}
+                        </span>
                         <span>
                             <Hint text={entry.path}>
                                 <strong>{entry.path.split(/[/\\]/).pop() || entry.path}</strong>

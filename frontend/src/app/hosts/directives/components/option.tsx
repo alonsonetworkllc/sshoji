@@ -1,12 +1,11 @@
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
-import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
+import { Toggle } from '@/components/ui/field/toggle';
 import { useState } from 'react';
 import { controlFor, initialValue } from '@/app/hosts/directives/controls';
 import { helpKey } from '@/app/hosts/directives/catalog';
 import { useLocalize } from '@/core/providers';
 import { useBoundField } from '@/components/ui/field/use-bound-field';
-import './option.scss';
 
 interface Props {
     keyword: string;
@@ -46,15 +45,12 @@ export function Option({ keyword, label, locked, explain, onUnset }: Props) {
             {kind === 'switch' ? (
                 <>
                     {status && <small aria-hidden="true">{status}</small>}
-                    <Switch
-                        className="toggle"
+                    <Toggle
                         checked={checked}
                         disabled={locked}
                         onCheckedChange={(checked) => field.handleChange(checked ? 'yes' : 'no')}
                         onBlur={field.handleBlur}
-                    >
-                        <SwitchThumb />
-                    </Switch>
+                    />
                 </>
             ) : (
                 <Input

@@ -1,0 +1,43 @@
+@layer components {
+    .field.switch {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+
+        [data-slot='field-error'] {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .field button.toggle {
+        width: calc(var(--space-6) + var(--space-4));
+        min-height: var(--space-6);
+        border-radius: var(--space-6);
+        padding: 0 var(--space-1);
+        justify-self: end;
+        justify-content: flex-start;
+        background: var(--muted);
+        color: var(--on-action);
+
+        > span {
+            width: var(--space-4);
+            height: var(--space-4);
+            border-radius: 50%;
+            background: var(--on-action);
+            box-shadow: var(--shadow);
+        }
+
+        &[aria-checked='true'] {
+            justify-content: flex-end;
+            background: var(--action);
+        }
+
+        &:focus-visible {
+            outline: var(--focus);
+            outline-offset: var(--space-1);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+}

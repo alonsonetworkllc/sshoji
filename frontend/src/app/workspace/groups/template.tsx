@@ -4,6 +4,7 @@ import { Menu, MenuContent, MenuContextTrigger, MenuItem } from '@ui-sdk/react/m
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import type { Group, Workspace, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
+import { FormActions } from '@/components/ui/field/actions';
 import { useLocalize } from '@/core/providers';
 import { registerDropTarget } from './drag';
 import { GroupEditor } from './editor';
@@ -137,11 +138,16 @@ export function GroupFilters({
                     }}
                 >
                     <DialogBackdrop className="group-shade" />
-                    <DialogContent className="group-editor" inline={!('showPopover' in HTMLElement.prototype)}>
+                    <DialogContent
+                        className="group-editor action-dialog"
+                        inline={!('showPopover' in HTMLElement.prototype)}
+                    >
                         <DialogTitle>{t('organize.deleteGroup')}</DialogTitle>
-                        <p>{t('organize.remove')}</p>
-                        {error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
-                        <footer>
+                        <div className="form-body">
+                            <p>{t('organize.remove')}</p>
+                        </div>
+                        <FormActions>
+                            {error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
                             <button type="button" disabled={saving} onClick={() => setDeleting(undefined)}>
                                 {t('organize.cancel')}
                             </button>
@@ -158,7 +164,7 @@ export function GroupFilters({
                             >
                                 {t('organize.confirm')}
                             </button>
-                        </footer>
+                        </FormActions>
                     </DialogContent>
                 </Dialog>
             )}

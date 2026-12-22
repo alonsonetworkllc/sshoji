@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Server } from 'lucide-react';
+import { PickerChoice } from '@/components/templates/picker-dialog/choice';
 import type { HostReport } from '@/app/hosts/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
 import { useLocalize } from '@/core/providers';
@@ -56,25 +58,15 @@ export function AssignDialog({ path, report, rows, close, assign }: Props) {
                 if (!block) return null;
 
                 return (
-                    <label className="choice" key={row}>
-                        <input
-                            type="checkbox"
-                            checked={selected.includes(row)}
-                            onChange={(event) =>
-                                setSelected(
-                                    event.currentTarget.checked
-                                        ? [...selected, row]
-                                        : selected.filter((value) => value !== row),
-                                )
-                            }
-                        />
-                        <span>
-                            {block.aliases.join(' ')}{' '}
-                            <small>
-                                {block.file}:{block.line}
-                            </small>
-                        </span>
-                    </label>
+                    <PickerChoice
+                        key={row}
+                        value={row}
+                        selected={selected}
+                        onChange={setSelected}
+                        icon={<Server />}
+                        label={block.aliases.join(' ')}
+                        detail={`${block.file}:${block.line}`}
+                    />
                 );
             })}
             {!visible.length && <p>{t('keyList.noHosts')}</p>}

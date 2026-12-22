@@ -1,5 +1,8 @@
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { FormActions } from '@/components/ui/field/actions';
+import { SearchField } from '@/components/ui/field/search';
+import { useLocalize } from '@/core/providers';
 import './style.scss';
 
 interface Props {
@@ -14,14 +17,12 @@ interface Props {
 }
 
 export function PickerDialog({ title, subtitle, searchLabel, query, onQueryChange, close, children, actions }: Props) {
+    const { t } = useLocalize();
+
     function navigate(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
-        const choices = Array.from(
-            event.currentTarget.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-                '.choices button:not(:disabled), .choices input:not(:disabled)',
-            ),
-        );
+        const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.choices button:enabled'));
 
         const current = choices.findIndex((choice) => choice === document.activeElement);
         const next = current === -1 ? 0 : current + (event.key === 'ArrowDown' ? 1 : -1);
@@ -43,7 +44,7 @@ export function PickerDialog({ title, subtitle, searchLabel, query, onQueryChang
         >
             <DialogBackdrop className="picker-shade" />
             <DialogContent
-                className="picker-dialog"
+                className="picker-dialog action-dialog"
                 inline={!('showPopover' in HTMLElement.prototype)}
                 initialFocus="input"
             >
@@ -52,16 +53,10 @@ export function PickerDialog({ title, subtitle, searchLabel, query, onQueryChang
                     {subtitle && <code>{subtitle}</code>}
                 </header>
                 <div className="picker-body" onKeyDown={navigate}>
-                    <input
-                        type="search"
-                        aria-label={searchLabel}
-                        placeholder={searchLabel}
-                        value={query}
-                        onChange={(event) => onQueryChange(event.currentTarget.value)}
-                    />
+                    <SearchField label={searchLabel} clear={t('hosts.clear')} value={query} onChange={onQueryChange} />
                     <div className="choices">{children}</div>
                 </div>
-                <div className="actions">{actions}</div>
+                <FormActions>{actions}</FormActions>
             </DialogContent>
         </Dialog>
     );

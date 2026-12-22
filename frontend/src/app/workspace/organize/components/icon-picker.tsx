@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { CircleOff } from 'lucide-react';
 import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organize/components/icon';
 import { Hint } from '@/components/ui/tooltip/hint';
+import { SearchField } from '@/components/ui/field/search';
 import { useLocalize } from '@/core/providers';
 import './icon-picker.scss';
 
@@ -27,13 +28,7 @@ export function IconPicker({ value, onChange, disabled }: Props) {
     return (
         <fieldset className="icon-picker" disabled={disabled}>
             <legend>{t('organize.icon')}</legend>
-            <input
-                type="search"
-                aria-label={t('organize.searchIcons')}
-                placeholder={t('organize.searchIcons')}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-            />
+            <SearchField label={t('organize.searchIcons')} value={query} onChange={setQuery} clear={t('hosts.clear')} />
             <div className="icon-results">
                 {!hasMatch && <p>{t('organize.noIcons')}</p>}
                 {none.toLocaleLowerCase().includes(search) && (

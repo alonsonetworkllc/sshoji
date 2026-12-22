@@ -16,7 +16,6 @@
     width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
     height: fit-content;
     max-height: calc(100dvh - 2 * var(--gutter));
-    overflow: auto;
     padding: var(--gutter);
     background: var(--toolbar);
     backdrop-filter: var(--blur);
@@ -24,11 +23,10 @@
     border: var(--divider);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
 
     header code {
+        max-height: 15dvh;
+        overflow: auto;
         display: block;
         margin-top: var(--space-1);
         overflow-wrap: anywhere;
@@ -37,58 +35,73 @@
 
     .picker-body {
         display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        min-height: 0;
         gap: var(--space-3);
         min-width: 0;
     }
+
     .choices {
         display: grid;
-        gap: var(--space-1);
         max-height: 50dvh;
         overflow: auto;
-    }
-    .choice {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-        padding: var(--space-2);
-        text-align: start;
+        grid-auto-rows: max-content;
         border-radius: var(--radius-panel);
-    }
-    button.choice {
-        justify-content: start;
-        width: 100%;
-    }
-    label.choice {
-        cursor: pointer;
-
-        input {
-            accent-color: var(--action);
-        }
-    }
-    .choice:has(:checked) {
-        background: var(--selected);
-    }
-    .choice:hover,
-    .choice:focus-within {
         background: var(--hover);
+        padding: var(--space-1);
+        gap: 0;
     }
-    .choice > span {
+
+    .choices > p {
+        padding: var(--space-3);
+        color: var(--muted);
+    }
+
+    .choices button {
+        justify-content: start;
+        gap: var(--space-3);
+        width: 100%;
         min-width: 0;
+        padding: var(--space-2) var(--space-3);
+        text-align: start;
+        border: none;
+        background: transparent;
+        box-shadow: none;
         overflow-wrap: anywhere;
+
+        &:focus-visible {
+            outline-offset: calc(-1 * var(--space-1));
+        }
+
+        &:enabled:hover {
+            background: var(--hover);
+        }
+
+        &[aria-checked='true'] {
+            background: var(--selected);
+        }
+
+        .glyph,
+        .mark {
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+        }
+
+        .mark {
+            margin-inline-start: auto;
+        }
+
+        > span {
+            min-width: 0;
+        }
     }
     small {
         display: block;
         color: var(--muted);
         overflow-wrap: anywhere;
     }
-    .actions {
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-
+    .form-actions {
         small {
             margin-right: auto;
             font-variant-numeric: tabular-nums;

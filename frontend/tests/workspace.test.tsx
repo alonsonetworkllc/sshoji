@@ -88,6 +88,60 @@ it.each([['alpha'], ['beta', 'alpha', '!excluded']])(
     },
 );
 
+it('edits the selected key’s icon and color without replacing group membership', async () => {
+    const path = '~/.ssh/build-key';
+    const metadata = { path, groups: ['g'], icon: 'key', color: 'blue' };
+    const workspace = { machines: [], groups: [{ id: 'g', name: 'Work' }], keys: [metadata] };
+    const writes: unknown[] = [];
+
+    mockIPC((command, args) => {
+        if (command === 'read_workspace') return workspace;
+        if (command === 'read_keys') {
+            return {
+                revision: 'rev',
+                partial: false,
+                keys: [{ path, status: 'available', kind: 'private', links: [] }],
+            };
+        }
+        if (command === 'update_key') {
+            writes.push(args);
+
+            return { ...workspace, keys: [{ ...metadata, icon: 'database', color: 'green' }] };
+        }
+
+        return { revision: 'rev', status: 'empty', diagnostics: [], blocks: [] };
+    });
+
+    const user = userEvent.setup();
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
+
+    render(
+        <Providers>
+            <RouterProvider router={router} />
+        </Providers>,
+    );
+
+    await user.click(await screen.findByRole('tab', { name: 'Keys' }));
+    const symbol = await screen.findByRole('button', { name: 'Edit icon and color' });
+
+    await user.dblClick(symbol);
+    await user.click(screen.getByLabelText('Red'));
+    await user.keyboard('{Escape}');
+    expect(writes).toEqual([]);
+
+    fireEvent.contextMenu(symbol);
+    await user.click(screen.getByLabelText('Green'));
+    await user.click(screen.getByLabelText('Database'));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(writes).toEqual([{ path, groups: ['g'], revision: 'rev', icon: 'database', color: 'green' }]);
+
+    await user.click(symbol);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('radio', { name: 'Green', checked: true })).toBeDefined();
+    expect(screen.getByRole('radio', { name: 'Database', checked: true })).toBeDefined();
+});
+
 it('refreshes key links after a host edit and preserves other explicit identities', async () => {
     const file = '~/.ssh/config';
     const paths = ['~/.ssh/first', '~/.ssh/second'];

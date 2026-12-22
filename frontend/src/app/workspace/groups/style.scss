@@ -49,6 +49,7 @@
         color: var(--group-yellow);
     }
 }
+.results [aria-pressed='true'] .group-icon:first-child,
 .group-icon svg {
     color: inherit;
 }
@@ -66,11 +67,11 @@
 }
 
 .group-menu {
-    background: var(--toolbar);
+    background: var(--glass-sheen), var(--dialog-surface);
     backdrop-filter: var(--blur);
     color: var(--ink);
-    border: var(--divider);
-    border-radius: var(--radius-control);
+    border: 1px solid var(--dialog-edge);
+    border-radius: var(--radius-panel);
     box-shadow: var(--dialog-shadow);
     padding: var(--space-1);
     min-width: var(--rail);
@@ -127,12 +128,14 @@
     padding: var(--space-6);
     width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
     max-height: calc(100dvh - 2 * var(--gutter));
-    overflow: auto;
     h2 {
         font: var(--title);
         color: var(--ink);
         padding: 0;
-        margin: 0 0 var(--space-4);
+        margin: 0;
+    }
+    form .icon-picker {
+        --icon-height: clamp(calc(var(--control) * 3), 20dvh, calc(var(--control) * 6));
     }
     fieldset.group-name {
         display: block;
@@ -149,14 +152,9 @@
         font: var(--heading);
         margin-bottom: var(--space-2);
     }
-    footer {
-        display: flex;
-        justify-content: end;
+    fieldset.scopes {
+        display: grid;
         gap: var(--space-2);
-        margin-top: var(--space-4);
-    }
-    &.appearance .icon-picker {
-        margin-top: var(--space-4);
     }
     .swatch {
         position: relative;

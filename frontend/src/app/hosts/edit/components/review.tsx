@@ -5,6 +5,7 @@ import * as m from 'motion/react-m';
 import { Changes } from '@/app/hosts/edit/components/changes';
 import type { HostPreview } from '@/app/hosts/types';
 import type { useEditHost } from '../use-edit-host';
+import { FormActions } from '@/components/ui/field/actions';
 import { fadeIn, press, riseIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './review.scss';
@@ -61,7 +62,7 @@ export function Review({ editor, preview, deleting = false }: Props) {
                         <p role="alert">{t(error === 'stale' ? 'editor.deleteChanged' : `editor.errors.${error}`)}</p>
                     )}
                 </div>
-                <footer>
+                <FormActions>
                     <m.button type="button" className="back" disabled={saving} onClick={back} {...press}>
                         {t(deleting ? 'editor.cancel' : 'editor.back')}
                     </m.button>
@@ -76,7 +77,7 @@ export function Review({ editor, preview, deleting = false }: Props) {
                             {t(saving ? 'editor.saving' : confirm)}
                         </m.button>
                     )}
-                </footer>
+                </FormActions>
             </DialogContent>
         </Dialog>
     );

@@ -67,11 +67,25 @@ pub fn execute(
                 keys,
                 tx,
             )?,
-            Action::UpdateKey { path, icon, groups } => {
+            Action::UpdateKey {
+                path,
+                icon,
+                color,
+                groups,
+            } => {
                 if path.trim().is_empty() || path.contains('\0') || path.chars().count() > 4096 {
                     return Err(WorkspaceError::Invalid);
                 }
-                machine::update_key(&path, field(&icon, 64, false)?, &groups, tx)?;
+                machine::update_key(
+                    &path,
+                    field(&icon, 64, false)?,
+                    color
+                        .as_deref()
+                        .map(|value| field(value, 64, false))
+                        .transpose()?,
+                    &groups,
+                    tx,
+                )?;
             }
             Action::AddGroupItems { group, kind, ids } => {
                 machine::add_group_items(&group, &kind, &ids, tx)?;

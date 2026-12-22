@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PickerChoice } from '@/components/templates/picker-dialog/choice';
 import type { Group } from '@/app/workspace/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
 import { useLocalize } from '@/core/providers';
@@ -43,21 +44,18 @@ export function MembershipPicker({ groups, value, close, apply }: Props) {
         >
             {!visible.length && <p>{t(groups.length ? 'organize.noMatches' : 'organize.noGroups')}</p>}
             {visible.map(({ id, name, icon, color }) => (
-                <label className="choice" key={id}>
-                    <input
-                        type="checkbox"
-                        checked={selection.includes(id)}
-                        onChange={(event) =>
-                            setSelection(
-                                event.target.checked ? [...selection, id] : selection.filter((item) => item !== id),
-                            )
-                        }
-                    />
-                    <span className={`group-icon ${color ?? ''}`}>
-                        <MachineIcon name={icon || 'folder'} />
-                    </span>
-                    {name}
-                </label>
+                <PickerChoice
+                    key={id}
+                    value={id}
+                    label={name}
+                    selected={selection}
+                    onChange={setSelection}
+                    icon={
+                        <span className={`group-icon ${color ?? ''}`}>
+                            <MachineIcon name={icon || 'folder'} />
+                        </span>
+                    }
+                />
             ))}
         </PickerDialog>
     );

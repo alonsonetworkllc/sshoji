@@ -38,7 +38,8 @@ CREATE INDEX IF NOT EXISTS group_members ON membership(group_id);
 
 CREATE TABLE IF NOT EXISTS key_metadata (
     path TEXT PRIMARY KEY NOT NULL,
-    icon TEXT NOT NULL DEFAULT ''
+    icon TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS key_membership (

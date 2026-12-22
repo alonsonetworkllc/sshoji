@@ -288,12 +288,14 @@ pub fn save_group(
 pub fn update_key(
     path: &str,
     icon: &str,
+    color: Option<&str>,
     groups: &[String],
     tx: &Transaction<'_>,
 ) -> Result<(), WorkspaceError> {
     tx.execute(
-        "INSERT INTO key_metadata(path, icon) VALUES (?, ?) ON CONFLICT(path) DO UPDATE SET icon = excluded.icon",
-        [path, icon],
+        "INSERT INTO key_metadata(path, icon, color) VALUES (?1, ?2, COALESCE(?3, ''))
+         ON CONFLICT(path) DO UPDATE SET icon = excluded.icon, color = COALESCE(?3, color)",
+        params![path, icon, color],
     )?;
     tx.execute(
         "DELETE FROM key_membership WHERE path = ? AND group_id IN (SELECT id FROM group_name WHERE keys = 1)",
@@ -373,12 +375,13 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
             })
         })?
         .collect::<rusqlite::Result<_>>()?;
-    let mut query = tx.prepare("SELECT path, icon FROM key_metadata ORDER BY path")?;
+    let mut query = tx.prepare("SELECT path, icon, color FROM key_metadata ORDER BY path")?;
     let mut keys: Vec<Key> = query
         .query_map([], |row| {
             Ok(Key {
                 path: row.get(0)?,
                 icon: row.get(1)?,
+                color: row.get(2)?,
                 groups: Vec::new(),
             })
         })?

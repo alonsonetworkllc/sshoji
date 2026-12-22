@@ -1,8 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field';
+import { FieldShell } from './shell';
 import { Input } from '@ui-sdk/react/input';
 import { useBoundField } from '@/components/ui/field/use-bound-field';
-import './style.scss';
 
 interface TextFieldProps {
     label: string;
@@ -17,8 +16,7 @@ export function TextField({ label, description, required, inputMode, type, place
     const { field, error } = useBoundField();
 
     return (
-        <Field className="field" name={field.name} invalid={Boolean(error)}>
-            <FieldLabel>{label}</FieldLabel>
+        <FieldShell name={field.name} label={label} description={description} error={error}>
             <Input
                 value={field.state.value}
                 onValueChange={(value) => field.handleChange(value)}
@@ -30,12 +28,6 @@ export function TextField({ label, description, required, inputMode, type, place
                 autoComplete="off"
                 spellCheck={false}
             />
-            {description && <FieldDescription>{description}</FieldDescription>}
-            {error && (
-                <FieldError match role="alert">
-                    {error}
-                </FieldError>
-            )}
-        </Field>
+        </FieldShell>
     );
 }

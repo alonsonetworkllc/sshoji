@@ -68,7 +68,7 @@ it('saves overlapping memberships, description and icon for one alias', async ()
     await user.click(screen.getByLabelText('Purple'));
     await user.click(screen.getByRole('button', { name: 'Done' }));
     await user.click(screen.getByRole('button', { name: 'Groups' }));
-    await user.click(screen.getByLabelText('Production'));
+    await user.click(screen.getByRole('checkbox', { name: 'Production' }));
     await user.click(screen.getByRole('button', { name: 'Done' }));
     await user.click(screen.getByText('Save details'));
     await screen.findByText('Saved');
@@ -135,8 +135,8 @@ it('creates a scoped group with an icon and color', async () => {
     );
     const user = userEvent.setup();
 
-    expect(screen.getByLabelText('Hosts').hasAttribute('checked')).toBe(true);
-    expect(screen.getByLabelText('Keys').hasAttribute('checked')).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Hosts', checked: true })).toBeDefined();
+    expect(screen.getByRole('switch', { name: 'Keys', checked: true })).toBeDefined();
     await user.type(screen.getByLabelText('Group name'), 'Production');
     await user.click(screen.getByLabelText('Red'));
     await user.click(screen.getByLabelText('Database'));
@@ -314,7 +314,7 @@ it('drags the visible shift-selected rows together and cleans up a cancelled pre
 
     fireEvent.click(source);
     fireEvent.click(screen.getByRole('button', { name: 'three' }), { shiftKey: true });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search hosts' }), { target: { value: 'o' } });
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search hosts' }), { target: { value: 'o' } });
     expect(screen.getByRole('button', { name: 'one' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('region', { name: 'two' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'three' })).toBeNull();

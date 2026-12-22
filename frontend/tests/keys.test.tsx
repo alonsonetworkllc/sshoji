@@ -155,7 +155,7 @@ it('validates masked confirmation and refreshes keys only after generation', asy
 
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name: 'Generate' });
-    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
+    await user.click(dialog.getByRole('switch', { name: 'Protect with a passphrase' }));
     const password = dialog.getByLabelText('Passphrase');
     const confirm = dialog.getByLabelText('Confirm passphrase');
 
@@ -194,14 +194,20 @@ it('defaults to an unencrypted Ed25519 key and offers compatible formats', async
 
     await user.click(button('Generate'));
     const dialog = within(screen.getByRole('dialog'));
-    const algorithm = dialog.getByLabelText('Algorithm');
-    const format = dialog.getByLabelText('Private key format');
+    const algorithm = within(dialog.getByRole('group', { name: 'Algorithm' }));
+    const format = within(dialog.getByRole('group', { name: 'Private key format' }));
     expect(dialog.getByText(/Without a passphrase/)).toBeDefined();
     expect(dialog.queryByLabelText('Passphrase')).toBeNull();
-    expect(within(format).queryByRole('option', { name: 'PEM' })).toBeNull();
+    const pem = format.getByRole('radio', { name: 'PEM' });
+    expect(pem.matches(':disabled')).toBe(true);
 
-    await user.selectOptions(algorithm, 'rsa');
-    await user.selectOptions(format, 'pem');
+    await user.click(algorithm.getByRole('radio', { name: 'RSA' }));
+    await user.click(pem);
+    await user.click(algorithm.getByRole('radio', { name: 'Ed25519' }));
+    expect(format.getByRole('radio', { name: 'OpenSSH', checked: true })).toBeDefined();
+    await user.keyboard('{ArrowRight}');
+    expect(algorithm.getByRole('radio', { name: 'RSA', checked: true })).toBeDefined();
+    await user.click(pem);
     await user.click(dialog.getByRole('button', { name: 'About the selected algorithm and format' }));
     expect(screen.getByText(/RSA uses .*PKCS#8/)).toBeDefined();
     await user.type(dialog.getByLabelText('File name'), 'work key');
@@ -300,7 +306,7 @@ it('clears secrets on cancellation and when passphrase protection is switched of
     const { user, refreshKeys } = open();
 
     await user.click(button('Generate'));
-    await user.click(screen.getByRole('checkbox', { name: 'Protect with a passphrase' }));
+    await user.click(screen.getByRole('switch', { name: 'Protect with a passphrase' }));
     await user.type(screen.getByLabelText('Passphrase'), 'discard');
     await user.click(button('Cancel'));
     await waitFor(() => expect(screen.queryByLabelText('Passphrase')).toBeNull());
@@ -313,9 +319,9 @@ it('clears secrets on cancellation and when passphrase protection is switched of
 
     expect(dialog.queryByDisplayValue('discard')).toBeNull();
     await user.type(name, '../work');
-    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
+    await user.click(dialog.getByRole('switch', { name: 'Protect with a passphrase' }));
     await user.type(dialog.getByLabelText('Passphrase'), 'discard');
-    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
+    await user.click(dialog.getByRole('switch', { name: 'Protect with a passphrase' }));
     await user.click(submit);
     expect(dialog.getByText('Enter a file name without a path.')).toBeDefined();
     expect(invoke).not.toHaveBeenCalled();
@@ -437,8 +443,10 @@ it.each(['staging', 'work'])('retains the selected declaration when the second a
 
     expect(assignment.getByText(key.path)).toBeDefined();
     await user.type(screen.getByRole('searchbox', { name: 'Search hosts' }), 'work');
-    await user.click(screen.getByRole('checkbox', { name: /work.*:1$/ }));
-    await user.clear(screen.getByRole('searchbox', { name: 'Search hosts' }));
+    await user.keyboard('{ArrowDown} ');
+    expect(screen.getByRole('checkbox', { name: /work.*:1$/, checked: true })).toBe(document.activeElement);
+    await user.click(assignment.getByRole('button', { name: 'Clear search' }));
+    expect(assignment.getByRole('searchbox')).toBe(document.activeElement);
     await user.click(screen.getByRole('checkbox', { name: /:5$/ }));
     expect(assignment.getByText('Selected: 2')).toBeDefined();
     await user.click(button('Review changes'));

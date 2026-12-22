@@ -131,8 +131,10 @@ export function KeyTable({
                 }}
                 detail={(entry) => (
                     <KeyDetails
+                        key={entry.path}
                         entry={entry}
-                        icon={metadata.get(entry.path)?.icon}
+                        metadata={metadata.get(entry.path)}
+                        organization={organization}
                         report={report}
                         edit={edit}
                         assign={canAssign(entry) ? () => setTarget(entry) : undefined}

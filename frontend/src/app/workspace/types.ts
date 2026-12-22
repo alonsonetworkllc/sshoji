@@ -22,6 +22,7 @@ export interface Group {
 export interface KeyMetadata {
     path: string;
     icon: string;
+    color?: string;
     groups: string[];
 }
 

@@ -6,6 +6,7 @@ import { DirectiveFields } from '@/app/hosts/directives/components/fields';
 import { DirectiveHeader } from '@/app/hosts/directives/components/header';
 import { DirectiveSource } from '@/app/hosts/directives/components/source';
 import { useDirectives, type DirectiveProps } from '@/app/hosts/directives/use-directives';
+import { FormActions } from '@/components/ui/field/actions';
 import { fadeIn, press, riseIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
@@ -44,7 +45,7 @@ export function DirectiveModal(props: DirectiveProps) {
                             <DirectiveSource form={form} edit={edit} />
                         </Tabs>
                     </fieldset>
-                    <footer>
+                    <FormActions>
                         {error && present && <p role="alert">{error}</p>}
                         <DialogClose disabled={busy} render={<m.button {...press} />}>
                             {t('directives.cancel')}
@@ -59,7 +60,7 @@ export function DirectiveModal(props: DirectiveProps) {
                                 {t(busy ? 'directives.applying' : 'directives.apply')}
                             </m.button>
                         )}
-                    </footer>
+                    </FormActions>
                 </form.AppForm>
             </DialogContent>
         </Dialog>

@@ -51,8 +51,6 @@
     }
 
     header,
-    footer,
-    [role='tablist'],
     .option,
     [data-slot='dialog-description'] {
         display: flex;
@@ -87,54 +85,13 @@
         color: var(--muted);
     }
 
-    [role='tablist'] {
-        gap: 0;
-        background: var(--hover);
-        border-radius: var(--radius-control);
-        padding: var(--space-1);
-
-        button {
-            position: relative;
-            isolation: isolate;
-            min-height: calc(var(--control) - var(--space-1));
-            border: 0;
-            background: transparent;
-            color: var(--muted);
-            box-shadow: none;
-
-            &[aria-selected='true'],
-            &:enabled:hover {
-                background: transparent;
-                color: var(--ink);
-            }
-        }
-
-        .indicator {
-            position: absolute;
-            z-index: -1;
-            inset: 0;
-            border-radius: inherit;
-            background: var(--card);
-            border: var(--divider);
-            pointer-events: none;
-        }
-    }
-
     .filter {
         padding: 0 var(--gutter) var(--space-3);
-    }
-
-    .filter .field {
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-        gap: var(--space-3);
     }
 
     .source,
     .options {
         padding: var(--space-4) var(--gutter);
-        border-top: var(--divider);
-        background: var(--panel);
     }
 
     .options {
@@ -280,7 +237,6 @@
     footer {
         min-height: var(--bar);
         padding: var(--space-3) var(--gutter);
-        justify-content: flex-end;
         border-top: var(--divider);
 
         button {

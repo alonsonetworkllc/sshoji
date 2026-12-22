@@ -1,6 +1,7 @@
 import { TabsPanel } from '@ui-sdk/react/tabs';
 import * as m from 'motion/react-m';
 import type { useDirectives } from '@/app/hosts/directives/use-directives';
+import { SearchField } from '@/components/ui/field/search';
 import { fadeIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { Option } from './option';
@@ -16,7 +17,14 @@ export function DirectiveFields({ form, fields, rows, available, repeat, remove 
             <m.div className="fields" ref={fields} {...fadeIn}>
                 <div className="filter">
                     <form.AppField name="search">
-                        {(field) => <field.TextField label={t('directives.search')} />}
+                        {(field) => (
+                            <SearchField
+                                label={t('directives.search')}
+                                clear={t('hosts.clear')}
+                                value={field.state.value}
+                                onChange={field.handleChange}
+                            />
+                        )}
                     </form.AppField>
                 </div>
                 <div className="options">

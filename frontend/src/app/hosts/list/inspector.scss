@@ -9,13 +9,6 @@
         margin-top: var(--space-2);
         font: var(--small);
     }
-    .subject {
-        position: sticky;
-        z-index: 1;
-        top: 0;
-        background: var(--panel);
-        box-shadow: 0 0 0 var(--space-2) var(--panel);
-    }
     .actions,
     .section-heading,
     .path {
