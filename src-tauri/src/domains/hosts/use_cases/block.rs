@@ -448,6 +448,22 @@ fn diff(before: &str, after: &str, line: usize) -> Result<Vec<DiffLine>, EditErr
     Ok(changes)
 }
 
+pub(super) fn remove(source: &Source, target: &HostBlock) -> Result<patch::Change, EditError> {
+    let selected = selection(&source.text, Some(target));
+    if contains_key(selected.before) {
+        return Err(EditError::InvalidBlock);
+    }
+    let diff = diff(selected.before, "", selected.line)?;
+    let mut text = String::with_capacity(source.text.len() - selected.before.len());
+    text.push_str(&source.text[..selected.start]);
+    text.push_str(&source.text[selected.start + selected.before.len()..]);
+    Ok(patch::Change {
+        text,
+        diff,
+        line: selected.line,
+    })
+}
+
 /// Replace a single declaration or append a new one, retaining unrelated source bytes.
 pub fn apply(
     report: &HostReport,

@@ -14,6 +14,7 @@ pub enum WorkspaceError {
 pub struct Workspace {
     pub machines: Vec<Machine>,
     pub groups: Vec<Group>,
+    pub keys: Vec<Key>,
 }
 
 #[derive(Serialize)]
@@ -24,6 +25,7 @@ pub struct Machine {
     pub attached: bool,
     pub description: String,
     pub icon: String,
+    pub color: String,
     pub annotations: Vec<Annotation>,
     pub groups: Vec<String>,
 }
@@ -38,6 +40,17 @@ pub struct Annotation {
 pub struct Group {
     pub id: String,
     pub name: String,
+    pub color: String,
+    pub icon: String,
+    pub hosts: bool,
+    pub keys: bool,
+}
+
+#[derive(Serialize)]
+pub struct Key {
+    pub path: String,
+    pub icon: String,
+    pub groups: Vec<String>,
 }
 
 pub enum Action {
@@ -46,6 +59,7 @@ pub enum Action {
         id: String,
         description: String,
         icon: String,
+        color: Option<String>,
         groups: Vec<String>,
     },
     SaveAnnotation {
@@ -60,6 +74,20 @@ pub enum Action {
     SaveGroup {
         id: Option<String>,
         name: String,
+        color: Option<String>,
+        icon: Option<String>,
+        hosts: Option<bool>,
+        keys: Option<bool>,
+    },
+    UpdateKey {
+        path: String,
+        icon: String,
+        groups: Vec<String>,
+    },
+    AddGroupItems {
+        group: String,
+        kind: String,
+        ids: Vec<String>,
     },
     DeleteGroup {
         id: String,

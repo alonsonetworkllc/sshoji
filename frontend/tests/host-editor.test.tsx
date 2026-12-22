@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -67,6 +68,81 @@ const previewRequest = (command: string) => (command === 'read_host_block' ? ori
 afterEach(() => {
     cleanup();
     clearMocks();
+});
+
+it('reviews a deletion before saving and cancels without writing', async () => {
+    const invoke = vi.fn(() => preview);
+    mockIPC(invoke);
+    const { user, onCancel } = openEditor({ ...session, delete: true });
+
+    expect(await screen.findByRole('dialog')).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('preview_delete_host', {
+        session: { revision: 'original', row: 0 },
+    });
+    expect(screen.getByText(/Key files stay on disk/)).toBeDefined();
+    await user.click(button('Cancel'));
+    expect(onCancel).toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalledWith('save_host', expect.anything());
+});
+
+it('never offers a normal edit when preparing a deletion fails', async () => {
+    const invoke = vi.fn().mockRejectedValue('failed');
+    mockIPC(invoke);
+    const { user, onCancel } = openEditor({ ...session, delete: true });
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Preview changes' })).toBeNull();
+    await user.click(button('Cancel'));
+    expect(onCancel).toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledTimes(1);
+});
+it('saves a deletion only after approval of its preview', async () => {
+    const result: SaveResult = { backup: '~/.sshui/backups/config', workspacePending: false, report: reloaded };
+    const invoke = vi.fn((command: string) => (command === 'save_host' ? result : preview));
+    mockIPC(invoke);
+    const { user, onSaved } = openEditor({ ...session, delete: true });
+
+    await user.click(await screen.findByRole('button', { name: 'Delete host' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(result));
+    expect(invoke).toHaveBeenCalledWith('save_host', { id: preview.id });
+});
+
+it('keeps the displayed delete approval valid when the editor mounts in Strict Mode', async () => {
+    const onSaved = vi.fn();
+    let pending = 0;
+
+    mockIPC((command, args) => {
+        if (command === 'preview_delete_host') return { ...preview, id: String(++pending) };
+        if (command === 'save_host' && args && 'id' in args && args.id === String(pending)) return { report: reloaded };
+
+        return Promise.reject('stale');
+    });
+
+    render(
+        <StrictMode>
+            <Providers>
+                <HostEditor session={{ ...session, delete: true }} onCancel={vi.fn()} onSaved={onSaved} />
+            </Providers>
+        </StrictMode>,
+    );
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete host' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    expect(pending).toBe(1);
+});
+
+it('closes a stale deletion with a refresh instead of reapplying it to changed files', async () => {
+    const invoke = vi.fn((command: string) => (command === 'save_host' ? Promise.reject('stale') : preview));
+    mockIPC(invoke);
+    const { user, onCancel, onSaved } = openEditor({ ...session, delete: true });
+
+    await user.click(await screen.findByRole('button', { name: 'Delete host' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/changed/);
+    expect(screen.queryByText('Reload and keep draft')).toBeNull();
+    await user.click(button('Cancel'));
+
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledWith(true);
+    expect(invoke).toHaveBeenCalledTimes(2);
 });
 
 it('shows field errors together and keeps invalid values out of the preview', async () => {

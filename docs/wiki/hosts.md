@@ -1,18 +1,21 @@
 ---
 type: Domain
-description: Inspect SSH declarations in source order and review changes to a Host block before writing its file.
+description: Inspect OpenSSH declarations and review changes to a Host block before replacing its source file.
 tags: [ssh, hosts, configuration]
 ---
 
 # Hosts
 
+
 ## What it does
 
-Hosts shows where SSH settings come from and lets users change the declaration that owns them. A row represents a section of the configuration, not the settings OpenSSH would ultimately use for a connection. For example, `Host work staging` gives `work` and `staging` separate group memberships and notes, but editing `User` changes the shared declaration. `Host *` is an editable rule, not a machine.
+
+Hosts shows where SSH settings come from and lets users edit the declaration that owns them. A row shows declared settings, not the final settings OpenSSH would use. For example, `Host work staging` gives `work` and `staging` separate notes and groups, but changing `User` affects both. **All Hosts** represents `Host *`, a rule rather than a machine.
 
 ## How it works
 
-**Save opens a review. Only approval of the current preview can replace the source file.**
+
+**Save** opens a review over the draft. Only **Save changes** authorizes Rust to write the reviewed contents.
 
 ```mermaid
 flowchart TD
@@ -21,55 +24,56 @@ flowchart TD
     %% source: src-tauri/src/domains/hosts/use_cases/preview.rs
     %% source: src-tauri/src/domains/hosts/use_cases/save.rs
     %% source: src-tauri/src/domains/hosts/repositories/config/write/unix.rs
-    accTitle: Host edit review and replacement
-    accDescr: The editor retains the draft on rejection. Approval sends a preview ID, and Rust checks the sources again before replacing the selected file.
-    Draft["Editor draft"] --> Preview{"preview_host_block"}
-    Preview -->|Rejected| Keep["Keep draft in editor"]
+    accTitle: Review a new or edited Host block
+    accDescr: The editor keeps rejected drafts. Rust checks the source revision again before it creates or replaces the file.
+    Draft["Inspector draft"] -->|Save| Preview{"preview_host_block"}
+    Preview -->|Stale or read-only| Conflict["Keep draft for reload"]
+    Preview -->|Other rejection| Draft
     Preview -->|Valid| Review["Review file diff"]
-    Review -->|Back to edit| Keep
-    Review -->|Approve| Save{"save_host(id)"}
-    Save -->|Stale or blocked| Keep
+    Review -->|Back to edit| Draft
+    Review -->|Save changes| Save{"save_host(id)"}
+    Save -->|Stale or read-only| Conflict
+    Save -->|Other rejection| Draft
+    Conflict -->|Target still identifiable| Draft
     Save -->|Checks pass| Write{"write::replace"}
-    Write -->|Failed| Keep
-    Write -->|Saved| Result["Return fresh HostReport<br/>and backup path if any"]
+    Write -->|Stale or read-only| Conflict
+    Write -->|Other failure| Draft
+    Write -->|Saved| Result["Return fresh HostReport and backup path if any"]
 ```
 
-`read_hosts` starts at `~/.ssh/config` and expands permitted `Include` entries in place. The report keeps the source file, line and enclosing conditions for declarations. The inspector shows declared values in order. It does not execute commands or expose command arguments in the list. Diagnostics leave readable rows visible even when editing is unsafe.
+`read_hosts` expands permitted `Include` entries in place, starting at `~/.ssh/config`. The report records source files, lines and conditions without running commands. Sorting or filtering the list never changes the edit target: the editor uses the original report row and revision. **New host** has no row and appends to the main config.
 
-The editor identifies an existing block by its row in the original report and the report revision. Sorting, searching or filtering by group does not change that target. A new host has no row and appends to the main config. The common fields use the first `HostName`, `User` and `Port` and keep `IdentityFile` entries in order.
+**All directives** and **Block text** share a draft for the selected block. **Not set** omits a directive. **No** writes an explicit `no`. The editor preserves repeated settings such as `IdentityFile` in order. **Apply changes** updates the inspector, not the file. Review flags earlier declarations that might overlap without predicting which value wins.
 
-**All directives** and **Block text** share a draft. `read_host_block` supplies the selected section rather than the entire file. Applying the dialog updates the editor, not the disk. Rust patches common fields or validates the edited block, preserving unrelated text. Review shows the file and changed lines. Earlier declarations listed alongside the diff indicate possible overlap, not a prediction of which setting wins.
+Rust retains the proposed contents behind a preview ID. Starting another preview invalidates the previous ID. After a conflict, reload can follow a moved block only if its alias list identifies a unique writable match in the original file. Otherwise, reopen the declaration from the list.
 
-Rust keeps the proposed file contents behind a single-use preview ID. Starting another preview invalidates the previous one. If the source changes, the editor keeps the draft for another review. Reload can follow a moved declaration only when the alias list identifies a unique writable match in the original file.
+**Delete host** uses `preview_delete_host` for a writable block with a single literal alias. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
 
 ## Where it lives
 
+
 | Path | Responsibility |
 |---|---|
-| [`frontend/src/app/hosts/list/`](../../frontend/src/app/hosts/list) | Display declarations, join organization data by alias and capture the original edit target. |
-| [`frontend/src/app/hosts/edit/`](../../frontend/src/app/hosts/edit) | Validate fields, manage the draft and handle review, save and conflict recovery. |
-| [`frontend/src/app/hosts/directives/`](../../frontend/src/app/hosts/directives) | Keep directive controls and block text in sync, including repeated options and comments. |
-| [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts) | Invoke desktop commands and resolve stale sessions against a new report. |
-| [`src-tauri/src/domains/hosts/use_cases/read.rs`](../../src-tauri/src/domains/hosts/use_cases/read.rs) | Expand includes, record diagnostics and compute revision and edit restrictions. |
-| [`src-tauri/src/domains/hosts/use_cases/patch.rs`](../../src-tauri/src/domains/hosts/use_cases/patch.rs) | Patch common settings or append a declaration. |
-| [`src-tauri/src/domains/hosts/use_cases/block.rs`](../../src-tauri/src/domains/hosts/use_cases/block.rs) | Select, validate and compare block text. |
-| [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain the reviewed replacement. |
-| [`src-tauri/src/domains/hosts/use_cases/save.rs`](../../src-tauri/src/domains/hosts/use_cases/save.rs) | Recheck inputs and coordinate file replacement with alias changes. |
-| [`src-tauri/src/domains/hosts/repositories/config/`](../../src-tauri/src/domains/hosts/repositories/config) | Enforce filesystem protections, back up originals and install staged files. |
-| [`src-tauri/src/domains/hosts/tests.rs`](../../src-tauri/src/domains/hosts/tests.rs) | Exercise source order, redaction, include boundaries and incomplete reads. |
-| [`src-tauri/src/domains/hosts/edit_tests.rs`](../../src-tauri/src/domains/hosts/edit_tests.rs) | Exercise approval, stale sources, creation and included-file edits. |
-| [`frontend/tests/hosts.test.tsx`](../../frontend/tests/hosts.test.tsx) | Cover selection, filtering, diagnostics and inspector edits. |
-| [`frontend/tests/host-editor.test.tsx`](../../frontend/tests/host-editor.test.tsx) | Cover draft retention, identity order and approval. |
-| [`frontend/tests/directives.test.tsx`](../../frontend/tests/directives.test.tsx) | Cover field and text round trips, spacing and repeated options. |
+| [`frontend/src/app/hosts/list/`](../../frontend/src/app/hosts/list) | Show declarations, match aliases to local details and retain the original row. |
+| [`frontend/src/app/hosts/edit/machine.ts`](../../frontend/src/app/hosts/edit/machine.ts) | Manage the draft, review, approval and conflict recovery. |
+| [`frontend/src/app/hosts/directives/`](../../frontend/src/app/hosts/directives) | Keep directive controls and block text in sync. |
+| [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts) | Invoke desktop commands and locate a stale target in a fresh report. |
+| [`src-tauri/src/domains/hosts/use_cases/read.rs`](../../src-tauri/src/domains/hosts/use_cases/read.rs) | Expand includes, record diagnostics and determine edit restrictions and revision. |
+| [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain proposed file contents for approval. |
+| [`src-tauri/src/domains/hosts/use_cases/save.rs`](../../src-tauri/src/domains/hosts/use_cases/save.rs) | Recheck sources and coordinate replacement with alias changes. |
+| [`src-tauri/src/domains/hosts/repositories/config/`](../../src-tauri/src/domains/hosts/repositories/config) | Check file safety, back up originals and install staged files. |
 
 ## Constraints
 
-- Writes require macOS or Linux and a complete read. A missing main config can become a private file on first approval. An unreadable or malformed config cannot serve as an empty starting point.
-- Global and conditional sections are read-only. Repeated include targets and blocks spanning files can make a change ambiguous. Block text cannot introduce another section or an `Include`.
-- A change to another included file can invalidate the review. The writer also checks the target's identity, contents and permissions. For an existing file it keeps a private copy under `~/.sshui/backups/`, outside the include tree, before atomic replacement.
+
+- An incomplete read leaves readable rows visible but blocks writes. A missing main config can become a private file on first approval. An inaccessible or malformed config is not empty.
+- Global and conditional sections, blocks containing `Include` and files included repeatedly are read-only. Block text cannot introduce another `Host`, `Match` or `Include`.
+- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file under `~/.sshui/backups/` before atomic replacement.
 
 ## Coupling
 
-- [Desktop](desktop.md) exposes the commands in [`src-tauri/src/apps/desktop/commands/hosts.rs`](../../src-tauri/src/apps/desktop/commands/hosts.rs). Keep [`frontend/src/app/hosts/types.ts`](../../frontend/src/app/hosts/types.ts) aligned with [`src-tauri/src/domains/hosts/types.rs`](../../src-tauri/src/domains/hosts/types.rs). Save accepts an ID, not a path or replacement text.
-- [Workspace](workspace.md) owns alias metadata. Hosts remain visible if organization data is unavailable, but saving requires workspace coordination. A rename records the intended association before replacement. `workspacePending` means the file was saved but the association still needs reconciliation.
-- [Keys](keys.md) uses the host report for identity references and opens the same host editor for assignment. Importing a key alone does not change a declaration.
+
+- [Desktop](desktop.md) exposes the host commands. `save_host` accepts the preview ID, not a path or replacement text.
+- [Connections](connections.md) receives the report revision and original row from the inspector for a single literal alias, not a shared header or pattern.
+- [Keys](keys.md) supplies the inventory for opening or replacing an identity in the inspector. Removing an assignment does not delete the key.
+- [Workspace](workspace.md) owns local details per alias. Hosts remain visible without workspace storage, but saving requires workspace access. `workspacePending` means the file was saved but the alias rename still needs reconciliation.

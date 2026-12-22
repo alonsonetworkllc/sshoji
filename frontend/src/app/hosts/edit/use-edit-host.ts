@@ -22,7 +22,7 @@ export function useEditHost(props: HostEditorProps) {
 
     const baseline = props.session.draft;
     const additional = useAdditional(block ?? state.context.original, baseline, props.summary, state.context.original);
-    const inline = !!props.summary;
+    const inline = !!props.inline || !!props.summary;
     const waiting = additional.dirty && !additional.loaded;
 
     useEffect(() => {
@@ -38,7 +38,8 @@ export function useEditHost(props: HostEditorProps) {
         defaultValues: defaults,
         validators: { onMount: schema, onChange: schema },
         onSubmit: ({ value }) => {
-            if (!waiting && (!inline || dirty)) send({ type: 'preview', draft: value, text: additional.changedText() });
+            if (!waiting && (!inline || dirty || props.session.row === null))
+                send({ type: 'preview', draft: value, text: additional.changedText() });
         },
         onSubmitInvalid: () => {
             requestAnimationFrame(() => {
@@ -76,11 +77,15 @@ export function useEditHost(props: HostEditorProps) {
     const reviewTrigger = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        if (inline) return;
+        if (inline) {
+            if (props.session.row === null) panel.current?.querySelector<HTMLInputElement>('input')?.focus();
+
+            return;
+        }
 
         panel.current?.scrollIntoView?.({ block: 'start' });
         heading.current?.focus({ preventScroll: true });
-    }, [inline]);
+    }, [inline, props.session.row]);
 
     const alert = dialog === null && error;
 
@@ -114,7 +119,7 @@ export function useEditHost(props: HostEditorProps) {
         inspecting: waiting || state.matches('inspecting'),
         opening: state.matches('opening'),
         applying: state.matches('applying'),
-        previewing: state.matches('previewing'),
+        previewing: state.matches('previewing') || state.matches('deleting'),
         saving: state.matches('saving'),
         reloading: state.matches('reloading'),
         needsReload: state.matches('conflict') || state.matches('reloading'),

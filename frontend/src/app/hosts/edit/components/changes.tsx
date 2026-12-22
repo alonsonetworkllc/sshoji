@@ -2,14 +2,14 @@ import { FileText, TriangleAlert } from 'lucide-react';
 import type { HostPreview } from '@/app/hosts/types';
 import { useLocalize } from '@/core/providers';
 
-export function Changes({ preview }: { preview: HostPreview }) {
+export function Changes({ preview, deleting }: { preview: HostPreview; deleting?: boolean }) {
     const { t } = useLocalize();
 
     return (
         <>
             <p className="location">
                 <FileText aria-hidden="true" />
-                {t('editor.location')}
+                {t(deleting ? 'editor.deletion' : 'editor.location')}
                 <code dir="ltr">
                     {preview.file}:{preview.line}
                 </code>

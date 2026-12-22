@@ -5,7 +5,7 @@ use crate::domains::{
         use_cases::{
             generate,
             import::{ImportResult, Imports},
-            inventory,
+            inventory, permissions, trash,
         },
     },
 };
@@ -71,13 +71,84 @@ pub async fn generate_key(
     comment: String,
     passphrase: String,
     allow_empty: bool,
+    algorithm: String,
+    format: String,
 ) -> Result<generate::Generated, &'static str> {
     let passphrase = zeroize::Zeroizing::new(passphrase);
     tauri::async_runtime::spawn_blocking(move || {
         let home = std::env::home_dir()
             .filter(|path| path.is_absolute())
             .ok_or("unavailable")?;
-        generate::execute(&home, &name, &comment, &passphrase, allow_empty)
+        generate::execute(
+            &home,
+            &name,
+            &comment,
+            &passphrase,
+            allow_empty,
+            &algorithm,
+            &format,
+        )
+    })
+    .await
+    .map_err(|_| "failed")?
+}
+
+#[tauri::command]
+pub async fn fix_key_permissions(path: String) -> Result<(), &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = std::env::home_dir()
+            .filter(|path| path.is_absolute())
+            .ok_or("unavailable")?;
+        let actual = crate::domains::hosts::selection::literal_path(&home, &path)
+            .filter(|file| file.starts_with(home.join(".ssh")))
+            .ok_or("unsafe")?;
+        let report = read::execute(&home);
+        let inventory = inventory::execute(&home, &report, &[]);
+        let found = inventory.keys.iter().any(|entry| {
+            entry.path == path
+                && entry.kind == crate::domains::keys::types::Kind::Private
+                && entry.status == crate::domains::keys::types::Status::Unsafe
+        });
+        if !found {
+            return Err("unsafe");
+        }
+        permissions::execute(&actual)
+    })
+    .await
+    .map_err(|_| "failed")?
+}
+
+#[tauri::command]
+pub async fn preview_trash_key(
+    app: tauri::AppHandle,
+    path: String,
+    revision: String,
+    fingerprint: Option<String>,
+) -> Result<String, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = std::env::home_dir()
+            .filter(|path| path.is_absolute())
+            .ok_or("unavailable")?;
+        app.state::<trash::Reviews>()
+            .preview(&home, &path, &revision, fingerprint.as_deref())
+    })
+    .await
+    .map_err(|_| "failed")?
+}
+
+#[tauri::command]
+pub async fn trash_key(app: tauri::AppHandle, id: String) -> Result<(), &'static str> {
+    let data = app.path().app_data_dir().map_err(|_| "unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = std::env::home_dir()
+            .filter(|path| path.is_absolute())
+            .ok_or("unavailable")?;
+        let _guard = crate::domains::workspace_guard(&data).map_err(|_| "busy")?;
+        let locations = app.state::<Locations>();
+        let mut selected = locations.0.lock().map_err(|_| "failed")?;
+        let moved = app.state::<trash::Reviews>().execute(&home, &id)?;
+        selected.retain(|(path, _)| *path != moved);
+        Ok(())
     })
     .await
     .map_err(|_| "failed")?

@@ -1,3 +1,4 @@
+import { StickyNote } from 'lucide-react';
 import { Entry } from '@/app/workspace/organize/components/entry';
 import type { Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine } from '@/app/workspace/types';
@@ -13,7 +14,10 @@ export function Annotations({ machine, controls }: Props) {
 
     return (
         <>
-            <h2>{t('organize.annotations')}</h2>
+            <div className="note-heading">
+                <StickyNote aria-hidden="true" />
+                {t('organize.annotations')} · {machine.annotations.length}
+            </div>
             <Entry
                 kind="annotation"
                 controls={controls}

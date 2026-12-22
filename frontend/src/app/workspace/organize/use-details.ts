@@ -6,11 +6,12 @@ import { useAppForm } from '@/core/form';
 const details = Joi.object({
     description: Joi.string().allow('').max(1000).messages({ '*': 'organize.descriptionLimit' }),
     icon: Joi.string().allow('').max(64),
+    color: Joi.string().allow(''),
     groups: Joi.array().items(Joi.string()),
 }).prefs({ abortEarly: false });
 
-function defaults({ description, icon, groups }: Machine) {
-    return { description, icon, groups };
+function defaults({ description, icon, groups, color }: Machine) {
+    return { description, icon, groups, color };
 }
 
 export function useDetails(machine: Machine, save: Controls['save']) {

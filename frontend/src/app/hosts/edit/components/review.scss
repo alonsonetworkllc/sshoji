@@ -45,6 +45,9 @@
         border-top: var(--divider);
     }
 
+    .destructive {
+        color: var(--danger);
+    }
     .content {
         display: grid;
         grid-auto-rows: max-content;

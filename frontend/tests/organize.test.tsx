@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Organize } from '@/app/workspace/organize/template';
+import { GroupEditor } from '@/app/workspace/groups/editor';
+import { GroupFilters } from '@/app/workspace/groups/template';
+import { ItemMenu } from '@/app/workspace/groups/item-menu';
 import type { Machine, Workspace } from '@/app/workspace/types';
 import { Providers } from '@/core/providers';
+import { DataTable } from '@/components/templates/data-table/data-table';
 
 const host: Machine = {
     id: 'm',
@@ -18,6 +22,8 @@ const host: Machine = {
     groups: [],
 };
 const group = { id: 'g', name: 'Production' };
+const pointerCapture = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'setPointerCapture');
+const elementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
 
 function open(initial: Workspace, manage = false) {
     function Page() {
@@ -43,21 +49,31 @@ function open(initial: Workspace, manage = false) {
 afterEach(() => {
     cleanup();
     clearMocks();
+    vi.unstubAllGlobals();
+    if (pointerCapture) Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', pointerCapture);
+    else Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
+    if (elementFromPoint) Object.defineProperty(document, 'elementFromPoint', elementFromPoint);
+    else Reflect.deleteProperty(document, 'elementFromPoint');
 });
 
 it('saves overlapping memberships, description and icon for one alias', async () => {
     const groups = [group, { id: 'b', name: 'Finance' }];
-    const changes = { description: 'Quarterly', icon: 'database', groups: ['b', 'g'] };
+    const changes = { description: 'Quarterly', icon: 'database', color: 'purple', groups: ['b', 'g'] };
     const invoke = vi.fn().mockResolvedValue({ machines: [{ ...host, ...changes }], groups });
     mockIPC(invoke);
     const user = open({ machines: [{ ...host, groups: ['b'] }], groups });
     await user.type(screen.getByLabelText('Description'), 'Quarterly');
+    await user.click(screen.getByRole('button', { name: 'Icon' }));
     await user.click(screen.getByLabelText('Database'));
+    await user.click(screen.getByLabelText('Purple'));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Groups' }));
     await user.click(screen.getByLabelText('Production'));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
     await user.click(screen.getByText('Save details'));
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('update_machine', { revision: 'rev', id: 'm', ...changes });
-    expect(screen.getByRole('checkbox', { name: 'Finance', checked: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Groups' }).textContent).toContain('Finance');
 });
 
 it('creates, edits and removes an individually numbered annotation', async () => {
@@ -79,7 +95,7 @@ it('creates, edits and removes an individually numbered annotation', async () =>
     await user.click(screen.getByText('Save annotation'));
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('save_annotation', { id: 'm', revision: 'rev', number: 7, text: 'Next' });
-    await user.click(screen.getByText('Delete annotation'));
+    await user.click(screen.getByRole('button', { name: /Delete annotation.*#7/ }));
     await user.click(screen.getByText('Confirm deletion'));
     await screen.findByText('Saved');
     expect(screen.queryByLabelText('Annotation #7')).toBeNull();
@@ -110,29 +126,221 @@ it('saves the selected annotation without losing a new draft or editing another 
     expect(screen.getByDisplayValue('Owner')).toBeTruthy();
 });
 
-it('creates, renames and deletes a group without changing hosts', async () => {
-    const empty = { machines: [host], groups: [] };
-    const invoke = vi
-        .fn()
-        .mockResolvedValueOnce({ ...empty, groups: [group] })
-        .mockResolvedValueOnce({ ...empty, groups: [{ ...group, name: 'Live' }] })
-        .mockResolvedValue(empty);
-    mockIPC(invoke);
-    const user = open(empty, true);
-    await user.type(screen.getByLabelText('New group'), 'Production');
-    await user.click(screen.getByText('Create group'));
-    const name = await screen.findByDisplayValue('Production');
-    expect(invoke).toHaveBeenCalledWith('save_group', { revision: 'rev', id: null, name: 'Production' });
-    await user.clear(name);
-    await user.type(name, 'Live');
-    await user.click(screen.getByText('Rename group'));
-    await screen.findByText('Saved');
-    expect(invoke).toHaveBeenCalledWith('save_group', { revision: 'rev', id: 'g', name: 'Live' });
-    await user.click(screen.getByText('Delete group'));
-    await user.click(screen.getByText('Confirm deletion'));
-    await screen.findByText('Saved');
-    expect(invoke).toHaveBeenCalledWith('delete_group', { revision: 'rev', id: 'g' });
-    expect(screen.queryByDisplayValue('Live')).toBeNull();
+it('creates a scoped group with an icon and color', async () => {
+    const onChange = vi.fn();
+    render(
+        <Providers>
+            <GroupEditor group={null} close={vi.fn()} onChange={onChange} />
+        </Providers>,
+    );
+    const user = userEvent.setup();
+
+    expect(screen.getByLabelText('Hosts').hasAttribute('checked')).toBe(true);
+    expect(screen.getByLabelText('Keys').hasAttribute('checked')).toBe(true);
+    await user.type(screen.getByLabelText('Group name'), 'Production');
+    await user.click(screen.getByLabelText('Red'));
+    await user.click(screen.getByLabelText('Database'));
+    await user.click(screen.getByLabelText('Keys'));
+    await user.click(screen.getByText('Save group'));
+
+    expect(onChange).toHaveBeenCalledWith(
+        {
+            type: 'save_group',
+            id: null,
+            name: 'Production',
+            color: 'red',
+            icon: 'database',
+            hosts: true,
+            keys: false,
+        },
+        expect.any(Function),
+    );
+});
+
+it('preserves edited scopes when saving a group', async () => {
+    const onChange = vi.fn();
+    render(
+        <Providers>
+            <GroupEditor group={{ ...group, hosts: false, keys: true }} close={vi.fn()} onChange={onChange} />
+        </Providers>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText('Hosts'));
+    await user.click(screen.getByLabelText('Keys'));
+    await user.click(screen.getByText('Save group'));
+    expect(onChange).toHaveBeenCalledWith(
+        {
+            type: 'save_group',
+            id: 'g',
+            name: 'Production',
+            color: '',
+            icon: '',
+            hosts: true,
+            keys: false,
+        },
+        expect.any(Function),
+    );
+});
+
+it('requires at least one group scope', async () => {
+    const onChange = vi.fn();
+    render(
+        <Providers>
+            <GroupEditor group={group} close={vi.fn()} onChange={onChange} />
+        </Providers>,
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByLabelText('Hosts'));
+    await user.click(screen.getByLabelText('Keys'));
+    expect(screen.getByText('Choose Hosts, Keys, or both.')).toBeTruthy();
+    expect(screen.getByText('Save group').hasAttribute('disabled')).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+});
+
+it.each(['host', 'key'] as const)(
+    'drops a %s without losing existing memberships or intercepting file drops',
+    (kind) => {
+        const onChange = vi.fn();
+        const workspace: Workspace = {
+            machines: [{ ...host, groups: ['b'] }],
+            keys: [{ path: 'm', icon: 'cloud', groups: ['b'] }],
+            groups: [group, { id: 'b', name: 'Finance' }],
+        };
+        Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: vi.fn() });
+        vi.stubGlobal('PointerEvent', MouseEvent);
+        const hitTest = vi.fn();
+        Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: hitTest });
+
+        render(
+            <Providers>
+                <GroupFilters workspace={workspace} kind={kind} selected="" onSelect={vi.fn()} onChange={onChange} />
+                <ItemMenu kind={kind} id="m" icon="" groups={['b']} workspace={workspace} onChange={onChange}>
+                    <button type="button">reports</button>
+                </ItemMenu>
+            </Providers>,
+        );
+        const target = screen.getByText('Production');
+        hitTest.mockReturnValue(target);
+        const source = screen.getByText('reports');
+        fireEvent.pointerDown(source, { button: 0, clientX: 10, clientY: 10 });
+        fireEvent.pointerMove(source, { button: 0, clientX: 30, clientY: 10 });
+        expect(target.closest('[data-drop]')).not.toBeNull();
+        fireEvent.pointerUp(source, { button: 0, clientX: 30, clientY: 10 });
+        expect(target.closest('[data-drop]')).toBeNull();
+        expect(onChange).toHaveBeenCalledWith({ type: 'add_group_items', group: 'g', kind, ids: ['m'] });
+    },
+);
+
+it('drags the visible shift-selected rows together and cleans up a cancelled preview', () => {
+    const onChange = vi.fn();
+    const machines = ['one', 'two', 'three'].map((id) => ({ ...host, id, alias: id }));
+    const workspace: Workspace = { machines, groups: [group] };
+    const hitTest = vi.fn();
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: hitTest });
+    Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    vi.stubGlobal('PointerEvent', MouseEvent);
+
+    render(
+        <Providers>
+            <GroupFilters workspace={workspace} kind="host" selected="" onSelect={vi.fn()} onChange={onChange} />
+            <DataTable
+                data={machines}
+                columns={[{ accessorKey: 'alias', enableGlobalFilter: true }]}
+                search="Search hosts"
+                placeholder="Search"
+                clear="Clear"
+                empty="Empty"
+                of="of"
+                identify={(item) => item.id}
+                name={(item) => item.alias}
+                detail={(item) => item.alias}
+                wrapRow={(item, button) => (
+                    <ItemMenu kind="host" id={item.id} icon="" groups={[]} workspace={workspace} onChange={onChange}>
+                        {button}
+                    </ItemMenu>
+                )}
+            />
+        </Providers>,
+    );
+    const first = screen.getByRole('button', { name: 'one' });
+    const last = screen.getByRole('button', { name: 'three' });
+
+    hitTest.mockReturnValue(screen.getByText('Production'));
+    fireEvent.click(first);
+    fireEvent.pointerDown(last, { button: 0, shiftKey: true, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(last, { clientX: 30, clientY: 10 });
+    expect(document.querySelector('.drag-preview .count')?.textContent).toBe('3');
+    fireEvent.pointerUp(last, { clientX: 30, clientY: 10 });
+    expect(onChange).toHaveBeenCalledWith({
+        type: 'add_group_items',
+        group: 'g',
+        kind: 'host',
+        ids: ['one', 'two', 'three'],
+    });
+
+    onChange.mockClear();
+    fireEvent.click(first);
+    fireEvent.click(last, { shiftKey: true });
+    const source = screen.getByRole('button', { name: 'two' });
+    expect(source.getAttribute('aria-pressed')).toBe('true');
+    const target = screen.getByText('Production');
+
+    hitTest.mockReturnValue(target);
+    fireEvent.pointerDown(source, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(source, { clientX: 30, clientY: 10 });
+    expect(document.querySelector('.drag-preview')?.textContent).toContain('3');
+    fireEvent.pointerCancel(source);
+    expect(document.querySelector('.drag-preview')).toBeNull();
+    expect(target.closest('[data-drop]')).toBeNull();
+
+    fireEvent.pointerDown(source, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(source, { clientX: 30, clientY: 10 });
+    fireEvent.pointerUp(source, { clientX: 30, clientY: 10 });
+    expect(onChange).toHaveBeenCalledWith({
+        type: 'add_group_items',
+        group: 'g',
+        kind: 'host',
+        ids: ['one', 'two', 'three'],
+    });
+
+    onChange.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'three' }), { ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'three' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.pointerDown(source, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(source, { clientX: 30, clientY: 10 });
+    fireEvent.pointerUp(source, { clientX: 30, clientY: 10 });
+    expect(onChange).toHaveBeenCalledWith({ type: 'add_group_items', group: 'g', kind: 'host', ids: ['one', 'two'] });
+
+    fireEvent.click(source);
+    fireEvent.click(screen.getByRole('button', { name: 'three' }), { shiftKey: true });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search hosts' }), { target: { value: 'o' } });
+    expect(screen.getByRole('button', { name: 'one' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('region', { name: 'two' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'three' })).toBeNull();
+});
+
+it('removes an item from its active group via context menu', async () => {
+    const onChange = vi.fn();
+    const workspace: Workspace = { machines: [{ ...host, groups: ['g'] }], groups: [group] };
+    render(
+        <Providers>
+            <ItemMenu
+                kind="host"
+                id="m"
+                icon=""
+                groups={['g']}
+                workspace={workspace}
+                onChange={onChange}
+                activeGroup="g"
+            >
+                <button type="button">reports</button>
+            </ItemMenu>
+        </Providers>,
+    );
+    fireEvent.contextMenu(screen.getByText('reports'));
+    await userEvent.setup().click(await screen.findByText('Remove from Production'));
+    expect(onChange).toHaveBeenCalledWith({ type: 'update_machine', id: 'm', description: '', icon: '', groups: [] });
 });
 
 it('offers only empty targets and keeps detached notes visible on failure', async () => {

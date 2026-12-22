@@ -12,7 +12,7 @@ unsafe extern "C" {
 }
 
 // Darwin grants can override mode bits. A normal home may deny deletion.
-pub(super) fn no_grants(file: &File) -> bool {
+pub(crate) fn no_grants(file: &File) -> bool {
     const ACL_FIRST_ENTRY: c_int = 0;
     const ACL_NEXT_ENTRY: c_int = -1;
     const ACL_EXTENDED_DENY: c_uint = 2;

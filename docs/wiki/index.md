@@ -1,16 +1,16 @@
 ---
 type: Index
-description: Where SSHUI reads and edits SSH configuration, manages keys and stores local organization.
+description: Where SSHUI manages OpenSSH hosts and keys, tests connections and stores local organization.
 ---
 <wiki-type>repo</wiki-type>
-<scan-sha>7e5b773392b144cd0e686806f32906becbb97e48</scan-sha>
+<scan-sha>0714cac5952f8f1268dc60a2775ebafbad607b7a</scan-sha>
 <wiki-schema>1</wiki-schema>
 
 # Project signals
 
 ## What this repo is
 
-SSHUI is a local desktop app for inspecting and editing OpenSSH configuration. Users can organize machines without changing their SSH configuration. The React interface requests specific actions from Rust, which owns SSH files, key handling and SQLite.
+SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys, test a saved host’s SSH connection and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections and SQLite.
 
 ## Domains
 
@@ -18,12 +18,13 @@ SSHUI is a local desktop app for inspecting and editing OpenSSH configuration. U
 |---|---|---|---|
 | hosts | [`src-tauri/src/domains/hosts/`](../../src-tauri/src/domains/hosts) | Inspect and edit OpenSSH host entries | [`docs/wiki/hosts.md`](hosts.md) |
 | keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover, import and generate SSH keys | [`docs/wiki/keys.md`](keys.md) |
+| connections | [`src-tauri/src/domains/connections/`](../../src-tauri/src/domains/connections) | Test SSH authentication for saved hosts | [`docs/wiki/connections.md`](connections.md) |
 | workspace | [`src-tauri/src/domains/workspace/`](../../src-tauri/src/domains/workspace) | Organize machines in local storage | [`docs/wiki/workspace.md`](workspace.md) |
 | desktop | [`src-tauri/src/apps/desktop/`](../../src-tauri/src/apps/desktop) | Connect the React interface to native actions | [`docs/wiki/desktop.md`](desktop.md) |
 
 ## Framework & runtime
 
-- Desktop: Tauri 2, Rust 1.91 or newer and bundled SQLite. See [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml).
+- Desktop: Tauri 2, Rust 1.91 or newer, `ssh2` for connection tests and bundled SQLite. See [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml).
 - Interface: React 19, TypeScript and Vite. See [`frontend/package.json`](../../frontend/package.json).
 - Development: Node 26 or newer, pnpm 12.18.0, rustfmt and the [Tauri desktop prerequisites](https://v2.tauri.app/start/prerequisites/).
 

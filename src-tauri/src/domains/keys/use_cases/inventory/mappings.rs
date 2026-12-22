@@ -10,47 +10,7 @@ const DEFAULTS: &[&str] = &[
     "~/.ssh/id_xmss",
 ];
 
-// OpenSSH Host uses only '*' and '?', not filesystem character classes.
-fn matches(pattern: &str, alias: &str) -> bool {
-    let (pattern, alias) = (pattern.as_bytes(), alias.as_bytes());
-    let (mut i, mut j) = (0, 0);
-    let mut star = None;
-    while j < alias.len() {
-        match pattern.get(i) {
-            Some(b'*') => {
-                i += 1;
-                star = Some((i, j));
-            }
-            Some(c) if *c == b'?' || c.eq_ignore_ascii_case(&alias[j]) => {
-                i += 1;
-                j += 1;
-            }
-            _ => {
-                let Some((resume, start)) = star else {
-                    return false;
-                };
-                i = resume;
-                j = start + 1;
-                star = Some((i, j));
-            }
-        }
-    }
-    pattern[i..].iter().all(|&c| c == b'*')
-}
-
-fn applies(block: &HostBlock, alias: &str) -> bool {
-    let mut positive = block.kind == BlockKind::Global;
-    for pattern in &block.aliases {
-        if let Some(excluded) = pattern.strip_prefix('!') {
-            if matches(excluded, alias) {
-                return false;
-            }
-        } else {
-            positive |= matches(pattern, alias);
-        }
-    }
-    positive
-}
+use crate::domains::hosts::selection::applies;
 
 fn identities(block: &HostBlock) -> impl Iterator<Item = &str> {
     block
@@ -80,7 +40,7 @@ impl Links<'_> {
             return Some(());
         }
         self.bytes = self.bytes.checked_sub(96 + alias.len() + declared.len())?;
-        let label = resolve(self.home, declared).and_then(|path| display(self.home, &path));
+        let label = literal_path(self.home, declared).and_then(|path| display(self.home, &path));
         let entry = match label {
             Some(label) => self.keys.get_mut(&label),
             None => self.unresolved.get_mut(declared),

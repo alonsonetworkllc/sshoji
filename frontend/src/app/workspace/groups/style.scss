@@ -1,0 +1,193 @@
+.group-item,
+.group-item * {
+    -webkit-user-drag: none;
+    user-select: none;
+}
+.groups [data-drop] button {
+    background: var(--selected);
+    outline: var(--focus);
+}
+.groups {
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    header button {
+        width: auto;
+        padding: var(--space-1);
+    }
+    .group-icon {
+        display: inline-flex;
+        flex: none;
+        svg {
+            color: inherit;
+        }
+    }
+}
+.group-icon,
+.swatch {
+    &.blue {
+        color: var(--group-blue);
+    }
+    &.green {
+        color: var(--group-green);
+    }
+    &.orange {
+        color: var(--group-orange);
+    }
+    &.red {
+        color: var(--group-red);
+    }
+    &.purple {
+        color: var(--group-purple);
+    }
+    &.pink {
+        color: var(--group-pink);
+    }
+    &.yellow {
+        color: var(--group-yellow);
+    }
+}
+.group-icon svg {
+    color: inherit;
+}
+
+.group-shade {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, light-dark(var(--ink), var(--sidebar)) 36%, transparent);
+}
+
+.group-shade[data-closed],
+.group-editor[data-closed],
+.group-menu[data-closed] {
+    pointer-events: none;
+}
+
+.group-menu {
+    background: var(--toolbar);
+    backdrop-filter: var(--blur);
+    color: var(--ink);
+    border: var(--divider);
+    border-radius: var(--radius-control);
+    box-shadow: var(--dialog-shadow);
+    padding: var(--space-1);
+    min-width: var(--rail);
+    max-height: 60vh;
+    overflow-y: auto;
+    font: var(--body);
+
+    [role^='menuitem'] {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: var(--control);
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-control);
+        cursor: default;
+    }
+
+    [data-highlighted] {
+        background: var(--selected);
+    }
+
+    [role='separator'] {
+        border: 0;
+        border-top: var(--divider);
+        margin: var(--space-1) var(--space-2);
+    }
+
+    svg,
+    .mark {
+        flex: 0 0 var(--icon);
+        width: var(--icon);
+        height: var(--icon);
+    }
+
+    .trailing {
+        margin-inline-start: auto;
+    }
+
+    .destructive {
+        color: var(--danger);
+    }
+}
+.group-editor {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    background: var(--toolbar);
+    backdrop-filter: var(--blur);
+    color: var(--ink);
+    border: var(--divider);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+    padding: var(--space-6);
+    width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
+    max-height: calc(100dvh - 2 * var(--gutter));
+    overflow: auto;
+    h2 {
+        font: var(--title);
+        color: var(--ink);
+        padding: 0;
+        margin: 0 0 var(--space-4);
+    }
+    fieldset.group-name {
+        display: block;
+        min-width: 0;
+    }
+    fieldset {
+        border: 0;
+        padding: 0;
+        display: flex;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+    }
+    legend {
+        font: var(--heading);
+        margin-bottom: var(--space-2);
+    }
+    footer {
+        display: flex;
+        justify-content: end;
+        gap: var(--space-2);
+        margin-top: var(--space-4);
+    }
+    &.appearance .icon-picker {
+        margin-top: var(--space-4);
+    }
+    .swatch {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: calc(var(--control) + var(--space-1));
+        height: calc(var(--control) + var(--space-1));
+        cursor: pointer;
+        border: var(--divider);
+        border-radius: 50%;
+        background: currentColor;
+    }
+    .swatch.default {
+        color: var(--accent);
+    }
+    .swatch span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .swatch input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        margin: 0;
+    }
+    .swatch:has(input:checked),
+    .swatch:has(input:focus-visible) {
+        outline: var(--focus);
+        outline-offset: 2px;
+    }
+}

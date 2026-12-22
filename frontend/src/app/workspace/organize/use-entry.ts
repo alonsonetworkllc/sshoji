@@ -10,7 +10,6 @@ function required(limit: number, message: string) {
 }
 
 const schemas = {
-    group: required(80, 'organize.groupLimit'),
     annotation: required(4000, 'organize.noteLimit'),
     target: Joi.object({ text: Joi.string().required().messages({ '*': 'organize.choose' }) }).prefs({
         abortEarly: false,
@@ -30,9 +29,7 @@ export function useEntry(
             const action = submit(value.text.trim());
 
             save(action, (result) => {
-                if (action.type === 'save_group') {
-                    formApi.reset({ text: result.groups.find((group) => group.id === action.id)?.name ?? '' });
-                } else if (action.type === 'save_annotation') {
+                if (action.type === 'save_annotation') {
                     const machine = result.machines.find((item) => item.id === action.id);
 
                     formApi.reset({

@@ -15,7 +15,7 @@ export function EditorActions({
     const { preview, saving, cancel, dirty, needsReload, reloadTrigger, reload, reloading, inspecting, previewing } =
         editor;
 
-    if (inline && !dirty && !preview && !needsReload) return null;
+    if (inline && editor.target !== null && !dirty && !preview && !needsReload) return null;
 
     const submit = inline ? 'editor.saveDraft' : 'editor.preview';
 

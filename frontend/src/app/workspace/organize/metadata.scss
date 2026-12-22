@@ -1,0 +1,119 @@
+.hosts .inspector .metadata {
+    h3,
+    [role='status'],
+    .description,
+    .card > .note-heading,
+    .membership,
+    footer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    h3 {
+        flex-wrap: wrap;
+    }
+
+    [role='status'] {
+        margin-inline-start: auto;
+        color: var(--success);
+    }
+
+    [role='alert'],
+    .confirm,
+    .delete:hover {
+        color: var(--danger);
+    }
+
+    fieldset {
+        min-width: 0;
+        padding-block: 0;
+    }
+
+    .field,
+    .membership span {
+        min-width: 0;
+        flex: 1;
+        overflow-wrap: anywhere;
+    }
+
+    textarea {
+        display: block;
+        field-sizing: content;
+        width: 100%;
+        min-height: var(--control);
+        max-height: calc(var(--control) * 6);
+        resize: none;
+        padding: var(--space-1);
+        background: transparent;
+        border: var(--divider);
+        border-color: transparent;
+        box-shadow: none;
+        font: var(--body);
+        color: var(--ink);
+        scroll-margin-top: var(--bar);
+
+        &:enabled:hover,
+        &:focus {
+            background: var(--hover);
+        }
+    }
+
+    .description button,
+    .membership,
+    .delete {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+        padding-inline: var(--space-1);
+
+        &:enabled:hover {
+            background: var(--hover);
+            color: var(--accent);
+        }
+    }
+
+    .membership,
+    .delete {
+        color: var(--muted);
+    }
+
+    .description .default {
+        color: var(--accent);
+    }
+
+    .membership {
+        width: 100%;
+        margin-top: var(--space-1);
+        text-align: start;
+
+        span {
+            color: var(--ink);
+        }
+    }
+
+    .note-heading {
+        padding-inline: var(--space-1);
+        color: var(--muted);
+    }
+
+    .card > form:has(.delete) {
+        display: flex;
+        align-items: center;
+    }
+
+    footer {
+        justify-content: end;
+        flex-wrap: wrap;
+        margin-top: var(--space-2);
+
+        &:has(.delete) {
+            margin: 0;
+        }
+
+        small {
+            flex: 1 1 var(--term);
+            color: var(--muted);
+        }
+    }
+}

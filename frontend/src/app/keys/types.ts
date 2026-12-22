@@ -9,6 +9,20 @@ export interface KeyEntry {
     path: string;
     kind: 'private' | 'public' | 'certificate' | 'unknown';
     status: 'available' | 'missing' | 'locked' | 'unreadable' | 'unsafe' | 'unresolved' | 'invalid';
+    reason?:
+        | 'missing'
+        | 'empty'
+        | 'malformed'
+        | 'binary'
+        | 'malformedPem'
+        | 'incompletePem'
+        | 'unsupported'
+        | 'tooLarge'
+        | 'accessDenied'
+        | 'unreadable'
+        | 'unsafePermissions'
+        | 'unresolved'
+        | null;
     algorithm: string | null;
     fingerprint: string | null;
     links: KeyLink[];

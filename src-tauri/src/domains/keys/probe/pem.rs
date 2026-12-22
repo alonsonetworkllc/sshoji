@@ -9,7 +9,7 @@ use ssh_key::{
     public::{EcdsaPublicKey, Ed25519PublicKey, KeyData, RsaPublicKey},
 };
 
-use super::{KeyEntry, Kind, Status, describe};
+use super::{KeyEntry, Kind, Reason, Status, describe};
 
 pub(super) fn classify(text: &str, entry: &mut KeyEntry) {
     if let Ok((label, doc)) = SecretDocument::from_pem(text) {
@@ -17,12 +17,32 @@ pub(super) fn classify(text: &str, entry: &mut KeyEntry) {
         if label == "ENCRYPTED PRIVATE KEY" && EncryptedPrivateKeyInfo::try_from(der).is_ok() {
             entry.kind = Kind::Private;
             entry.status = Status::Locked;
+            entry.reason = None;
         } else if let Some((kind, key)) = decode(label, der) {
             describe(entry, kind, &key);
+        } else if label == "PRIVATE KEY" {
+            if let Ok(info) = PrivateKeyInfo::try_from(der) {
+                if !matches!(
+                    info.algorithm.oid.to_string().as_str(),
+                    "1.2.840.113549.1.1.1" | "1.2.840.10045.2.1" | "1.3.101.112"
+                ) {
+                    entry.reason = Some(Reason::Unsupported);
+                }
+            }
+        } else if label == "PUBLIC KEY" {
+            if let Ok(info) = SubjectPublicKeyInfoRef::try_from(der) {
+                if !matches!(
+                    info.algorithm.oid.to_string().as_str(),
+                    "1.2.840.113549.1.1.1" | "1.2.840.10045.2.1" | "1.3.101.112"
+                ) {
+                    entry.reason = Some(Reason::Unsupported);
+                }
+            }
         }
     } else if let Some(algorithm) = legacy_encrypted(text) {
         entry.kind = Kind::Private;
         entry.status = Status::Locked;
+        entry.reason = None;
         entry.algorithm = algorithm.map(String::from);
     }
 }

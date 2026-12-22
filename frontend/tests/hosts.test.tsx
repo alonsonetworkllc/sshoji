@@ -65,8 +65,8 @@ it('filters by individual alias membership without changing the shared edit targ
     }
     await user.click(production);
     expect(screen.queryByText('other')).toBeNull();
-    expect(screen.getByText('Metrics')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Organize finance' })).toBeNull();
+    expect(screen.getByLabelText('Description')).toBe(screen.getByDisplayValue('Metrics'));
+    expect(screen.queryByRole('button', { name: /Organize/ })).toBeNull();
     expect(screen.getByText('reports finance')).toBeDefined();
     expect(screen.getByLabelText('User')).toBe(screen.getByDisplayValue('analyst'));
     const search = screen.getByRole('searchbox');
@@ -77,10 +77,119 @@ it('filters by individual alias membership without changing the shared edit targ
     await user.click(screen.getByRole('button', { name: 'other' }));
     await user.keyboard('{ArrowDown}');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'finance' }));
-    expect(screen.getByRole('button', { name: 'Organize finance' })).toBeDefined();
-    expect(screen.queryByText('Metrics')).toBeNull();
+    expect(screen.getByLabelText('Description')).toBeDefined();
+    expect(screen.queryByDisplayValue('Metrics')).toBeNull();
     await user.type(search, 'Production');
     expect(screen.getByText('No matching blocks')).toBeDefined();
+});
+
+it('edits local details in the host inspector without opening a page or saving the SSH block', async () => {
+    const machine = {
+        id: 'a',
+        alias: 'other',
+        file,
+        attached: true,
+        icon: '',
+        annotations: [],
+        description: 'Initial',
+        groups: [],
+    };
+    const writes: string[] = [];
+
+    mockIPC((command, args) => {
+        if (command === 'read_hosts')
+            return {
+                ...report,
+                diagnostics: [],
+                createReason: null,
+                blocks: report.blocks.map((block) => ({ ...block, readOnly: null })),
+            };
+        if (command === 'read_workspace') return { machines: [machine], groups: [] };
+
+        writes.push(command);
+        expect(args).toEqual({ revision: 'before', id: 'a', description: 'Initial details', groups: [], icon: '' });
+
+        return { machines: [{ ...machine, description: 'Initial details' }], groups: [] };
+    });
+
+    const user = openHosts();
+    const description = await screen.findByLabelText('Description');
+
+    expect(screen.queryByRole('button', { name: 'Save details' })).toBeNull();
+    await user.type(description, ' discard');
+    expect(screen.getByLabelText('User').matches(':disabled')).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByDisplayValue('Initial')).toBe(description);
+    expect(writes).toEqual([]);
+
+    await user.type(description, ' details');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await screen.findByText('Saved');
+    expect(screen.getByDisplayValue('Initial details')).toBe(description);
+    expect(screen.getByLabelText('User').matches(':disabled')).toBe(false);
+    expect(writes).toEqual(['update_machine']);
+    await user.type(screen.getByLabelText('User'), 'test');
+    expect(description.matches(':disabled')).toBe(true);
+});
+
+it('keeps an unsaved annotation visible when saving details removes the current group and search match', async () => {
+    const machine = {
+        id: 'a',
+        alias: 'other',
+        file,
+        attached: true,
+        icon: '',
+        annotations: [],
+        description: 'Metrics',
+        groups: ['g'],
+    };
+    const groups = [{ id: 'g', name: 'Production' }];
+
+    mockIPC((command) => {
+        if (command === 'read_hosts') return { ...report, diagnostics: [], blocks: [report.blocks[0]] };
+        if (command === 'read_workspace') return { machines: [machine], groups };
+        if (command === 'update_machine') return { machines: [{ ...machine, description: '', groups: [] }], groups };
+
+        throw Error(command);
+    });
+
+    const user = openHosts();
+
+    await user.click(await screen.findByRole('button', { name: 'Production' }));
+    await user.type(screen.getByRole('searchbox'), 'metrics');
+    await user.type(screen.getByLabelText('New annotation'), 'Keep my note');
+    await user.clear(screen.getByLabelText('Description'));
+    await user.click(screen.getByRole('button', { name: 'Groups' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Production' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await screen.findByText('Saved');
+    expect(screen.getByDisplayValue('Keep my note')).toBe(screen.getByLabelText('New annotation'));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('No matching blocks')).toBeDefined();
+});
+
+it('keeps the group draft after a name conflict and closes only on a successful retry', async () => {
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return { ...report, diagnostics: [] };
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'save_group') {
+            if (args && 'name' in args && args.name === 'Taken') throw 'conflict';
+            return { ...emptyWorkspace, groups: [{ id: 'g', name: 'Taken 2' }] };
+        }
+        throw new Error(command);
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'New group' }));
+    await user.type(screen.getByLabelText('Group name'), 'Taken');
+    await user.click(screen.getByLabelText('Purple'));
+    await user.click(screen.getByText('Save group'));
+    await screen.findAllByText(/already in use/);
+    expect(screen.getByLabelText('Purple')).toHaveProperty('checked', true);
+    await user.type(screen.getByDisplayValue('Taken'), ' 2');
+    await user.click(screen.getByText('Save group'));
+    await screen.findByRole('button', { name: 'Taken 2' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('keeps SSH hosts visible when workspace storage fails', async () => {
@@ -207,7 +316,7 @@ it('edits the selected wildcard row and carries a full block through review with
         throw new Error('Unexpected write');
     });
     const user = openHosts();
-    await user.click(await screen.findByRole('button', { name: '*' }));
+    await user.click(await screen.findByRole('button', { name: 'All Hosts' }));
     await user.type(screen.getByLabelText('User'), 'alice');
     expect(screen.getByText(/matches every host/)).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'All directives' }));
@@ -463,6 +572,30 @@ it('keeps a quote-only User edit in the draft and sends the exact text for revie
     expect(previews).toEqual([{ session: { revision: 'before', row: 0, draft, text: quoted } }]);
 });
 
+it('does not replay a failed removal when opening the directives sheet', async () => {
+    const block = {
+        ...report.blocks[0],
+        aliases: ['reports'],
+        readOnly: null,
+        directives: [{ name: 'Compression', value: 'no', file, line: 2 }],
+    };
+    let attempts = 0;
+    mockIPC((command) => {
+        if (command === 'read_hosts') return { ...report, diagnostics: [], blocks: [block] };
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'read_host_block' && ++attempts === 1) throw 'failed';
+        if (command === 'read_host_block') return { text: 'Host reports\n  Compression no\n' };
+        throw new Error('Unexpected write');
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'Remove Compression' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'All directives' }));
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    await screen.findByRole('button', { name: 'Remove Compression' });
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+});
 it('retries a failed directive read without losing the first switch change', async () => {
     let attempts = 0;
     const block = {
@@ -509,8 +642,9 @@ it('opens the selected source block and cancels without changing the file', asyn
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.getByDisplayValue('server.example.org')).toBeDefined();
     await user.type(screen.getByLabelText('Alias'), '-new');
-    expect(screen.getByDisplayValue('~/Work Keys/aws.pem')).toBeDefined();
-    expect(screen.getByDisplayValue('~/.ssh/fallback')).toBeDefined();
+    expect(screen.getByText('~/Work Keys/aws.pem')).toBeDefined();
+    expect(screen.getByText('~/.ssh/fallback')).toBeDefined();
+    expect(screen.queryByDisplayValue('~/Work Keys/aws.pem')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('table').textContent).toContain('reports');
     expect(screen.getByDisplayValue('reports')).toBeDefined();
@@ -612,14 +746,141 @@ it('creates the first config only after reviewing and approving a preview', asyn
     });
     const user = openHosts();
     await user.click(await screen.findByRole('button', { name: 'New host' }));
-    await user.type(screen.getByLabelText('Alias'), 'newbox');
-    await user.type(screen.getByLabelText('Destination'), 'internal.net');
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Alias'));
+    expect(screen.getByPlaceholderText('New host')).toBe(screen.getByLabelText('Alias'));
+    const alias = screen.getByLabelText('Alias');
+    const destination = screen.getByLabelText('Destination');
+
+    await user.type(alias, 'newbox*');
+    expect(destination.getAttribute('aria-required')).not.toBe('true');
+    await user.keyboard('{Backspace}');
+    expect(destination.getAttribute('aria-required')).toBe('true');
+    await user.type(destination, 'internal.net');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     const save = await screen.findByRole('button', { name: 'Save changes' });
     expect(calls).toEqual(['read_hosts', 'preview_host_block']);
     await user.click(save);
     expect((await screen.findByRole('table')).textContent).toContain('newbox');
     expect(calls).toEqual(['read_hosts', 'preview_host_block', 'save_host']);
+});
+
+it('keeps directive edits in a new host inspector and includes them in the reviewed draft', async () => {
+    const draft = { alias: 'newbox', destination: 'internal.net', user: '', port: '', identities: [] };
+    const text = 'Host newbox\n  HostName internal.net\n';
+    let reviewed: unknown;
+
+    mockIPC((command, args) => {
+        if (command === 'read_hosts')
+            return { status: 'empty', revision: 'before', createReason: null, blocks: [], diagnostics: [] };
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'read_host_block') {
+            const session = args && 'session' in args ? args.session : undefined;
+            const updated = session && typeof session === 'object' && 'text' in session ? session.text : undefined;
+
+            return { draft, text: updated || text };
+        }
+        if (command === 'preview_host_block') {
+            reviewed = args;
+
+            return { id: 'draft', file: '~/.ssh/config', line: 1, earlier: [], diff: [] };
+        }
+
+        throw new Error('Unexpected write');
+    });
+
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'New host' }));
+    await user.type(screen.getByLabelText('Alias'), draft.alias);
+    await user.type(screen.getByLabelText('Destination'), draft.destination);
+    await user.click(screen.getByRole('button', { name: 'All directives' }));
+    await user.type(await screen.findByRole('textbox', { name: 'ProxyJump' }), 'jump');
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(await screen.findByDisplayValue('jump')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'Save changes' });
+    expect(reviewed).toMatchObject({
+        session: { revision: 'before', row: null, draft, text: `${text}  ProxyJump jump\n` },
+    });
+});
+
+it('keeps a new host draft across a stale preview and reviews against the refreshed revision', async () => {
+    let revision = 'before';
+    const previews: unknown[] = [];
+
+    mockIPC((command, args) => {
+        if (command === 'read_hosts')
+            return { status: 'empty', revision, createReason: null, blocks: [], diagnostics: [] };
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'preview_host_block') {
+            previews.push(args);
+
+            if (revision === 'before') throw 'stale';
+
+            return {
+                id: 'fresh',
+                file: '~/.ssh/config',
+                line: 1,
+                earlier: [],
+                diff: [{ kind: 'add', line: 1, text: 'Host newbox' }],
+            };
+        }
+
+        throw new Error('Unexpected write');
+    });
+
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'New host' }));
+    await user.type(screen.getByLabelText('Alias'), 'newbox');
+    await user.type(screen.getByLabelText('Destination'), 'internal.net');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'Reload and keep draft' });
+    revision = 'after';
+    await user.click(screen.getByRole('button', { name: 'Reload and keep draft' }));
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.getByDisplayValue('newbox')).toBeDefined();
+    expect(screen.getByDisplayValue('internal.net')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'Save changes' });
+    expect(previews).toMatchObject([
+        { session: { revision: 'before', row: null } },
+        { session: { revision: 'after', row: null, draft: { alias: 'newbox', destination: 'internal.net' } } },
+    ]);
+});
+
+it('keeps the filtered selection while a new host draft is cancelled', async () => {
+    const blocks = report.blocks.map((block) => ({ ...block, readOnly: null }));
+    const machines = [
+        { id: 'a', alias: 'other', file, attached: true, icon: '', annotations: [], description: '', groups: ['g'] },
+        { id: 'b', alias: 'reports', file, attached: true, icon: '', annotations: [], description: '', groups: ['g'] },
+    ];
+
+    mockIPC((command) => {
+        if (command === 'read_hosts') return { ...report, diagnostics: [], createReason: null, blocks };
+        if (command === 'read_workspace') return { machines, groups: [{ id: 'g', name: 'Production' }] };
+
+        throw new Error('Unexpected write');
+    });
+
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'Production' }));
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'reports');
+    await user.click(screen.getByRole('button', { name: 'reports' }));
+    await user.click(screen.getByRole('button', { name: 'New host' }));
+
+    expect(search).toBe(screen.getByDisplayValue('reports'));
+    expect(search.closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'reports', pressed: true })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Production' }).hasAttribute('disabled')).toBe(true);
+    expect(document.activeElement).toBe(screen.getByLabelText('Alias'));
+    expect(screen.getByRole('button', { name: 'All directives' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add identity file' })).toBeDefined();
+
+    await user.type(screen.getByLabelText('Alias'), 'newbox');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByDisplayValue('reports')).toBe(search);
+    expect(screen.getByRole('button', { name: 'reports', pressed: true })).toBeDefined();
+    expect(screen.getByDisplayValue('analyst')).toBeDefined();
 });
 
 it('offers native recovery guidance without asking desktop users to open the app', async () => {

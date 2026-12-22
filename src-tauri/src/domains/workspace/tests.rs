@@ -8,6 +8,357 @@ const FILE: &str = "~/.ssh/config";
 const BEFORE: &str = "Host one two\n  HostName shared\n";
 const AFTER: &str = "Host two three\n  HostName shared\n";
 
+#[test]
+fn batch_group_add_rolls_back_if_any_machine_is_stale() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    let view = run(SaveGroup {
+        id: None,
+        name: "Shared".into(),
+        color: None,
+        icon: None,
+        hosts: None,
+        keys: None,
+    })
+    .unwrap();
+    let group = view.groups[0].id.clone();
+    let one = id(&view, "one");
+    let two = id(&view, "two");
+    run(UpdateMachine {
+        id: one.clone(),
+        description: String::new(),
+        icon: String::new(),
+        color: Some("violet".into()),
+        groups: vec![],
+    })
+    .unwrap();
+
+    assert!(matches!(
+        run(AddGroupItems {
+            group: group.clone(),
+            kind: "host".into(),
+            ids: vec![one.clone(), "missing".into()],
+        }),
+        Err(WorkspaceError::Stale)
+    ));
+    assert!(
+        workspace(home, &report)
+            .machines
+            .iter()
+            .all(|machine| machine.groups.is_empty())
+    );
+
+    let view = run(AddGroupItems {
+        group: group.clone(),
+        kind: "host".into(),
+        ids: vec![one, two],
+    })
+    .unwrap();
+    assert!(
+        view.machines
+            .iter()
+            .all(|machine| machine.groups.contains(&group))
+    );
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|machine| machine.alias == "one")
+            .unwrap()
+            .color,
+        "violet"
+    );
+}
+
+#[test]
+fn legacy_groups_migrate_without_losing_memberships() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let db = crate::clients::sqlite::open(home).unwrap();
+    db.execute_batch(include_str!("repositories/schema.sql"))
+        .unwrap();
+    db.execute(
+        "INSERT INTO group_name(id, name) VALUES ('legacy', 'Legacy')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO machine(id, file, alias) VALUES ('machine', '~/.ssh/config', 'one')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO membership(machine_id, group_id) VALUES ('machine', 'legacy')",
+        [],
+    )
+    .unwrap();
+    drop(db);
+
+    let view = workspace(home, &report);
+    assert!(view.groups[0].hosts && view.groups[0].keys);
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == "machine")
+            .unwrap()
+            .groups,
+        ["legacy"]
+    );
+}
+
+#[test]
+fn machine_color_migrates_and_survives_updates_and_reassignment() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let db = crate::clients::sqlite::open(home).unwrap();
+    db.execute_batch(
+        "CREATE TABLE machine (
+            id TEXT PRIMARY KEY NOT NULL, file TEXT NOT NULL,
+            alias TEXT NOT NULL COLLATE NOCASE,
+            attached INTEGER NOT NULL DEFAULT 1,
+            description TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '',
+            next_number INTEGER NOT NULL DEFAULT 1
+        );
+        INSERT INTO machine(id, file, alias, description)
+        VALUES ('legacy', '~/.ssh/config', 'one', 'preserved');",
+    )
+    .unwrap();
+    drop(db);
+
+    let view = workspace(home, &report);
+    let machine = view.machines.iter().find(|m| m.id == "legacy").unwrap();
+    assert_eq!(machine.description, "preserved");
+    assert_eq!(machine.color, "");
+    assert_eq!(serde_json::to_value(machine).unwrap()["color"], "");
+    let update = |color: Option<&str>| {
+        organize::execute(
+            home,
+            &report,
+            UpdateMachine {
+                id: "legacy".into(),
+                description: String::new(),
+                icon: String::new(),
+                color: color.map(str::to_owned),
+                groups: vec![],
+            },
+        )
+    };
+    update(Some(" blue ")).unwrap();
+    update(None).unwrap();
+    assert!(matches!(
+        update(Some(&"x".repeat(65))),
+        Err(WorkspaceError::Invalid)
+    ));
+    let view = workspace(home, &report);
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == "legacy")
+            .unwrap()
+            .color,
+        "blue"
+    );
+
+    let report = config(home, "Host two spare\n");
+    let view = workspace(home, &report);
+    assert!(
+        view.machines
+            .iter()
+            .any(|m| m.id == "legacy" && !m.attached && m.color == "blue")
+    );
+    let spare = id(&view, "spare");
+    let two = id(&view, "two");
+    organize::execute(
+        home,
+        &report,
+        UpdateMachine {
+            id: two.clone(),
+            description: String::new(),
+            icon: String::new(),
+            color: Some("red".into()),
+            groups: vec![],
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        organize::execute(
+            home,
+            &report,
+            ReassignMachine {
+                id: "legacy".into(),
+                target: two
+            }
+        ),
+        Err(WorkspaceError::Conflict)
+    ));
+    let view = organize::execute(
+        home,
+        &report,
+        ReassignMachine {
+            id: "legacy".into(),
+            target: spare,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == "legacy")
+            .unwrap()
+            .color,
+        "blue"
+    );
+    let view = organize::execute(
+        home,
+        &report,
+        UpdateMachine {
+            id: "legacy".into(),
+            description: String::new(),
+            icon: String::new(),
+            color: Some(String::new()),
+            groups: vec![],
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        view.machines
+            .iter()
+            .find(|m| m.id == "legacy")
+            .unwrap()
+            .color,
+        ""
+    );
+}
+
+#[test]
+fn group_scopes_and_key_metadata_survive_restart_and_invalid_edits() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    let view = run(SaveGroup {
+        id: None,
+        name: "Shared".into(),
+        color: Some("blue".into()),
+        icon: Some("folder".into()),
+        hosts: None,
+        keys: None,
+    })
+    .unwrap();
+    let group = view.groups[0].id.clone();
+    assert!(view.groups[0].hosts && view.groups[0].keys);
+    let one = id(&view, "one");
+    run(UpdateMachine {
+        id: one.clone(),
+        description: String::new(),
+        icon: String::new(),
+        color: None,
+        groups: vec![group.clone()],
+    })
+    .unwrap();
+    run(UpdateKey {
+        path: "/tmp/example-key".into(),
+        icon: "key".into(),
+        groups: vec![group.clone()],
+    })
+    .unwrap();
+    run(SaveGroup {
+        id: Some(group.clone()),
+        name: "Shared".into(),
+        color: None,
+        icon: None,
+        hosts: Some(false),
+        keys: None,
+    })
+    .unwrap();
+    run(UpdateMachine {
+        id: one.clone(),
+        description: "changed".into(),
+        icon: String::new(),
+        color: None,
+        groups: vec![],
+    })
+    .unwrap();
+    assert!(matches!(
+        run(SaveGroup {
+            id: Some(group.clone()),
+            name: "Shared".into(),
+            color: None,
+            icon: None,
+            hosts: None,
+            keys: Some(false),
+        }),
+        Err(WorkspaceError::Invalid)
+    ));
+    assert!(
+        run(UpdateKey {
+            path: "/tmp/example-key".into(),
+            icon: "other".into(),
+            groups: vec!["missing".into()],
+        })
+        .is_err()
+    );
+    assert!(matches!(
+        run(UpdateKey {
+            path: "\0".into(),
+            icon: String::new(),
+            groups: vec![],
+        }),
+        Err(WorkspaceError::Invalid)
+    ));
+    assert!(matches!(
+        run(UpdateKey {
+            path: "/tmp/example-key".into(),
+            icon: "x".repeat(65),
+            groups: vec![],
+        }),
+        Err(WorkspaceError::Invalid)
+    ));
+    assert!(matches!(
+        run(SaveGroup {
+            id: Some(group.clone()),
+            name: "Shared".into(),
+            color: Some("x".repeat(65)),
+            icon: None,
+            hosts: None,
+            keys: None,
+        }),
+        Err(WorkspaceError::Invalid)
+    ));
+    let view = workspace(home, &report);
+    assert_eq!(view.groups[0].color, "blue");
+    assert_eq!(view.groups[0].icon, "folder");
+    assert!(!view.groups[0].hosts && view.groups[0].keys);
+    assert_eq!(
+        view.machines.iter().find(|m| m.id == one).unwrap().groups,
+        vec![group.clone()]
+    );
+    assert_eq!(view.keys[0].path, "/tmp/example-key");
+    assert_eq!(view.keys[0].icon, "key");
+    assert_eq!(view.keys[0].groups, vec![group.clone()]);
+    run(SaveGroup {
+        id: Some(group.clone()),
+        name: "Shared".into(),
+        color: None,
+        icon: None,
+        hosts: Some(true),
+        keys: Some(false),
+    })
+    .unwrap();
+    let view = run(UpdateKey {
+        path: "/tmp/example-key".into(),
+        icon: "changed".into(),
+        groups: vec![],
+    })
+    .unwrap();
+    assert_eq!(view.keys[0].groups, vec![group.clone()]);
+    let view = run(DeleteGroup { id: group }).unwrap();
+    assert!(view.keys[0].groups.is_empty());
+}
+
 fn config(home: &Path, text: &str) -> HostReport {
     let dir = home.join(".ssh");
     std::fs::create_dir_all(&dir).unwrap();
@@ -171,6 +522,7 @@ fn invalid_edits_leave_existing_machine_and_notes_intact() {
                 id: one.clone(),
                 description,
                 icon,
+                color: None,
                 groups: vec![]
             }),
             Err(WorkspaceError::Invalid)
@@ -179,7 +531,11 @@ fn invalid_edits_leave_existing_machine_and_notes_intact() {
     assert!(matches!(
         run(SaveGroup {
             id: None,
-            name: "a".repeat(81)
+            name: "a".repeat(81),
+            color: None,
+            icon: None,
+            hosts: None,
+            keys: None
         }),
         Err(WorkspaceError::Invalid)
     ));
@@ -202,6 +558,18 @@ fn restart_resolves_both_sides_of_interrupted_rename() {
     let report = config(home, BEFORE);
     let original = workspace(home, &report);
     let one = id(&original, "one");
+    organize::execute(
+        home,
+        &report,
+        UpdateMachine {
+            id: one.clone(),
+            description: String::new(),
+            icon: String::new(),
+            color: Some("green".into()),
+            groups: vec![],
+        },
+    )
+    .unwrap();
     organize::execute(
         home,
         &report,
@@ -230,6 +598,10 @@ fn restart_resolves_both_sides_of_interrupted_rename() {
     let saved = config(home, AFTER);
     let view = workspace(home, &saved);
     assert_eq!(id(&view, "three"), one);
+    assert_eq!(
+        view.machines.iter().find(|m| m.id == one).unwrap().color,
+        "green"
+    );
     assert_eq!(id(&view, "two"), id(&original, "two"));
     assert_eq!(
         view.machines
@@ -335,6 +707,10 @@ fn groups_and_numbered_notes_survive_restart_without_changing_config() {
         run(SaveGroup {
             id: None,
             name: name.into(),
+            color: None,
+            icon: None,
+            hosts: None,
+            keys: None,
         })
     };
     group("Alpha").unwrap();
@@ -350,6 +726,7 @@ fn groups_and_numbered_notes_survive_restart_without_changing_config() {
             id: one.clone(),
             description: "prod".into(),
             icon: "server".into(),
+            color: None,
             groups,
         })
     };
@@ -381,6 +758,10 @@ fn groups_and_numbered_notes_survive_restart_without_changing_config() {
     run(SaveGroup {
         id: Some(groups[1].clone()),
         name: "renamed".into(),
+        color: None,
+        icon: None,
+        hosts: None,
+        keys: None,
     })
     .unwrap();
     let view = run(DeleteGroup {

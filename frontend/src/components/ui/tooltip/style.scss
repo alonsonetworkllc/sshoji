@@ -1,0 +1,15 @@
+@layer components {
+    .hint {
+        width: max-content;
+        max-width: min(calc(var(--term) * 2), 90vw);
+        padding: var(--space-1) var(--space-2);
+        font: var(--small);
+        overflow-wrap: anywhere;
+        color: var(--ink);
+        background: var(--dialog-surface);
+        border: 1px solid var(--dialog-edge);
+        border-radius: var(--radius-control);
+        box-shadow: var(--dialog-shadow);
+        pointer-events: none;
+    }
+}

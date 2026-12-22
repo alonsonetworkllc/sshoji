@@ -1,3 +1,29 @@
+body [data-slot='dialog-backdrop'] {
+    position: fixed;
+    inset: 0;
+    background: var(--dialog-scrim);
+}
+
+body [data-slot='dialog-content'] {
+    background: var(--dialog-surface);
+    border: 1px solid var(--dialog-edge);
+    box-shadow: var(--dialog-shadow);
+    backdrop-filter: var(--blur);
+}
+
+.info-button {
+    color: var(--accent);
+    width: var(--control);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 50%;
+    &:enabled:hover,
+    &[aria-expanded='true'] {
+        background: var(--hover);
+    }
+}
+
 @layer base {
     * {
         box-sizing: border-box;

@@ -1,7 +1,12 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import type { useHostList } from '../use-host-list';
 import { Inspector } from './inspector';
+import { HostSymbol } from './host-symbol';
 import type { HostBlock } from '@/app/hosts/types';
+import type { Inventory } from '@/app/keys/types';
+import { TestConnection } from '@/app/connections/template';
+import { ItemMenu } from '@/app/workspace/groups/item-menu';
+import { Organize } from '@/app/workspace/organize/template';
 import { DataTable } from '@/components/templates/data-table/data-table';
 import { useLocalize } from '@/core/providers';
 import { columns } from '../columns';
@@ -16,10 +21,14 @@ interface Props {
     loading: boolean;
     organization: OrganizationIndex;
     mappings?: KeyMappings;
+    inventory?: Inventory | null;
+    onOpenKey?: (path: string) => void;
+    onDelete: (row: number) => void;
 }
 
-export function HostTable({ blocks, hosts, loading, organization, mappings }: Props) {
+export function HostTable({ blocks, hosts, loading, organization, mappings, inventory, onOpenKey, onDelete }: Props) {
     const { report, session, reset } = hosts;
+    const { local, editing, saving } = hosts.organization;
     const selected = session?.row;
     const { t } = useLocalize();
 
@@ -35,7 +44,11 @@ export function HostTable({ blocks, hosts, loading, organization, mappings }: Pr
 
             if (organization.group && (block.kind !== 'host' || !aliases.length)) continue;
 
-            const name = aliases.join(' ') || t(block.kind === 'match' ? 'hosts.match' : 'hosts.global');
+            const name =
+                aliases.length === 1 && aliases[0] === '*'
+                    ? t('hosts.allHosts')
+                    : aliases.join(' ') || t(block.kind === 'match' ? 'hosts.match' : 'hosts.global');
+
             const source = JSON.stringify([block.file, block.kind, block.aliases]);
             const occurrence = occurrences.get(source) ?? 0;
 
@@ -55,9 +68,16 @@ export function HostTable({ blocks, hosts, loading, organization, mappings }: Pr
         return visible;
     }, [blocks, organization, mappings, t]);
 
+    // A details save can remove the search or group match while a note is still unsaved.
+    const [pinned, setPinned] = useState<HostRow[]>();
+
+    useLayoutEffect(() => {
+        setPinned((current) => (editing ? (current ?? rows) : undefined));
+    }, [editing, rows]);
+
     return (
         <DataTable<HostRow>
-            data={rows}
+            data={pinned ?? rows}
             columns={columns}
             search={t('hosts.search')}
             placeholder={t('hosts.placeholder')}
@@ -67,14 +87,105 @@ export function HostTable({ blocks, hosts, loading, organization, mappings }: Pr
             identify={(row) => row.id}
             describe={({ block }) => `${block.file}:${block.line}`}
             name={(row) => row.name}
-            editingId={selected != null ? rows.find((row) => row.block === blocks[selected])?.id : undefined}
-            detail={(row) =>
-                row.block.readOnly || !report || loading ? (
-                    <Scope {...row} loading={loading} />
-                ) : (
-                    <Inspector key={`${report.revision}:${reset}`} row={row} report={report} hosts={hosts} />
-                )
+            editingId={selected != null ? rows.find((row) => row.block === report?.blocks[selected])?.id : undefined}
+            locked={editing || session?.row === null}
+            detailOverrideLabel={t('editor.create')}
+            detailOverride={
+                session?.row === null && report ? (
+                    <Inspector
+                        report={report}
+                        hosts={hosts}
+                        organization={organization}
+                        inventory={inventory ?? undefined}
+                        onOpenKey={onOpenKey}
+                    />
+                ) : undefined
             }
+            wrapRow={(row, button) => {
+                const workspace = hosts.organization.workspace;
+                const machine = row.aliases.length === 1 ? organization.aliases.get(row.aliases[0]) : undefined;
+
+                return (
+                    <ItemMenu
+                        kind="host"
+                        alias={row.aliases.join(' ')}
+                        id={machine?.id ?? ''}
+                        icon={machine?.icon ?? ''}
+                        groups={machine?.groups ?? []}
+                        workspace={workspace}
+                        onChange={hosts.organization.change}
+                        activeGroup={organization.group}
+                        disabled={loading || !!session || editing || saving}
+                        onDelete={
+                            row.block.readOnly || row.block.aliases.length !== 1 || /[*?!]/.test(row.block.aliases[0])
+                                ? undefined
+                                : () => onDelete(blocks.indexOf(row.block))
+                        }
+                    >
+                        {button}
+                    </ItemMenu>
+                );
+            }}
+            detail={(row) => {
+                const machines = row.aliases.flatMap((alias) => {
+                    const machine =
+                        organization.aliases.get(alias) ??
+                        local?.workspace.machines.find((item) => item.attached && item.alias === alias);
+
+                    return machine ? [machine] : [];
+                });
+
+                const symbol = machines.length ? (
+                    <HostSymbol
+                        machines={machines}
+                        organization={hosts.organization}
+                        disabled={loading || !!session || editing || saving}
+                    />
+                ) : undefined;
+
+                return (
+                    <>
+                        {row.block.readOnly || !report || loading ? (
+                            <Scope
+                                {...row}
+                                symbol={symbol}
+                                loading={loading || hosts.organization.saving}
+                                onOpenKey={onOpenKey}
+                            />
+                        ) : (
+                            <Inspector
+                                key={`${report.revision}:${reset}`}
+                                row={row}
+                                symbol={symbol}
+                                report={report}
+                                hosts={hosts}
+                                inventory={inventory ?? undefined}
+                                onOpenKey={onOpenKey}
+                                testConnection={
+                                    row.block.aliases.length === 1 && !/[*?!]/.test(row.block.aliases[0]) ? (
+                                        <TestConnection
+                                            revision={report.revision}
+                                            row={report.blocks.indexOf(row.block)}
+                                        />
+                                    ) : undefined
+                                }
+                            />
+                        )}
+                        {local &&
+                            machines.map((machine) => {
+                                return (
+                                    <Organize
+                                        key={machine.id}
+                                        {...local}
+                                        machine={machine}
+                                        showAlias={row.block.aliases.length > 1}
+                                        disabled={loading || !!session || saving}
+                                    />
+                                );
+                            })}
+                    </>
+                );
+            }}
         />
     );
 }

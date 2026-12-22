@@ -1,5 +1,6 @@
 import type { HostBlock } from '@/app/hosts/types';
 import { useLocalize } from '@/core/providers';
+import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
     block: HostBlock;
@@ -19,7 +20,11 @@ export function Declarations({ block, identities = false }: Props) {
         return (
             <div className="declaration" key={index}>
                 {name !== 'IdentityFile' && <span>{labels[name]}</span>}
-                <code title={location}>{value}</code>
+                <Hint text={location}>
+                    <code tabIndex={0} aria-description={location}>
+                        {value}
+                    </code>
+                </Hint>
                 {file !== block.file && <small>{location}</small>}
             </div>
         );

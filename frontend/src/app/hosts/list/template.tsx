@@ -5,23 +5,27 @@ import * as m from 'motion/react-m';
 import { HostTable } from '@/app/hosts/list/components/table';
 import type { useHostList } from '@/app/hosts/list/use-host-list';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
+import type { Inventory } from '@/app/keys/types';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
+import { Hint } from '@/components/ui/tooltip/hint';
 import './browser.scss';
 
 interface Props {
     hosts: ReturnType<typeof useHostList>;
     mappings?: KeyMappings;
     editingKey?: boolean;
+    inventory?: Inventory | null;
+    onOpenKey?: (path: string) => void;
 }
 
-export function HostList({ hosts, mappings, editingKey }: Props) {
+export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey }: Props) {
     const { t } = useLocalize();
 
     const {
         status,
-        organization: { workspace, editor, index, blocks },
+        organization: { workspace, local, editing, managing, manage, index, blocks },
         pending,
         diagnostics,
         loading,
@@ -35,35 +39,47 @@ export function HostList({ hosts, mappings, editingKey }: Props) {
         backup,
     } = hosts;
 
-    const browser = useBrowserFocus(!!session || !!editor, loading);
-    const creating = session?.row === null;
-    const locked = loading || editingKey || !!session;
+    const browser = useBrowserFocus(!!session || editing, loading);
+    const standalone = session?.delete ? session : undefined;
+    const locked = loading || editingKey || !!session || editing;
 
     return (
         <>
-            {creating && <HostEditor session={session} onCancel={cancel} onSaved={saved} />}
-            {editor && <Organize {...editor} />}
-            <section className="hosts" aria-busy={loading} {...browser} hidden={creating || !!editor}>
-                <header className="toolbar">
-                    <h1>{t('hosts.title')}</h1>
-                    <code>~/.ssh/config</code>
+            {standalone && <HostEditor session={standalone} onCancel={cancel} onSaved={saved} />}
+            {managing && local && <Organize {...local} machine={null} onClose={() => manage(false)} />}
+            <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
+                <header className="toolbar" data-tauri-drag-region="">
+                    <div className="section-title" data-tauri-drag-region="">
+                        <h1 data-tauri-drag-region="">{t('hosts.title')}</h1>
+                        <small data-tauri-drag-region="">
+                            {t('app.total')}: {blocks.length}
+                        </small>
+                    </div>
                     <div className="actions">
-                        <m.button
-                            type="button"
-                            className="reload"
-                            aria-label={t('hosts.reload')}
-                            title={t('hosts.reload')}
-                            onClick={reload}
-                            disabled={locked}
-                            {...press}
-                        >
-                            <RefreshCw aria-hidden="true" />
-                        </m.button>
-                        {canCreate && (
-                            <m.button type="button" className="primary" onClick={create} disabled={locked} {...press}>
-                                <Plus aria-hidden="true" />
-                                {t('hosts.newHost')}
+                        <Hint text={t('hosts.reload')}>
+                            <m.button
+                                type="button"
+                                className="reload"
+                                aria-label={t('hosts.reload')}
+                                onClick={reload}
+                                disabled={locked}
+                                {...press}
+                            >
+                                <RefreshCw aria-hidden="true" />
                             </m.button>
+                        </Hint>
+                        {canCreate && (
+                            <Hint text={t('hosts.newHost')}>
+                                <m.button
+                                    type="button"
+                                    aria-label={t('hosts.newHost')}
+                                    onClick={create}
+                                    disabled={locked}
+                                    {...press}
+                                >
+                                    <Plus aria-hidden="true" />
+                                </m.button>
+                            </Hint>
                         )}
                     </div>
                 </header>
@@ -114,11 +130,14 @@ export function HostList({ hosts, mappings, editingKey }: Props) {
                         </ul>
                     </details>
                 )}
-                {(blocks.length > 0 || index.group) && (
+                {hosts.report && (
                     <HostTable
                         blocks={blocks}
                         hosts={hosts}
-                        loading={loading || !!editingKey || creating}
+                        loading={loading || !!editingKey || !!standalone}
+                        inventory={inventory}
+                        onOpenKey={onOpenKey}
+                        onDelete={hosts.reviewDeletion}
                         organization={index}
                         mappings={mappings}
                     />

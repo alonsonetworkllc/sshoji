@@ -15,16 +15,22 @@ ed25519-dalek = { version = "2", features = ["pkcs8"] }
 glob = "0.3"
 pkcs1 = "0.7"
 pkcs8 = { version = "0.10", features = ["pem", "pkcs5"] }
+openssl = { version = "0.10", features = ["vendored"] }
+rsa = "0.9"
+ssh2 = { version = "0.9", features = ["vendored-openssl"] }
 rfd = "0.15"
 rusqlite = { version = "0.37", features = ["bundled"] }
 sec1 = { version = "0.7", features = ["der"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 ssh-encoding = "0.2"
-ssh-key = { version = "0.6.7", features = ["ed25519", "encryption", "getrandom"] }
+ssh-key = { version = "0.6.7", features = ["ed25519", "encryption", "getrandom", "rsa", "p256"] }
 tauri = { version = "2", features = [] }
 uuid = { version = "1", features = ["v4"] }
 zeroize = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSError", "NSString"] }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["fs", "process"] }

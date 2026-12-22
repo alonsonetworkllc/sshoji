@@ -15,12 +15,23 @@
     --on-action: #fff;
     --selected: light-dark(#d8e7fd, #254568);
     --hover: light-dark(#0000000c, #ffffff11);
+    --group-blue: light-dark(#0869d9, #62adff);
+    --group-green: light-dark(#16803d, #5ed88a);
+    --group-orange: light-dark(#be5700, #ff9f43);
+    --group-red: light-dark(#c73332, #ff6961);
+    --group-purple: light-dark(#8742bd, #c88aff);
+    --group-pink: light-dark(#c12e68, #ff78aa);
+    --group-yellow: light-dark(#957000, #ffd450);
     --success: light-dark(#167340, #61d78a);
     --danger: light-dark(#bc2822, #ff8278);
     --warning: light-dark(#955500, #ffb553);
     --toolbar: light-dark(#fafafbd9, #252529dc);
     --blur: blur(24px) saturate(160%);
     --shadow: 0 1px 2px light-dark(#0000000a, #00000020);
+    --dialog-scrim: light-dark(#10131b42, #00000072);
+    --dialog-surface: light-dark(#fff, #303034);
+    --dialog-edge: light-dark(#00000022, #ffffff36);
+    --dialog-shadow: 0 20px 60px light-dark(#00000038, #00000099), 0 4px 12px light-dark(#00000016, #00000052);
     --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --mono: ui-monospace, 'SFMono-Regular', monospace;
     --title: 600 1.125rem/1.15 var(--font);
@@ -65,6 +76,8 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root {
         --toolbar: var(--paper);
+        --dialog-surface: var(--card);
+        --dialog-edge: var(--muted);
         --blur: none;
     }
 }

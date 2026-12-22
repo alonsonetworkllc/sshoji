@@ -11,6 +11,8 @@ pub struct HostReport {
     #[serde(skip)]
     pub(crate) sources: Vec<Source>,
     #[serde(skip)]
+    pub(crate) trusted_sources: bool,
+    #[serde(skip)]
     pub(crate) output_used: usize,
     pub status: Status,
     pub blocks: Vec<HostBlock>,

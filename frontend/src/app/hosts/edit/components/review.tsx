@@ -11,13 +11,16 @@ import './review.scss';
 
 interface Props {
     editor: ReturnType<typeof useEditHost>;
-    preview: HostPreview;
+    preview: HostPreview | null;
+    deleting?: boolean;
 }
 
-export function Review({ editor, preview }: Props) {
+export function Review({ editor, preview, deleting = false }: Props) {
     const { t } = useLocalize();
     const present = useIsPresent();
-    const { saving, back, save, reviewTrigger } = editor;
+    const { saving, save, reviewTrigger, error } = editor;
+    const back = preview ? editor.back : editor.cancel;
+    const confirm = deleting ? 'organize.deleteHost' : 'editor.save';
 
     function dismiss(open: boolean) {
         if (!open && present && !saving) back();
@@ -38,12 +41,12 @@ export function Review({ editor, preview }: Props) {
                 finalFocus={() => editor.reloadTrigger.current ?? reviewTrigger.current}
                 inert={!present}
                 aria-hidden={!present}
-                aria-busy={saving}
+                aria-busy={saving || editor.previewing}
                 className="review"
                 render={<m.div {...riseIn} exit={riseIn.initial} />}
             >
                 <header>
-                    <DialogTitle>{t('editor.review')}</DialogTitle>
+                    <DialogTitle>{t(deleting ? 'organize.deleteHost' : 'editor.review')}</DialogTitle>
                 </header>
                 <div className="content">
                     {editor.impact && (
@@ -52,21 +55,27 @@ export function Review({ editor, preview }: Props) {
                             {t(editor.impact)}
                         </aside>
                     )}
-                    <Changes preview={preview} />
+                    {preview && <Changes preview={preview} deleting={deleting} />}
+                    {!preview && !error && <p role="status">{t('editor.previewing')}</p>}
+                    {!preview && error && (
+                        <p role="alert">{t(error === 'stale' ? 'editor.deleteChanged' : `editor.errors.${error}`)}</p>
+                    )}
                 </div>
                 <footer>
                     <m.button type="button" className="back" disabled={saving} onClick={back} {...press}>
-                        {t('editor.back')}
+                        {t(deleting ? 'editor.cancel' : 'editor.back')}
                     </m.button>
-                    <m.button
-                        type="button"
-                        className="primary"
-                        disabled={saving}
-                        onClick={() => save(preview.id)}
-                        {...press}
-                    >
-                        {t(saving ? 'editor.saving' : 'editor.save')}
-                    </m.button>
+                    {preview && (
+                        <m.button
+                            type="button"
+                            className={deleting ? 'destructive' : 'primary'}
+                            disabled={saving}
+                            onClick={() => save(preview.id)}
+                            {...press}
+                        >
+                            {t(saving ? 'editor.saving' : confirm)}
+                        </m.button>
+                    )}
                 </footer>
             </DialogContent>
         </Dialog>

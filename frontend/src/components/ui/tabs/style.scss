@@ -4,11 +4,37 @@
         display: grid;
         grid-template-columns: var(--rail) minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
+        position: relative;
+
+        > .window-controls {
+            position: absolute;
+            inset: 0 auto auto 0;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: var(--space-3);
+            width: var(--rail);
+            height: var(--bar);
+            background: var(--sidebar);
+            border-right: var(--divider);
+        }
+
+        &:has(> aside[hidden]) {
+            grid-template-columns: minmax(0, 1fr);
+
+            > .window-controls {
+                width: var(--window-controls);
+                background: transparent;
+                border-right: 0;
+            }
+        }
+
         > aside {
             display: flex;
             flex-direction: column;
             overflow: auto;
-            padding: 0 var(--space-2);
+            padding: var(--bar) var(--space-2) 0;
             border-right: var(--divider);
             background: var(--sidebar);
             > small {

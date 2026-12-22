@@ -98,6 +98,8 @@ fn annotate(home: &Path, report: &mut HostReport) {
             .values_mut()
             .for_each(|reason| *reason = Some(EditReason::Incomplete));
     }
+    // Read-only reasons such as global scope can mask unsafe file permissions.
+    report.trusted_sources = !protection.is_empty() && protection.values().all(Option::is_none);
     report.create_reason = protection
         .get(MAIN)
         .copied()

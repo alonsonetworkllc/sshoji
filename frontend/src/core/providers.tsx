@@ -1,5 +1,6 @@
 import { composeProviders, createLocalizeContext, type ProviderProps } from '@logosdx/react';
 import { domMax, LazyMotion, MotionConfig } from 'motion/react';
+import { HintProvider } from '@/components/ui/tooltip/provider';
 import { locale } from '@/core/locales';
 import { snap } from '@/core/motion';
 
@@ -15,4 +16,4 @@ function MotionProvider({ children }: ProviderProps) {
     );
 }
 
-export const Providers = composeProviders(MotionProvider, LocaleProvider);
+export const Providers = composeProviders(MotionProvider, LocaleProvider, HintProvider);

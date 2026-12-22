@@ -1,12 +1,51 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { HostReport } from '@/app/hosts/types';
+import { useMachine } from '@xstate/react';
+import { organization } from '@/app/workspace/organize/machine';
 import { readWorkspace } from '@/app/workspace/api';
-import type { Workspace, Machine } from '@/app/workspace/types';
+import type { Workspace, Machine, Group, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 
-export function useOrganization(report: HostReport | undefined, loading: boolean) {
+export interface OrganizationIndex {
+    aliases: Map<string, Machine>;
+    names: Map<string, string>;
+    groups: Map<string, Group>;
+    detached: number;
+    group: string;
+}
+
+export interface Organization {
+    workspace: Workspace | null | undefined;
+    local: {
+        workspace: Workspace;
+        revision: string;
+        onChange: (workspace: Workspace) => void;
+        trackDraft: () => () => void;
+    } | null;
+    managing: boolean;
+    manage: (open: boolean) => void;
+    editing: boolean;
+    index: OrganizationIndex;
+    blocks: HostReport['blocks'];
+    setFilter: (filter: string) => void;
+    change: (action: WorkspaceAction, committed?: () => void) => void;
+    saving: boolean;
+    error: WorkspaceError | null;
+}
+
+export function useOrganization(report: HostReport | undefined, loading: boolean): Organization {
     const [snapshot, setSnapshot] = useState<{ report: HostReport; workspace: Workspace | null }>();
-    const [selection, select] = useState<string | null>();
+    const [managing, manage] = useState(false);
+    const [drafts, setDrafts] = useState(0);
+
+    const trackDraft = useCallback(() => {
+        setDrafts((count) => count + 1);
+
+        return () => setDrafts((count) => count - 1);
+    }, []);
+
     const [filter, setFilter] = useState('');
+    const [state, send] = useMachine(organization);
+    const saving = state.matches('saving');
 
     useEffect(() => {
         if (loading || !report || report.diagnostics.length || !['ready', 'empty', 'missing'].includes(report.status))
@@ -24,11 +63,20 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
     }, [report, loading]);
 
     const workspace = snapshot?.report === report ? snapshot?.workspace : undefined;
-    const group = filter === 'ungrouped' || workspace?.groups.some((item) => item.id === filter) ? filter : '';
+
+    const group =
+        filter === 'ungrouped' || workspace?.groups.some((item) => item.id === filter && item.hosts !== false)
+            ? filter
+            : '';
 
     const index = useMemo(() => {
         const aliases = new Map<string, Machine>();
-        const names = new Map(workspace?.groups.map((item) => [item.id, item.name]));
+
+        const names = new Map(
+            workspace?.groups.filter((item) => item.hosts !== false).map((item) => [item.id, item.name]),
+        );
+
+        const groups = new Map(workspace?.groups.map((item) => [item.id, item]));
         let detached = 0;
 
         for (const machine of workspace?.machines ?? []) {
@@ -37,29 +85,56 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
                 continue;
             }
 
-            if (group && !(group === 'ungrouped' ? machine.groups.length === 0 : machine.groups.includes(group)))
+            if (
+                group &&
+                !(group === 'ungrouped' ? !machine.groups.some((id) => names.has(id)) : machine.groups.includes(group))
+            )
                 continue;
 
             aliases.set(machine.alias, machine);
         }
 
-        return { aliases, names, detached, group: workspace ? group : '', select };
+        return { aliases, names, groups, detached, group: workspace ? group : '' };
     }, [workspace, group]);
 
     const blocks = report?.blocks ?? [];
 
-    const editor =
-        workspace && report && selection !== undefined
+    const local =
+        workspace && report
             ? {
                   workspace,
                   revision: report.revision,
-                  machine: workspace.machines.find((item) => item.id === selection) ?? null,
-                  onClose: () => select(undefined),
-                  onChange: (next: Workspace) => setSnapshot({ report, workspace: next }),
+                  trackDraft,
+                  onChange: (next: Workspace) =>
+                      setSnapshot((current) => (current?.report === report ? { report, workspace: next } : current)),
               }
             : null;
 
-    return { workspace, editor, index, blocks, setFilter };
-}
+    function change(action: WorkspaceAction, committed?: () => void) {
+        if (!report || saving) return;
 
-export type OrganizationIndex = ReturnType<typeof useOrganization>['index'];
+        send({
+            type: 'save',
+            revision: report.revision,
+            action,
+            committed: (next) => {
+                setSnapshot((current) => (current?.report === report ? { report, workspace: next } : current));
+                committed?.();
+            },
+        });
+    }
+
+    return {
+        workspace,
+        local,
+        managing,
+        manage,
+        editing: managing || drafts > 0,
+        index,
+        blocks,
+        setFilter,
+        change,
+        saving,
+        error: state.context.error,
+    };
+}

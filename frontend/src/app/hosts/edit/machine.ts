@@ -1,5 +1,5 @@
 import { assertEvent, assign, fromPromise, setup } from 'xstate';
-import { previewHost, readHostBlock, reloadSession, saveHost } from '@/app/hosts/api';
+import { previewDeleteHost, previewHost, readHostBlock, reloadSession, saveHost } from '@/app/hosts/api';
 import { en } from '@/app/hosts/edit/locales/en';
 import type {
     BlockRequest,
@@ -17,6 +17,7 @@ export interface HostEditorProps {
     onCancel: (refresh: boolean) => void;
     onSaved: (result: SaveResult) => void;
     summary?: HostBlock;
+    inline?: boolean;
 }
 
 interface EditorContext extends HostEditorProps {
@@ -85,6 +86,7 @@ export const editorMachine = setup({
         read: fromPromise<BlockView, BlockRequest>(({ input }) => readHostBlock(input)),
         sheet: fromPromise(({ input }: { input: SheetRequest }) => openSheet(input)),
         preview: fromPromise<HostPreview, EditorSession>(({ input }) => previewHost(input)),
+        delete: fromPromise<HostPreview, () => Promise<HostPreview>>(({ input }) => input()),
         save: fromPromise<SaveResult, string>(({ input }) => saveHost(input)),
         reload: fromPromise<EditorSession, EditorSession>(({ input }) => reloadSession(input)),
     },
@@ -103,7 +105,11 @@ export const editorMachine = setup({
 
     states: {
         start: {
-            always: [{ guard: ({ context }) => !!context.summary, target: 'editing' }, { target: 'inspecting' }],
+            always: [
+                { guard: ({ context }) => !!context.session.delete, target: 'deleting' },
+                { guard: ({ context }) => !!context.summary, target: 'editing' },
+                { target: 'inspecting' },
+            ],
         },
         inspecting: {
             always: {
@@ -179,6 +185,21 @@ export const editorMachine = setup({
             },
         },
 
+        deleting: {
+            invoke: {
+                src: 'delete',
+                input: ({ context }) => {
+                    const { revision, row } = context.session;
+                    let request: Promise<HostPreview> | undefined;
+
+                    // Strict Mode restarts the actor. A second native preview invalidates the first approval.
+                    return () => (request ??= previewDeleteHost({ revision, row }));
+                },
+                onDone: { target: 'review', actions: assign({ preview: ({ event }) => event.output }) },
+                onError: { target: 'editing', actions: assign({ error: failure }) },
+            },
+        },
+
         previewing: {
             invoke: {
                 src: 'preview',
@@ -190,7 +211,10 @@ export const editorMachine = setup({
 
         review: {
             on: {
-                back: { target: 'editing', actions: assign({ preview: null }) },
+                back: [
+                    { guard: ({ context }) => !!context.session.delete, target: 'cancelled' },
+                    { target: 'editing', actions: assign({ preview: null }) },
+                ],
                 save: 'saving',
             },
         },

@@ -27,12 +27,17 @@ pub fn execute(
                 id,
                 description,
                 icon,
+                color,
                 groups,
             } => {
                 machine::update(
                     &id,
                     field(&description, 1000, false)?,
                     field(&icon, 64, false)?,
+                    color
+                        .as_deref()
+                        .map(|value| field(value, 64, false))
+                        .transpose()?,
                     &groups,
                     tx,
                 )?;
@@ -41,8 +46,35 @@ pub fn execute(
                 machine::save_annotation(&id, number, field(&text, 4000, true)?, tx)?;
             }
             Action::DeleteAnnotation { id, number } => machine::delete_annotation(&id, number, tx)?,
-            Action::SaveGroup { id, name } => {
-                machine::save_group(id.as_deref(), field(&name, 80, true)?, tx)?
+            Action::SaveGroup {
+                id,
+                name,
+                color,
+                icon,
+                hosts,
+                keys,
+            } => machine::save_group(
+                id.as_deref(),
+                field(&name, 80, true)?,
+                color
+                    .as_deref()
+                    .map(|value| field(value, 64, false))
+                    .transpose()?,
+                icon.as_deref()
+                    .map(|value| field(value, 64, false))
+                    .transpose()?,
+                hosts,
+                keys,
+                tx,
+            )?,
+            Action::UpdateKey { path, icon, groups } => {
+                if path.trim().is_empty() || path.contains('\0') || path.chars().count() > 4096 {
+                    return Err(WorkspaceError::Invalid);
+                }
+                machine::update_key(&path, field(&icon, 64, false)?, &groups, tx)?;
+            }
+            Action::AddGroupItems { group, kind, ids } => {
+                machine::add_group_items(&group, &kind, &ids, tx)?;
             }
             Action::DeleteGroup { id } => {
                 machine::delete_group(&id, tx)?;

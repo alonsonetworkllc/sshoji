@@ -1,6 +1,11 @@
 {
     "identifier": "key-import",
-    "description": "Listen for native key import results in the main window.",
+    "description": "Drag the main window, display the installed version and listen for native key import results.",
     "windows": ["main"],
-    "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+    "permissions": [
+        "core:app:allow-version",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
+        "core:window:allow-start-dragging"
+    ]
 }

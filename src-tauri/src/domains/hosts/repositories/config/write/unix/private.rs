@@ -5,6 +5,21 @@ fn directory(home: Directory, create: bool) -> Result<Directory, EditError> {
     child(&home, ".ssh", create, false)?.ok_or(Stale)
 }
 
+/// Check that the reviewed file still occupies a protected, single-link destination.
+pub(crate) fn check_destination(
+    home: Directory,
+    name: &str,
+    expected: FileId,
+) -> Result<(), EditError> {
+    let dir = directory(home, false)?;
+    let (file, current) = dir.file(name.as_ref()).map_err(path_error)?;
+    let metadata = protected(&file, false)?;
+    if metadata.nlink() != 1 || current != expected {
+        return Err(Stale);
+    }
+    Ok(())
+}
+
 /// Compare only a regular, user-private destination; never follow a link.
 pub(crate) fn existing(home: Directory, name: &str, text: &str) -> Result<Option<bool>, EditError> {
     let dir = match directory(home, false) {

@@ -2,6 +2,8 @@ use super::super::super::types::{EditError, Source};
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "macos")]
+pub(crate) use macos::no_grants;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix;
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]

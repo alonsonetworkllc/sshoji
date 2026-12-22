@@ -18,6 +18,7 @@ fn public_private_and_pkcs8_share_only_public_metadata() {
     let public = inspect(&path, "fixture".into());
     assert_eq!(public.kind, Kind::Public);
     assert_eq!(public.status, Status::Available);
+    assert_eq!(public.reason, None);
     assert_eq!(public.fingerprint.as_deref(), Some(fingerprint.as_str()));
     #[cfg(unix)]
     {
@@ -46,7 +47,9 @@ fn public_private_and_pkcs8_share_only_public_metadata() {
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
-        assert_eq!(inspect(&path, String::new()).status, Status::Unsafe);
+        let unsafe_key = inspect(&path, String::new());
+        assert_eq!(unsafe_key.status, Status::Unsafe);
+        assert_eq!(unsafe_key.reason, Some(Reason::UnsafePermissions));
     }
 }
 
@@ -65,6 +68,43 @@ fn distinguishes_missing_unrelated_and_oversized_files() {
         .set_len(MAX_BYTES + 1)
         .unwrap();
     assert_eq!(probe().status, Status::Unreadable);
+}
+
+#[test]
+fn reports_safe_reasons_without_file_contents() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("key");
+    let probe = || inspect(&path, "key".into());
+    assert_eq!(probe().reason, Some(Reason::Missing));
+    for (content, reason) in [
+        ("", Reason::Empty),
+        (
+            "-----BEGIN RSA PRIVATE KEY-----\nnot a key",
+            Reason::IncompletePem,
+        ),
+        (
+            "-----BEGIN OPENSSH PRIVATE KEY-----\ntruncated",
+            Reason::IncompletePem,
+        ),
+        (
+            "-----BEGIN RSA PRIVATE KEY-----\nnot a key\n-----END RSA PRIVATE KEY-----",
+            Reason::MalformedPem,
+        ),
+        (
+            "-----BEGIN DSA PRIVATE KEY-----\nAAAA\n-----END DSA PRIVATE KEY-----",
+            Reason::Unsupported,
+        ),
+    ] {
+        fs::write(&path, content).unwrap();
+        assert_eq!(probe().reason, Some(reason));
+    }
+    fs::write(&path, [0xff]).unwrap();
+    assert_eq!(probe().reason, Some(Reason::Binary));
+    fs::File::create(&path)
+        .unwrap()
+        .set_len(MAX_BYTES + 1)
+        .unwrap();
+    assert_eq!(probe().reason, Some(Reason::TooLarge));
 }
 
 #[cfg(unix)]

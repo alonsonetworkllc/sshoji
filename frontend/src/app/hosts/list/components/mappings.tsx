@@ -2,13 +2,15 @@ import type { HostBlock } from '@/app/hosts/types';
 import { Declarations } from '@/app/hosts/list/components/declarations';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
+import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
     block: HostBlock;
     identities?: MappedKey[];
+    onOpenKey?: (path: string) => void;
 }
 
-export function Mappings({ block, identities }: Props) {
+export function Mappings({ block, identities, onOpenKey }: Props) {
     const { t } = useLocalize();
 
     if (!identities?.length) return <Declarations block={block} identities />;
@@ -26,7 +28,17 @@ export function Mappings({ block, identities }: Props) {
 
                 return (
                     <div className="declaration" key={index}>
-                        <code title={`${file}:${line}`}>{value}</code>
+                        {match && onOpenKey ? (
+                            <button type="button" onClick={() => onOpenKey(match.key.path)}>
+                                {match.key.path}
+                            </button>
+                        ) : (
+                            <Hint text={`${file}:${line}`}>
+                                <code tabIndex={0} aria-description={`${file}:${line}`}>
+                                    {value}
+                                </code>
+                            </Hint>
+                        )}
                         {file !== block.file && (
                             <small>
                                 {' '}
@@ -44,7 +56,13 @@ export function Mappings({ block, identities }: Props) {
             })}
             {inherited.map(({ key, link }, index) => (
                 <div className="declaration" key={index}>
-                    <code>{key.path}</code>
+                    {onOpenKey ? (
+                        <button type="button" onClick={() => onOpenKey(key.path)}>
+                            {key.path}
+                        </button>
+                    ) : (
+                        <code>{key.path}</code>
+                    )}
                     <small>
                         {' '}
                         {block.aliases.length > 1 && `${link.alias} · `}

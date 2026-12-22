@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
+import { getVersion } from '@tauri-apps/api/app';
 import { useHostList } from '@/app/hosts/list/use-host-list';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
 import { readKeys } from '@/app/keys/api';
@@ -34,9 +35,35 @@ export function useWorkspace() {
     const hosts = useHostList();
     const { report, loading } = hosts;
     const [editingKey, setEditingKey] = useState(false);
+    const [section, setSection] = useState('hosts');
+    const [selectedPath, setSelectedPath] = useState<string>();
+    const [keyGroup, setKeyGroup] = useState('');
+    const [version, setVersion] = useState<string>();
+    const groups = hosts.organization.workspace?.groups;
+
+    const activeGroup =
+        keyGroup === 'ungrouped' || groups?.some((item) => item.id === keyGroup && item.keys !== false) ? keyGroup : '';
+
     const [keyVersion, setKeyVersion] = useState(0);
 
     const refreshKeys = useCallback(() => setKeyVersion((version) => version + 1), []);
+
+    useEffect(() => {
+        void attempt(() => getVersion()).then(([value]) => {
+            if (typeof value === 'string') setVersion(value);
+        });
+    }, []);
+
+    function navigate(next: string) {
+        setSection(next);
+        setSelectedPath(undefined);
+    }
+
+    function openKey(path: string) {
+        setSection('keys');
+        setKeyGroup('');
+        setSelectedPath(path);
+    }
 
     const [snapshot, setSnapshot] = useState<{ report: HostReport; inventory: Inventory | null }>();
 
@@ -64,5 +91,12 @@ export function useWorkspace() {
         editingKey,
         setEditingKey,
         refreshKeys,
+        section,
+        navigate,
+        openKey,
+        selectedPath,
+        activeGroup,
+        setKeyGroup,
+        version,
     };
 }

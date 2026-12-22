@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useMachine } from '@xstate/react';
 import { organization } from '@/app/workspace/organize/machine';
 import type { Machine, Workspace, WorkspaceAction } from '@/app/workspace/types';
@@ -8,7 +8,10 @@ export interface OrganizeProps {
     machine: Machine | null;
     revision: string;
     onChange: (workspace: Workspace) => void;
-    onClose: () => void;
+    onClose?: () => void;
+    showAlias?: boolean;
+    disabled?: boolean;
+    trackDraft?: () => () => void;
 }
 
 function canReceiveNotes(machine: Machine) {
@@ -16,14 +19,23 @@ function canReceiveNotes(machine: Machine) {
         machine.attached &&
         !machine.description &&
         !machine.icon &&
+        !machine.color &&
         !machine.annotations.length &&
         !machine.groups.length
     );
 }
 
-export function useOrganize({ revision, onChange, workspace, machine }: OrganizeProps) {
+export function useDraft(active: boolean, track?: () => () => void) {
+    useLayoutEffect(() => {
+        if (active) return track?.();
+    }, [active, track]);
+}
+
+export function useOrganize({ revision, onChange, workspace, machine, trackDraft }: OrganizeProps) {
     const [state, send] = useMachine(organization);
     const heading = useRef<HTMLHeadingElement>(null);
+
+    useDraft(state.matches('saving'), trackDraft);
 
     useEffect(() => {
         heading.current?.focus();
@@ -51,13 +63,20 @@ export function useOrganize({ revision, onChange, workspace, machine }: Organize
         error,
         saving: state.matches('saving'),
         changed: confirmation || error || saved ? edit : undefined,
-        controls: { save, confirmation, cancel: edit, confirm: (key: string) => send({ type: 'confirm', key }) },
+        controls: {
+            save,
+            confirmation,
+            trackDraft,
+            cancel: edit,
+            confirm: (key: string) => send({ type: 'confirm', key }),
+        },
         detached: machine ? [] : workspace.machines.filter((item) => !item.attached),
         targets: machine ? [] : workspace.machines.filter(canReceiveNotes),
     };
 }
 
 export interface Controls {
+    trackDraft?: () => () => void;
     save: (action: WorkspaceAction, reset?: (workspace: Workspace) => void) => void;
     confirmation: string | null;
     confirm: (key: string) => void;

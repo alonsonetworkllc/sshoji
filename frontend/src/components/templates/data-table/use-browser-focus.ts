@@ -9,7 +9,7 @@ export function useBrowserFocus(editing: boolean, loading: boolean) {
 
         if (!editing && returning.current) {
             const list = ref.current;
-            const row = list?.querySelector<HTMLButtonElement>('td button[aria-pressed=true]');
+            const row = list?.querySelector<HTMLButtonElement>('td button[tabindex="0"]');
             const target = row ?? list?.querySelector<HTMLElement>('input[type=search], button:enabled');
 
             if (!list?.contains(document.activeElement)) target?.focus();

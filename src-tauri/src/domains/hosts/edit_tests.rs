@@ -33,6 +33,78 @@ fn session(home: &Path, target: Option<&str>) -> BlockSession {
 }
 
 #[test]
+fn deleting_a_literal_host_requires_review_and_preserves_a_backup() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    let path = root.join("config");
+    let before = "Host one\n  User alice\n\n# next\nHost two\n  User bob\n";
+    fs::write(&path, before).unwrap();
+    let reviews = Reviews::default();
+    let preview =
+        preview::delete(home.path(), &reviews, session(home.path(), Some("one"))).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), before);
+    assert!(preview.diff.iter().any(|line| line.text == "Host one"));
+    let saved = save::execute(
+        home.path(),
+        Some(&home.path().join("data")),
+        &reviews,
+        &preview.id,
+    )
+    .unwrap();
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        "\n# next\nHost two\n  User bob\n"
+    );
+    let backup = home
+        .path()
+        .join(saved.backup.unwrap().strip_prefix("~/").unwrap());
+    assert_eq!(fs::read_to_string(backup).unwrap(), before);
+}
+
+#[test]
+fn deletion_rejects_a_changed_source_after_review() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    let path = root.join("config");
+    fs::write(&path, "Host one\n  User alice\n").unwrap();
+    let reviews = Reviews::default();
+    let preview =
+        preview::delete(home.path(), &reviews, session(home.path(), Some("one"))).unwrap();
+    fs::write(&path, "Host one\n  User bob\n").unwrap();
+    assert!(matches!(
+        save::execute(
+            home.path(),
+            Some(&home.path().join("data")),
+            &reviews,
+            &preview.id
+        ),
+        Err(EditError::Stale)
+    ));
+    assert_eq!(fs::read_to_string(path).unwrap(), "Host one\n  User bob\n");
+}
+
+#[test]
+fn deletion_rejects_shared_and_pattern_blocks() {
+    let home = tempdir().unwrap();
+    let root = home.path().join(".ssh");
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join("config"),
+        "Host one two\n  User alice\nHost *\n  User bob\n",
+    )
+    .unwrap();
+    let reviews = Reviews::default();
+    for alias in ["one", "*"] {
+        assert!(matches!(
+            preview::delete(home.path(), &reviews, session(home.path(), Some(alias))),
+            Err(EditError::ReadOnly)
+        ));
+    }
+}
+
+#[test]
 fn first_save_requires_a_matching_preview_and_creates_a_private_config() {
     let home = tempdir().unwrap();
     let home = home.path();

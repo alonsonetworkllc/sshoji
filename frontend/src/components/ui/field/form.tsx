@@ -6,6 +6,7 @@ export function Form({ children }: PropsWithChildren) {
 
     return (
         <form
+            className="form"
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();

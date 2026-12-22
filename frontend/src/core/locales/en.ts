@@ -2,20 +2,25 @@ import { en as directives } from '@/app/hosts/directives/locales/en';
 import { en as editor } from '@/app/hosts/edit/locales/en';
 import { en as organize } from '@/app/workspace/organize/locales/en';
 import { en as keys } from '@/app/keys/locales/en';
+import { en as keyList } from '@/app/keys/list/locales/en';
+import { en as connections } from '@/app/connections/locales/en';
 
 export const en = {
     directives,
+    keyList,
+    connections,
     organize,
     editor,
     validation: { invalid: 'Check this value.' },
     app: {
-        name: 'SSHUI',
+        hideSidebar: 'Hide sidebar',
+        showSidebar: 'Show sidebar',
+        total: 'Total',
         workspace: 'Workspace',
         privacy: 'Your SSH files stay on this device.',
     },
     hosts: {
-        manage: 'Manage groups',
-        organize: 'Organize',
+        allHosts: 'All Hosts',
         filter: 'Filter by group',
         allGroups: 'All groups',
         ungrouped: 'Ungrouped',

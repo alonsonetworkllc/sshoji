@@ -1,0 +1,5 @@
+<atomic>
+
+@AGENTS.md
+
+</atomic>

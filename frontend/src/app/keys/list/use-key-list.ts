@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { editorSession } from '@/app/hosts/list/session';
 import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
+import type { Organization } from '@/app/hosts/list/use-organization';
 
 export interface KeyListProps {
     inventory: Inventory | null | undefined;
@@ -14,12 +15,17 @@ export interface KeyListProps {
     onImport: () => void;
     importing: boolean;
     onEditingChange: (editing: boolean) => void;
+    selectedPath?: string;
+    organization?: Organization;
+    activeGroup?: string;
 }
 
 export function useKeyList({ inventory, report, editing, onSaved, onReload, onEditingChange }: KeyListProps) {
     const [session, setSession] = useState<EditorSession>();
-    const [generation, setGeneration] = useState({ id: 0, open: false });
+    const [generation, setGeneration] = useState(false);
     const [picker, setPicker] = useState<'ready' | 'choosing' | 'failed'>('ready');
+    const [queue, setQueue] = useState<{ row: number; file: string; aliases: string[]; path: string }[]>([]);
+    const [interrupted, setInterrupted] = useState(false);
     const stale = !!inventory && inventory.revision !== report?.revision;
     const loading = inventory === undefined || picker === 'choosing';
     const disabled = editing || loading;
@@ -62,7 +68,28 @@ export function useKeyList({ inventory, report, editing, onSaved, onReload, onEd
         [editable, onEditingChange],
     );
 
+    function assign(rows: number[], path: string) {
+        if (!editable || !rows.length) return;
+
+        const targets = rows.flatMap((row) => {
+            const block = editable.blocks[row];
+
+            return block?.kind === 'host' && !block.readOnly
+                ? [{ file: block.file, aliases: block.aliases, path, row }]
+                : [];
+        });
+
+        const first = targets[0];
+
+        if (!first || targets.length !== rows.length) return;
+
+        setInterrupted(false);
+        setQueue(targets.slice(1));
+        edit(first.row, path, false);
+    }
+
     function cancel(refresh: boolean) {
+        setQueue([]);
         setSession(undefined);
         onEditingChange(false);
 
@@ -70,15 +97,54 @@ export function useKeyList({ inventory, report, editing, onSaved, onReload, onEd
     }
 
     function saved(result: SaveResult) {
-        cancel(false);
         onSaved(result);
+
+        const [next, ...remaining] = queue;
+
+        if (!next) {
+            cancel(false);
+
+            return;
+        }
+
+        // Assignment can change line numbers but not declaration order, even for duplicate aliases.
+        const block = result.report.blocks[next.row];
+
+        if (
+            result.workspacePending ||
+            result.report.diagnostics.length ||
+            result.report.blocks.length !== report?.blocks.length ||
+            block?.kind !== 'host' ||
+            block.readOnly ||
+            block.file !== next.file ||
+            block.aliases.length !== next.aliases.length ||
+            block.aliases.some((alias, index) => alias !== next.aliases[index])
+        ) {
+            cancel(false);
+            setInterrupted(true);
+
+            return;
+        }
+
+        const nextSession = editorSession(result.report, block);
+
+        if (nextSession.draft.identities.includes(next.path)) {
+            cancel(false);
+            setInterrupted(true);
+
+            return;
+        }
+
+        nextSession.draft.identities.push(next.path);
+        setQueue(remaining);
+        setSession(nextSession);
     }
 
     return {
         session,
         generation,
-        openGeneration: () => setGeneration(({ id }) => ({ id: id + 1, open: true })),
-        closeGeneration: () => setGeneration(({ id }) => ({ id, open: false })),
+        openGeneration: () => setGeneration(true),
+        closeGeneration: () => setGeneration(false),
         cancel,
         saved,
         choose,
@@ -86,6 +152,8 @@ export function useKeyList({ inventory, report, editing, onSaved, onReload, onEd
         stale,
         editable,
         edit,
+        assign,
+        interrupted,
         loading,
         disabled,
     };

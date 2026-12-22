@@ -53,6 +53,41 @@ pub fn read_block(home: &Path, session: &BlockSession) -> Result<BlockView, Edit
     block::view(&report, &report.sources[index], target, session)
 }
 
+/// Preview removal only for a single literal Host declaration.
+pub fn delete(
+    home: &Path,
+    reviews: &Reviews,
+    session: BlockSession,
+) -> Result<HostPreview, EditError> {
+    let mut pending = reviews.0.lock().map_err(|_| EditError::Unsafe)?;
+    *pending = None;
+    let mut report = read::execute(home);
+    let (target, index) = select(&report, &session)?;
+    let target = target.ok_or(EditError::ReadOnly)?;
+    if target.kind != Kind::Host
+        || target.aliases.len() != 1
+        || target.aliases[0].contains(['*', '?', '!'])
+    {
+        return Err(EditError::ReadOnly);
+    }
+    let change = block::remove(&report.sources[index], target)?;
+    let preview = HostPreview {
+        id: Uuid::new_v4().to_string(),
+        file: target.file.clone(),
+        line: change.line,
+        diff: change.diff,
+        earlier: Vec::new(),
+    };
+    *pending = Some(Pending {
+        id: preview.id.clone(),
+        revision: report.revision,
+        source: report.sources.swap_remove(index),
+        rename: None,
+        text: change.text,
+    });
+    Ok(preview)
+}
+
 /// Build a preview against the same declarations the user opened.
 pub fn execute(
     home: &Path,

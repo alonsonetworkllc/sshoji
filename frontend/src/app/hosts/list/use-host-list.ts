@@ -39,6 +39,15 @@ export function useHostList() {
         setSession(editorSession(report));
     }
 
+    function reviewDeletion(row: number) {
+        const block = report?.blocks[row];
+
+        if (!report || !block || loading || session || block.readOnly) return;
+
+        setBackup(undefined);
+        setSession({ ...editorSession(report, block), delete: true });
+    }
+
     function saved({ report, backup, workspacePending }: SaveResult) {
         setPending(workspacePending);
         setResult(report);
@@ -60,6 +69,7 @@ export function useHostList() {
         reset,
         setSession,
         create,
+        reviewDeletion,
         cancel: (refresh: boolean) => {
             setSession(undefined);
             setReset((value) => value + 1);

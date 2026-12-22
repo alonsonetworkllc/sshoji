@@ -1,0 +1,97 @@
+.picker-shade {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, light-dark(var(--ink), var(--sidebar)) 36%, transparent);
+}
+
+.picker-shade[data-closed],
+.picker-dialog[data-closed] {
+    pointer-events: none;
+}
+
+.picker-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
+    height: fit-content;
+    max-height: calc(100dvh - 2 * var(--gutter));
+    overflow: auto;
+    padding: var(--gutter);
+    background: var(--toolbar);
+    backdrop-filter: var(--blur);
+    color: var(--ink);
+    border: var(--divider);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+
+    header code {
+        display: block;
+        margin-top: var(--space-1);
+        overflow-wrap: anywhere;
+        color: var(--muted);
+    }
+
+    .picker-body {
+        display: grid;
+        gap: var(--space-3);
+        min-width: 0;
+    }
+    .choices {
+        display: grid;
+        gap: var(--space-1);
+        max-height: 50dvh;
+        overflow: auto;
+    }
+    .choice {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: var(--space-2);
+        text-align: start;
+        border-radius: var(--radius-panel);
+    }
+    button.choice {
+        justify-content: start;
+        width: 100%;
+    }
+    label.choice {
+        cursor: pointer;
+
+        input {
+            accent-color: var(--action);
+        }
+    }
+    .choice:has(:checked) {
+        background: var(--selected);
+    }
+    .choice:hover,
+    .choice:focus-within {
+        background: var(--hover);
+    }
+    .choice > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    small {
+        display: block;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+    }
+    .actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+
+        small {
+            margin-right: auto;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+}

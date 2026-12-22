@@ -67,6 +67,78 @@ function open(data: Inventory = inventory, editing = false) {
     return { user: userEvent.setup(), onReload, refreshKeys, onSaved, onEditingChange };
 }
 const button = (name: string) => screen.getByRole('button', { name });
+
+it('reviews the right-clicked local key, not the selected key, and refreshes only after confirmation', async () => {
+    const local = { ...key, path: '~/.ssh/work', links: [] };
+    const invoke = vi.fn(async (command: string) => (command === 'preview_trash_key' ? 'approval' : undefined));
+
+    mockIPC(invoke);
+    const { user, refreshKeys } = open({ ...inventory, keys: [key, local] });
+
+    fireEvent.contextMenu(button(local.path));
+    await user.click(await screen.findByText('Move to Trash…'));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    expect(dialog.getByText(local.path)).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('preview_trash_key', {
+        path: local.path,
+        revision: 'current',
+        fingerprint: key.fingerprint,
+    });
+    expect(refreshKeys).not.toHaveBeenCalled();
+
+    await user.click(await dialog.findByRole('button', { name: 'Move to Trash' }));
+
+    expect(invoke).toHaveBeenCalledWith('trash_key', { id: 'approval' });
+    await waitFor(() => expect(refreshKeys).toHaveBeenCalledOnce());
+});
+
+it('lists attached hosts instead of offering to trash their key', async () => {
+    const local = { ...key, path: '~/.ssh/work' };
+    const invoke = vi.fn();
+    mockIPC(invoke);
+
+    const { user } = open({ ...inventory, keys: [local] });
+
+    fireEvent.contextMenu(button(local.path));
+    await user.click(await screen.findByText('Move to Trash…'));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    expect(dialog.getByText('work')).toBeDefined();
+    expect(dialog.queryByRole('button', { name: 'Move to Trash' })).toBeNull();
+
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(invoke).not.toHaveBeenCalled();
+});
+
+it('keeps external files read-only and explains an incomplete PEM in the row and inspector', async () => {
+    const broken: KeyEntry = { ...key, status: 'invalid', kind: 'unknown', reason: 'incompletePem', fingerprint: null };
+
+    const { user } = open({ ...inventory, keys: [broken] });
+
+    const row = button(key.path);
+    const reason = row.getAttribute('aria-description');
+
+    expect(reason).toMatch(/END/);
+    expect(within(screen.getByRole('region', { name: key.path })).getByText(reason ?? '')).toBeDefined();
+
+    const warning = row.querySelector('.key-warning');
+
+    if (!warning) throw new Error('Missing key warning');
+
+    await user.hover(warning);
+    // jsdom treats manual popovers as hidden even when the SDK opens them.
+    const tip = await screen.findByRole('tooltip', { hidden: true });
+
+    await waitFor(() => expect(tip.hasAttribute('data-open')).toBe(true));
+    expect(tip.textContent).toBe(reason);
+    await user.unhover(warning);
+    fireEvent.contextMenu(row);
+    expect(await screen.findByText('Copy path')).toBeDefined();
+    expect(screen.queryByText('Move to Trash…')).toBeNull();
+});
 afterEach(() => {
     cleanup();
     clearMocks();
@@ -83,6 +155,7 @@ it('validates masked confirmation and refreshes keys only after generation', asy
 
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name: 'Generate' });
+    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
     const password = dialog.getByLabelText('Passphrase');
     const confirm = dialog.getByLabelText('Confirm passphrase');
 
@@ -108,8 +181,69 @@ it('validates masked confirmation and refreshes keys only after generation', asy
         comment: 'office',
         passphrase: 'test',
         allowEmpty: false,
+        algorithm: 'ed25519',
+        format: 'openssh',
     });
     expect(refreshKeys).toHaveBeenCalledOnce();
+});
+
+it('defaults to an unencrypted Ed25519 key and offers compatible formats', async () => {
+    const invoke = vi.fn(() => pair);
+    mockIPC(invoke);
+    const { user } = open();
+
+    await user.click(button('Generate'));
+    const dialog = within(screen.getByRole('dialog'));
+    const algorithm = dialog.getByLabelText('Algorithm');
+    const format = dialog.getByLabelText('Private key format');
+    expect(dialog.getByText(/Without a passphrase/)).toBeDefined();
+    expect(dialog.queryByLabelText('Passphrase')).toBeNull();
+    expect(within(format).queryByRole('option', { name: 'PEM' })).toBeNull();
+
+    await user.selectOptions(algorithm, 'rsa');
+    await user.selectOptions(format, 'pem');
+    await user.click(dialog.getByRole('button', { name: 'About the selected algorithm and format' }));
+    expect(screen.getByText(/RSA uses .*PKCS#8/)).toBeDefined();
+    await user.type(dialog.getByLabelText('File name'), 'work key');
+    await user.click(dialog.getByRole('button', { name: 'Generate' }));
+
+    expect(await dialog.findByText(pair.fingerprint)).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('generate_key', {
+        name: 'work-key',
+        comment: '',
+        passphrase: '',
+        allowEmpty: true,
+        algorithm: 'rsa',
+        format: 'pem',
+    });
+});
+
+it('dismisses import help when clicking outside', async () => {
+    const { user } = open();
+    const help = button('About importing keys');
+
+    await user.click(help);
+    expect(screen.getByText(/Import or drop private keys/)).toBeDefined();
+    await user.click(button('Generate'));
+    expect(screen.queryByText(/Import or drop private keys/)).toBeNull();
+});
+
+it('dismisses generation help without submitting or closing the form', async () => {
+    const invoke = vi.fn(() => pair);
+    mockIPC(invoke);
+    const { user } = open();
+
+    await user.click(button('Generate'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Generate key' }));
+    const help = dialog.getByRole('button', { name: 'About the selected algorithm and format' });
+
+    await user.click(help);
+    expect(screen.getByText(/Ed25519 is compact and recommended/)).toBeDefined();
+    expect(invoke).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText(/Ed25519.*recommended/i)).toBeNull();
+    expect(dialog.getByLabelText('File name')).toBeDefined();
+    expect(invoke).not.toHaveBeenCalled();
 });
 
 it('opens a fresh form when Generate is pressed before the success dialog finishes exiting', async () => {
@@ -123,7 +257,6 @@ it('opens a fresh form when Generate is pressed before the success dialog finish
     const dialog = within(screen.getByRole('dialog'));
 
     await user.type(dialog.getByLabelText('File name'), 'work');
-    await user.click(dialog.getByRole('checkbox'));
     await user.click(dialog.getByRole('button', { name: 'Generate' }));
 
     const done = await dialog.findByRole('button', { name: 'Done' });
@@ -131,9 +264,9 @@ it('opens a fresh form when Generate is pressed before the success dialog finish
     fireEvent.click(done);
     fireEvent.click(trigger);
 
-    const next = within(await screen.findByRole('dialog', { name: 'Generate Ed25519 key' }));
+    const next = within(await screen.findByRole('dialog', { name: 'Generate key' }));
 
-    expect(next.getByLabelText('Passphrase')).toBeDefined();
+    expect(next.queryByLabelText('Passphrase')).toBeNull();
     expect(next.queryByText(pair.fingerprint)).toBeNull();
 });
 
@@ -150,7 +283,6 @@ it('limits public comments to 1024 UTF-8 bytes before invoking generation', asyn
     const comment = dialog.getByLabelText('Public comment (optional)');
 
     await user.type(dialog.getByLabelText('File name'), 'work');
-    await user.click(dialog.getByRole('checkbox'));
     await user.click(comment);
     await user.paste('é'.repeat(512) + 'x');
     await user.click(submit);
@@ -162,12 +294,13 @@ it('limits public comments to 1024 UTF-8 bytes before invoking generation', asyn
     expect(await dialog.findByText(pair.fingerprint)).toBeDefined();
 });
 
-it('clears secrets on cancellation and requires explicit consent for an unencrypted pair', async () => {
+it('clears secrets on cancellation and when passphrase protection is switched off', async () => {
     const invoke = vi.fn().mockRejectedValueOnce('collision').mockResolvedValue(pair);
     mockIPC(invoke);
     const { user, refreshKeys } = open();
 
     await user.click(button('Generate'));
+    await user.click(screen.getByRole('checkbox', { name: 'Protect with a passphrase' }));
     await user.type(screen.getByLabelText('Passphrase'), 'discard');
     await user.click(button('Cancel'));
     await waitFor(() => expect(screen.queryByLabelText('Passphrase')).toBeNull());
@@ -180,8 +313,9 @@ it('clears secrets on cancellation and requires explicit consent for an unencryp
 
     expect(dialog.queryByDisplayValue('discard')).toBeNull();
     await user.type(name, '../work');
+    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
     await user.type(dialog.getByLabelText('Passphrase'), 'discard');
-    await user.click(dialog.getByRole('checkbox'));
+    await user.click(dialog.getByRole('checkbox', { name: 'Protect with a passphrase' }));
     await user.click(submit);
     expect(dialog.getByText('Enter a file name without a path.')).toBeDefined();
     expect(invoke).not.toHaveBeenCalled();
@@ -199,6 +333,8 @@ it('clears secrets on cancellation and requires explicit consent for an unencryp
         comment: '',
         passphrase: '',
         allowEmpty: true,
+        algorithm: 'ed25519',
+        format: 'openssh',
     });
 });
 
@@ -245,13 +381,124 @@ it('appends a locked key without replacing existing identities', async () => {
     expect(screen.queryByRole('button', { name: `Assign ${key.path}` })).toBeNull();
     await user.click(button('/tmp/other'));
     await user.click(button('Assign /tmp/other'));
-    await user.selectOptions(screen.getByRole('combobox'), '0');
+    await user.click(screen.getByRole('checkbox', { name: /work/ }));
+    await user.click(button('Review changes'));
     await user.click(button('Cancel'));
     await user.click(button('Assign /tmp/other'));
-    await user.selectOptions(screen.getByRole('combobox'), '0');
+    await user.click(screen.getByRole('checkbox', { name: /work/ }));
+    await user.click(button('Review changes'));
     expect(screen.getByDisplayValue('~/.ssh/keep')).toBeDefined();
     expect(screen.getByDisplayValue('~/Work Key')).toBeDefined();
     expect(screen.getByDisplayValue('/tmp/other')).toBeDefined();
+});
+
+it.each(['staging', 'work'])('retains the selected declaration when the second alias is %s', async (alias) => {
+    const other = { ...report.blocks[0], aliases: [alias], line: 5 };
+    const hostReport: HostReport = { ...report, blocks: [...report.blocks, other] };
+    const data = { ...inventory, keys: [{ ...key, links: [] }] };
+    const saved: SaveResult = {
+        report: { ...hostReport, blocks: [report.blocks[0], { ...other, line: 6 }] },
+        backup: null,
+        workspacePending: false,
+    };
+    const invoke = vi.fn((command: string) =>
+        command === 'save_host'
+            ? saved
+            : {
+                  id: 'approved',
+                  file,
+                  line: 1,
+                  earlier: [],
+                  diff: [{ kind: 'add', line: 2, text: 'IdentityFile key' }],
+              },
+    );
+
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <KeyList
+                onImport={vi.fn()}
+                importing={false}
+                report={hostReport}
+                inventory={data}
+                onReload={vi.fn()}
+                refreshKeys={vi.fn()}
+                onSaved={vi.fn()}
+                editing={false}
+                onEditingChange={vi.fn()}
+            />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(button(`Assign ${key.path}`));
+    const assignment = within(screen.getByRole('dialog'));
+
+    expect(assignment.getByText(key.path)).toBeDefined();
+    await user.type(screen.getByRole('searchbox', { name: 'Search hosts' }), 'work');
+    await user.click(screen.getByRole('checkbox', { name: /work.*:1$/ }));
+    await user.clear(screen.getByRole('searchbox', { name: 'Search hosts' }));
+    await user.click(screen.getByRole('checkbox', { name: /:5$/ }));
+    expect(assignment.getByText('Selected: 2')).toBeDefined();
+    await user.click(button('Review changes'));
+    await user.click(button('Preview changes'));
+    await user.click(await screen.findByRole('button', { name: 'Save changes' }));
+    await user.click(await screen.findByRole('button', { name: 'Preview changes' }));
+    expect(invoke).toHaveBeenLastCalledWith('preview_host_block', {
+        session: expect.objectContaining({
+            row: 1,
+            draft: expect.objectContaining({ identities: expect.arrayContaining([key.path]) }),
+        }),
+    });
+});
+
+it('follows a changed selected key path without losing the list', async () => {
+    const props = {
+        onImport: vi.fn(),
+        importing: false,
+        report,
+        inventory,
+        onReload: vi.fn(),
+        refreshKeys: vi.fn(),
+        onSaved: vi.fn(),
+        editing: false,
+        onEditingChange: vi.fn(),
+    };
+    const view = render(
+        <Providers>
+            <KeyList {...props} selectedPath={key.path} />
+        </Providers>,
+    );
+
+    expect(button(key.path).getAttribute('aria-pressed')).toBe('true');
+    view.rerender(
+        <Providers>
+            <KeyList {...props} selectedPath="/tmp/other" />
+        </Providers>,
+    );
+    await waitFor(() => expect(button('/tmp/other').getAttribute('aria-pressed')).toBe('true'));
+});
+
+it('offers permission repair only for unsafe private keys', async () => {
+    const invoke = vi.fn(() => undefined);
+
+    mockIPC(invoke);
+    const local = { ...key, path: '~/.ssh/work' };
+    const { user, refreshKeys } = open({
+        ...inventory,
+        keys: [
+            { ...key, status: 'unsafe' },
+            { ...local, status: 'unsafe' },
+        ],
+    });
+
+    expect(screen.queryByRole('button', { name: 'Fix permissions' })).toBeNull();
+    await user.click(button(local.path));
+
+    await user.click(button('Fix permissions'));
+    expect(invoke).toHaveBeenCalledWith('fix_key_permissions', { path: local.path });
+    await waitFor(() => expect(refreshKeys).toHaveBeenCalledOnce());
 });
 
 it('does not offer edits with stale rows or another active draft', () => {

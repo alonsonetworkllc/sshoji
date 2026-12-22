@@ -20,13 +20,11 @@ Domain: hosts. Inspect and edit OpenSSH host entries
 Map:
   - docs/wiki/hosts.md
 
-Business:
-  - docs/business/ssh-workspace.md
-
 Designs:
   - docs/design/ssh-workspace.md
 
 Related:
+  - docs/wiki/connections.md
   - docs/wiki/desktop.md
   - docs/wiki/keys.md
   - docs/wiki/workspace.md

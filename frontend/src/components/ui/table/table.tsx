@@ -1,5 +1,5 @@
 import type { ReactTable, RowData, TableFeatures } from '@tanstack/react-table';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import * as m from 'motion/react-m';
 import { press } from '@/core/motion';
 
@@ -9,7 +9,9 @@ interface TableProps<Features extends TableFeatures, Data extends RowData> {
     name: (item: Data) => string;
     describe?: (item: Data) => string;
     selected: string;
-    select: (id: string) => void;
+    selection: Readonly<Record<string, boolean>>;
+    select: (id: string, shift: boolean, toggle: boolean) => void;
+    wrapRow?: (item: Data, button: ReactNode, rowId: string) => ReactNode;
 }
 
 export function Table<Features extends TableFeatures, Data extends RowData>({
@@ -18,7 +20,9 @@ export function Table<Features extends TableFeatures, Data extends RowData>({
     name,
     describe,
     selected,
+    selection,
     select,
+    wrapRow,
 }: TableProps<Features, Data>) {
     const { rows } = table.getRowModel();
 
@@ -48,33 +52,37 @@ export function Table<Features extends TableFeatures, Data extends RowData>({
 
         if (!row) return;
 
-        select(row.id);
+        select(row.id, event.shiftKey, false);
         event.currentTarget.closest('tbody')?.rows[next]?.querySelector('button')?.focus();
     }
 
     return (
         <table aria-label={label}>
             <tbody>
-                {rows.map((row, index) => (
-                    <tr key={row.id}>
-                        <td>
-                            <m.button
-                                type="button"
-                                aria-label={name(row.original)}
-                                aria-description={describe?.(row.original)}
-                                aria-pressed={row.id === selected}
-                                tabIndex={row.id === selected ? 0 : -1}
-                                onKeyDown={(event) => navigate(event, index)}
-                                onClick={() => select(row.id)}
-                                {...press}
-                            >
-                                {row.getAllCells().map((cell) => (
-                                    <table.FlexRender key={cell.id} cell={cell} />
-                                ))}
-                            </m.button>
-                        </td>
-                    </tr>
-                ))}
+                {rows.map((row, index) => {
+                    const button = (
+                        <m.button
+                            type="button"
+                            aria-label={name(row.original)}
+                            aria-description={describe?.(row.original)}
+                            aria-pressed={selection[row.id] || row.id === selected}
+                            tabIndex={row.id === selected ? 0 : -1}
+                            onKeyDown={(event) => navigate(event, index)}
+                            onClick={(event) => select(row.id, event.shiftKey, event.metaKey || event.ctrlKey)}
+                            {...press}
+                        >
+                            {row.getAllCells().map((cell) => (
+                                <table.FlexRender key={cell.id} cell={cell} />
+                            ))}
+                        </m.button>
+                    );
+
+                    return (
+                        <tr key={row.id}>
+                            <td>{wrapRow ? wrapRow(row.original, button, row.id) : button}</td>
+                        </tr>
+                    );
+                })}
             </tbody>
         </table>
     );

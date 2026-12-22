@@ -1,0 +1,62 @@
+---
+type: Domain
+description: Test SSH public-key authentication for a saved host and identity without opening a shell.
+tags: [ssh, hosts, keys]
+---
+
+# Connections
+
+
+## What it does
+
+
+**Test connection** checks whether a known server accepts a configured key for the saved user. Unsaved edits do not affect the test. Success closes the session without opening a channel. It does not prove shell or file access.
+
+## How it works
+
+
+Rust verifies the server key before it attempts public-key authentication.
+
+```mermaid
+flowchart TD
+    %% source: docs/design/ssh-workspace.md
+    %% source: src-tauri/src/domains/connections/use_cases/test_connection.rs
+    %% source: src-tauri/src/domains/connections/planner.rs
+    %% source: src-tauri/src/domains/connections/transport.rs
+    A["read::execute reads the saved configuration"] --> B{"Can planner::plan resolve the host and key?"}
+    B -->|No| C["Return the reason without connecting"]
+    B -->|Yes| D["transport::authenticated_session checks local files and starts SSH"]
+    D --> E{"Does the server key match known_hosts?"}
+    E -->|No| F["Return HostKey without authenticating"]
+    E -->|Yes| G["userauth_pubkey_memory tries the configured key"]
+    G -->|Accepted| H["Drop the session and return Success"]
+    G -->|Rejected| I["Return Authentication"]
+```
+
+The button stays disabled while the request runs. Its icon and tooltip report the outcome. Changing the report revision, host row or identity clears the result and prevents a late reply from appearing on the new selection.
+
+## Where it lives
+
+
+| Path | Responsibility |
+|---|---|
+| [`frontend/src/app/connections/`](../../frontend/src/app/connections) | Test button, request state and English and Spanish messages. |
+| [`src-tauri/src/domains/connections/use_cases/test_connection.rs`](../../src-tauri/src/domains/connections/use_cases/test_connection.rs) | Read the current host report and return the test outcome. |
+| [`src-tauri/src/domains/connections/planner.rs`](../../src-tauri/src/domains/connections/planner.rs) | Resolve inherited settings and check the selected identity. |
+| [`src-tauri/src/domains/connections/transport.rs`](../../src-tauri/src/domains/connections/transport.rs) | Check file permissions, enforce the network deadline and authenticate. |
+| [`frontend/tests/connections.test.tsx`](../../frontend/tests/connections.test.tsx) | Cover selection changes, retries and refusal messages. |
+| [`src-tauri/src/domains/connections/loopback_tests.rs`](../../src-tauri/src/domains/connections/loopback_tests.rs) | Exercise authentication and unknown server keys against a local SSH server. |
+
+## Constraints
+
+
+- The report must be current, ready, trusted and free of diagnostics. Select a single literal alias. A `Match` block or conditional block anywhere in the report prevents testing.
+- The first applicable `HostName`, `User` and `Port` values win in source order. The host defaults to the alias and the port to `22`. `User` is required. Of the additional directives, only `ServerAliveInterval` and `ServerAliveCountMax` are tolerated. The test runs no hooks, commands or forwarding.
+- Without an explicit selection, exactly one `IdentityFile` must apply. A selected path must resolve to an assigned key. The test never prompts for credentials or tries another key.
+- The test requires an unlocked private key with restrictive file permissions. SSHUI cannot test passphrase-protected keys.
+- The server key must already be in `~/.ssh/known_hosts`. A nonstandard port requires a `[host]:port` entry. The test never adds a server key. DNS, TCP connection, SSH handshake and authentication share a 10-second deadline.
+
+## Coupling
+
+
+[Hosts](hosts.md) owns the report, matching rules and identity path resolution. [Keys](keys.md) supplies the private-key loader and classifier. [Desktop](desktop.md) exposes `test_connection` with `revision`, `row` and an optional `path`. Keep `Outcome` in [`src-tauri/src/domains/connections/mod.rs`](../../src-tauri/src/domains/connections/mod.rs) aligned with the frontend result labels and icons. For unsupported directives, Rust returns only a recognized name, never its value.

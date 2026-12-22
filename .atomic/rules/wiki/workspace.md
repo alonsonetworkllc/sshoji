@@ -3,11 +3,13 @@
 description: "Domain: workspace. Organize machines in local storage"
 globs:
   - "frontend/src/app/workspace/**"
+  - "frontend/tests/item-menu.test.tsx"
   - "frontend/tests/organize.test.tsx"
   - "frontend/tests/workspace.test.tsx"
   - "src-tauri/src/domains/workspace/**"
 paths:
   - "frontend/src/app/workspace/**"
+  - "frontend/tests/item-menu.test.tsx"
   - "frontend/tests/organize.test.tsx"
   - "frontend/tests/workspace.test.tsx"
   - "src-tauri/src/domains/workspace/**"

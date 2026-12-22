@@ -10,7 +10,7 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 
 
 - **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax.
-- **Non-goals:** Running terminal sessions, connecting to servers, testing credentials, installing remote keys, managing an agent, editing system configuration or syncing secrets.
+- **Non-goals:** Running terminal sessions, transferring files, installing remote keys, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
 
@@ -28,7 +28,7 @@ The user can put `reports` in Finance, add a note and choose an icon. Reopening 
 
 Choose **Hosts** or **Keys** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. **Reload** reads the files again.
 
-In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change an SSH setting. **Organize** changes local details, group membership and annotations. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
+In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
 ## Business rules
 
@@ -56,7 +56,7 @@ The two stores answer different questions. Neither replaces the other.
 |---|---|---|
 | What settings were declared? | User config and permitted includes | Blocks, ordered directives, locations and diagnostics |
 | Which keys are referenced or available? | Identity directives and user-approved local files | Paths, public fingerprints where available and status |
-| How did I organize this machine? | App-local SQLite | Description, icon, annotations and group memberships |
+| How did I organize this machine? | App-local SQLite | Description, icon, color, annotations and group memberships |
 
 ### Inspect and edit hosts
 
@@ -65,9 +65,13 @@ The desktop calls `read_hosts()` without arguments. Rust reads `~/.ssh/config` a
 
 [OpenSSH](https://man.openbsd.org/ssh_config) normally takes the first value it finds. Multiple `IdentityFile` directives accumulate. Preserve order, quoting, comments, source boundaries and unrecognized options. A list sort must never become file order. Expand permitted includes in place, detect cycles and report partial reads. Never run config-supplied commands, including `Match exec`, to discover settings. Label anything that cannot be resolved statically.
 
-**New host** appends a declaration to `~/.ssh/config`. Editing an existing host changes one `Host` block in its original file, even when several blocks use the same alias. A shared header stays together. `Host *` matches every host. Check the scope of a rule before changing it. Global settings outside a block, conditional declarations, blocks that contain `Include` and files included more than once are read-only. The inspector shows why a block is read-only.
+**New host** opens a blank inspector beside the list. Fill in the alias, connection settings, directives and identity files in the same places as for an existing host. Approving the review appends a declaration to `~/.ssh/config`.
 
-Edit the alias, connection settings and identity paths where they appear. The inspector lists additional directives in source order. It shows recognized scalar values but hides arbitrary arguments until you reveal them. Edit settings with switches, number fields or text fields. Values like `5m` and `accept-new` stay as text.
+Editing an existing host changes one `Host` block in its original file, even when several blocks use the same alias. A shared header stays together. `Host *` matches every host. Check the scope of a rule before changing it. Global settings outside a block, conditional declarations, blocks that contain `Include` and files included more than once are read-only. The inspector shows why a block is read-only.
+
+Edit the alias and connection values in the inspector. Open an identity to see its key, or pick a replacement. Use the minus control to remove an additional directive. The inspector keeps source order and hides arbitrary arguments until you reveal them. Values like `5m` and `accept-new` stay as text.
+
+**All Hosts** represents `Host *`, not a connection target. Right-click a writable, single-alias host to review deletion of its declaration. Shared headers and patterns are not eligible. Removing a host from a group changes only local metadata.
 
 **Save** and **Cancel** appear when a value changes. Save opens a review dialog over the draft. **Back to edit** or Escape closes the dialog without discarding changes. **Save changes** writes the reviewed diff. Cancel in the inspector restores the original values in the same pane. Reverting all changes also lets you switch hosts again.
 
@@ -97,7 +101,13 @@ The first save creates a private config if it is missing. An inaccessible or mal
 ### Organize machines
 
 
-Choose **Organize** next to a literal alias to give it an icon, description, notes and group memberships. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing a setting still affects every alias on the shared SSH block. Choose **Manage groups** to change groups or reassign notes after an external edit. Deleting a group removes memberships, not machines or SSH settings.
+Double-click or right-click the icon beside a host alias to choose its icon and color. **Done** saves the choice locally. In **Details & notes**, edit the description, icon, color and groups together, then choose **Save details**.
+
+Type directly in a note to change it or in **New annotation** to add one. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
+
+Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
+
+Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The preview shows how many items will move together. Existing group memberships stay intact.
 
 The workspace lives in `workspace.sqlite3` in the app data directory. Organization changes never write to SSH files. Each annotation belongs to one machine.
 
@@ -107,6 +117,8 @@ erDiagram
     MACHINE ||--o| PENDING_RENAME : awaits
     MACHINE ||--o{ MEMBERSHIP : participates_in
     GROUP_NAME ||--o{ MEMBERSHIP : includes
+    GROUP_NAME ||--o{ KEY_MEMBERSHIP : includes
+    KEY_METADATA ||--o{ KEY_MEMBERSHIP : participates_in
 ```
 
 Give each annotated or grouped machine a stable local identity independent of file position and destination. Store an optional description and icon on that identity. Number annotations within their machine. Retain the link through an in-app rename. Never infer a match from a shared destination. If the link becomes ambiguous, hold the metadata for explicit reassignment.
@@ -131,9 +143,24 @@ On macOS, drop private keys onto the window or use the import picker in **Keys**
 
 If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
 
-To create an Ed25519 pair on macOS, choose **Generate** in **Keys**. Enter a file name, an optional public comment and a passphrase. Confirm the passphrase, or explicitly choose to leave the private key unencrypted. If either the private name or its `.pub` companion already exists, choose a different name. After creation, compare the public fingerprint and assign the key separately.
+Choose **Generate** in **Keys**. Enter a file name. Spaces become dashes. Ed25519 is the default. RSA and ECDSA also support PEM as a private file format. Without passphrase protection, anyone who can read the file can use it. Turn protection on to enter and confirm a passphrase. If either the private name or its `.pub` companion already exists, choose a different name.
+
+Use **+** under Hosts to search for assignments. Review the diff for each host. The trash button removes only the assignment. Permission repair restricts an eligible private file to its owner (`0600`).
+
+Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. On macOS, confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. SSHUI checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
 
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
+
+### Test a connection
+
+
+Test the saved configuration, not an unsaved draft. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a channel. It does not prove shell or file access.
+
+Keep connection planning and establishing an authenticated session separate from the action that uses it. A future file-transfer action can reuse these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
+
+Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials or add a server to `known_hosts`.
+
+A test has a ten-second network deadline. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, unsupported trust markers and unprotected credentials stop the test before authentication.
 
 ## Alternatives and tradeoffs
 
@@ -150,6 +177,6 @@ Choose targeted edits. The [OpenSSH configuration rules](https://man.openbsd.org
 ## Open decisions
 
 
-Use `choose_key_import` for a native picker. Native drops and picker selections start the same import. `import_key` resolves a conflict by session ID and optional new basename. `generate_key` takes a basename, comment, passphrase and explicit permission for an empty passphrase. No new database tables are needed.
+Use `choose_key_import` for a native picker. Native drops and picker selections start the same import. `import_key` resolves a conflict by session ID and optional new basename. `generate_key` takes a basename, algorithm, format, comment, passphrase and permission for an empty passphrase.
 
 Verify private file creation on each target OS before enabling key writes there.

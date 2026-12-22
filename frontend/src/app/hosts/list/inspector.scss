@@ -57,15 +57,15 @@
                 font: var(--small);
                 color: var(--muted);
             }
-            &:hover {
-                background: var(--hover);
-            }
             &:focus {
                 background: var(--paper);
                 outline: var(--focus);
                 outline-offset: 0;
             }
         }
+    }
+    .field:not(:has(label:hover)) input:enabled:hover:not(:focus) {
+        background: var(--hover);
     }
     .title,
     .path {
@@ -83,10 +83,33 @@
         min-height: 0;
         font: var(--title);
         letter-spacing: var(--tracking-title);
+
+        &::placeholder {
+            font: inherit;
+        }
+    }
+    .settings .directive {
+        position: relative;
+        .field {
+            padding-inline-end: var(--control);
+        }
+        > button {
+            position: absolute;
+            inset-inline-end: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            &:hover {
+                background: var(--hover);
+            }
+        }
     }
     .settings .field {
         display: grid;
-        grid-template-columns: minmax(0, auto) minmax(40%, 1fr);
+        grid-template-columns: min(35%, var(--term)) minmax(0, 1fr);
         align-items: center;
         padding-block: var(--space-1);
         column-gap: var(--space-2);
@@ -107,13 +130,25 @@
         background: var(--card);
         border: var(--divider);
         border-radius: var(--radius-panel);
-        .field,
-        code {
-            flex: 1;
-            min-width: var(--bar);
+        > button,
+        > code {
+            flex: 1 1 var(--bar);
+            min-width: 0;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            text-align: start;
+            justify-content: start;
+            font: var(--code);
         }
-        button {
-            min-width: var(--control);
+        .identity-actions {
+            display: flex;
+            margin-inline-start: auto;
+            button {
+                width: var(--control);
+            }
+            button:last-child:enabled:hover {
+                color: var(--danger);
+            }
         }
         & + .path {
             margin-top: var(--space-1);

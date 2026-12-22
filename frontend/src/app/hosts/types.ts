@@ -64,6 +64,7 @@ export interface BlockRequest {
 }
 
 export interface EditorSession extends BlockRequest {
+    delete?: boolean;
     draft: HostDraft;
     source?: Source & { repeated: boolean };
 }

@@ -1,7 +1,7 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { LayoutGroup } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { fadeIn } from '@/core/motion';
 import './style.scss';
 
@@ -15,27 +15,31 @@ interface Section {
 }
 
 interface Props {
-    brand: ReactNode;
+    sidebarToggle: ReactNode;
+    collapsed: boolean;
     footer?: ReactNode;
     label: string;
     sections: [Section, ...Section[]];
+    active: string;
+    onSelect: (section: string) => void;
 }
 
-export function SidebarTabs({ brand, label, sections, footer }: Props) {
+export function SidebarTabs({ sidebarToggle, collapsed, label, sections, footer, active, onSelect }: Props) {
     const group = useId();
-    const [active, setActive] = useState(sections[0].value);
 
     return (
         <Tabs
             className="tabs"
             value={active}
             onValueChange={(value) => {
-                if (value) setActive(value);
+                if (value) onSelect(value);
             }}
             orientation="vertical"
         >
-            <aside>
-                {brand}
+            <div className="window-controls" data-tauri-drag-region="">
+                {sidebarToggle}
+            </div>
+            <aside hidden={collapsed}>
                 <LayoutGroup id={group}>
                     <TabsList aria-label={label}>
                         {sections.map(({ value, icon, label }) => (

@@ -1,8 +1,10 @@
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
-import { useIsPresent } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { RefObject } from 'react';
-import { fadeIn, press, riseIn } from '@/core/motion';
+import { CheckboxField } from '@/components/ui/field/checkbox';
+import { SelectField } from '@/components/ui/field/select';
+import { HelpPopover } from '@/components/ui/popover/help';
+import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useGenerate } from './use-generate';
 import './style.scss';
@@ -15,29 +17,29 @@ interface Props {
 
 export function GenerateKey({ trigger, refreshKeys, close }: Props) {
     const { t } = useLocalize();
-    const present = useIsPresent();
-    const { form, pair, error, pending, unencrypted, toggle, cancel } = useGenerate(refreshKeys, close);
+
+    const { form, pair, error, pending, unencrypted, algorithm, format, chooseAlgorithm, toggle, cancel } = useGenerate(
+        refreshKeys,
+        close,
+    );
 
     return (
         <Dialog
-            open={present}
+            open
             container={document.body}
             onOpenChange={(open) => {
-                if (!open && present) cancel();
+                if (!open) cancel();
             }}
             dismissible={!pending}
             closeOnOutsidePress={false}
         >
-            <DialogBackdrop className="generation-shade" render={<m.div {...fadeIn} exit={fadeIn.initial} />} />
+            <DialogBackdrop />
             <DialogContent
                 inline={!('showPopover' in HTMLElement.prototype)}
                 initialFocus="input"
                 finalFocus={() => trigger.current}
-                inert={!present}
-                aria-hidden={!present}
                 aria-busy={pending}
                 className="generation"
-                render={<m.div {...riseIn} exit={riseIn.initial} />}
             >
                 <DialogTitle>{t(pair ? 'keys.generation.success' : 'keys.generation.title')}</DialogTitle>
                 {pair ? (
@@ -63,13 +65,57 @@ export function GenerateKey({ trigger, refreshKeys, close }: Props) {
                 ) : (
                     <form.AppForm>
                         <form.Form>
-                            <fieldset disabled={pending}>
+                            <fieldset className="form-fields" disabled={pending}>
                                 <form.AppField name="name">
                                     {(field) => <field.TextField label={t('keys.generation.name')} required />}
                                 </form.AppField>
                                 <form.AppField name="comment">
                                     {(field) => <field.TextField label={t('keys.generation.comment')} />}
                                 </form.AppField>
+                                <div className="generation-options">
+                                    <div className="form-row">
+                                        <form.AppField name="algorithm">
+                                            {() => (
+                                                <SelectField
+                                                    label={t('keys.generation.algorithm')}
+                                                    onChange={chooseAlgorithm}
+                                                >
+                                                    <option value="ed25519">Ed25519</option>
+                                                    <option value="rsa">RSA</option>
+                                                    <option value="ecdsa">ECDSA</option>
+                                                </SelectField>
+                                            )}
+                                        </form.AppField>
+                                        <form.AppField name="format">
+                                            {() => (
+                                                <SelectField label={t('keys.generation.format')}>
+                                                    <option value="openssh">OpenSSH</option>
+                                                    {algorithm !== 'ed25519' && <option value="pem">PEM</option>}
+                                                </SelectField>
+                                            )}
+                                        </form.AppField>
+                                    </div>
+                                    <HelpPopover label={t('keyList.algorithmInfo')}>
+                                        {algorithm === 'ed25519' && t('keys.generation.ed25519Info')}
+                                        {algorithm === 'rsa' && t('keys.generation.rsaInfo')}
+                                        {algorithm === 'ecdsa' && t('keys.generation.ecdsaInfo')}{' '}
+                                        {t(
+                                            format === 'pem'
+                                                ? 'keys.generation.pemInfo'
+                                                : 'keys.generation.opensshInfo',
+                                        )}
+                                    </HelpPopover>
+                                </div>
+                                <form.AppField name="allowEmpty">
+                                    {() => (
+                                        <CheckboxField
+                                            label={t('keys.generation.protect')}
+                                            inverted
+                                            onChange={toggle}
+                                        />
+                                    )}
+                                </form.AppField>
+                                {unencrypted && <p className="warning">{t('keys.generation.warning')}</p>}
                                 {!unencrypted && (
                                     <>
                                         <form.AppField name="passphrase">
@@ -92,20 +138,12 @@ export function GenerateKey({ trigger, refreshKeys, close }: Props) {
                                         </form.AppField>
                                     </>
                                 )}
-                                <form.AppField name="allowEmpty">
-                                    {(field) => (
-                                        <label className="consent">
-                                            <input
-                                                type="checkbox"
-                                                checked={field.state.value}
-                                                onChange={(event) => toggle(event.target.checked)}
-                                            />
-                                            {t('keys.generation.allowEmpty')}
-                                        </label>
-                                    )}
-                                </form.AppField>
                             </fieldset>
-                            {error && <p role="alert">{t(error)}</p>}
+                            {error && (
+                                <p className="warning" role="alert">
+                                    {t(error)}
+                                </p>
+                            )}
                             <footer>
                                 <m.button type="button" disabled={pending} onClick={cancel} {...press}>
                                     {t('keys.cancelImport')}

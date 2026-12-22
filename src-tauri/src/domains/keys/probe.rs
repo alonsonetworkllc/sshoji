@@ -7,7 +7,7 @@ use ssh_key::{
 };
 use zeroize::Zeroizing;
 
-use super::types::{KeyEntry, Kind, Status};
+use super::types::{KeyEntry, Kind, Reason, Status};
 use crate::domains::hosts::Directory;
 
 mod pem;
@@ -59,29 +59,36 @@ pub(super) fn directory(path: &Path) -> io::Result<Pinned> {
     })
 }
 
-pub(super) fn inspect(path: &Path, display: String) -> KeyEntry {
+pub(crate) fn inspect(path: &Path, display: String) -> KeyEntry {
     let mut entry = empty(display);
     if let Err(error) = read(path, &mut entry) {
         entry.status = match error.kind() {
             ErrorKind::NotFound => Status::Missing,
             _ => Status::Unreadable,
         };
+        entry.reason = Some(match error.kind() {
+            ErrorKind::NotFound => Reason::Missing,
+            ErrorKind::FileTooLarge => Reason::TooLarge,
+            ErrorKind::PermissionDenied => Reason::AccessDenied,
+            _ => Reason::Unreadable,
+        });
     }
     entry
 }
 
-pub(super) fn empty(display: String) -> KeyEntry {
+pub(crate) fn empty(display: String) -> KeyEntry {
     KeyEntry {
         path: display,
         kind: Kind::Unknown,
         status: Status::Invalid,
+        reason: Some(Reason::Malformed),
         algorithm: None,
         fingerprint: None,
         links: vec![],
     }
 }
 
-pub(super) fn load(path: &Path) -> io::Result<(std::fs::File, Zeroizing<Vec<u8>>)> {
+pub(crate) fn load(path: &Path) -> io::Result<(std::fs::File, Zeroizing<Vec<u8>>)> {
     let parent = directory(path.parent().ok_or(ErrorKind::InvalidInput)?)?;
     let (file, _) = parent
         .dir
@@ -101,7 +108,14 @@ pub(super) fn load(path: &Path) -> io::Result<(std::fs::File, Zeroizing<Vec<u8>>
 fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
     let (file, bytes) = load(path)?;
     if let Ok(text) = std::str::from_utf8(&bytes) {
-        classify(text.trim(), entry);
+        let text = text.trim();
+        if text.is_empty() {
+            entry.reason = Some(Reason::Empty);
+        } else {
+            classify(text, entry);
+        }
+    } else {
+        entry.reason = Some(Reason::Binary);
     }
     #[cfg(windows)]
     if matches!(entry.kind, Kind::Private) && !windows::private_to_user(&file) {
@@ -114,11 +128,42 @@ fn read(path: &Path, entry: &mut KeyEntry) -> io::Result<()> {
         if meta.mode() & 0o077 != 0 || meta.uid() != rustix::process::geteuid().as_raw() {
             entry.status = Status::Unsafe;
         }
+        #[cfg(target_os = "macos")]
+        if !crate::domains::hosts::no_grants(&file) {
+            entry.status = Status::Unsafe;
+        }
+    }
+    if entry.status == Status::Unsafe {
+        entry.reason = Some(Reason::UnsafePermissions);
     }
     Ok(())
 }
 
-pub(super) fn classify(text: &str, entry: &mut KeyEntry) {
+pub(crate) fn classify(text: &str, entry: &mut KeyEntry) {
+    if let Some(label) = text.lines().next().and_then(|line| {
+        line.strip_prefix("-----BEGIN ")
+            .and_then(|line| line.strip_suffix("-----"))
+    }) {
+        if !matches!(
+            label,
+            "OPENSSH PRIVATE KEY"
+                | "RSA PRIVATE KEY"
+                | "EC PRIVATE KEY"
+                | "PRIVATE KEY"
+                | "RSA PUBLIC KEY"
+                | "PUBLIC KEY"
+                | "ENCRYPTED PRIVATE KEY"
+        ) {
+            entry.reason = Some(Reason::Unsupported);
+            return;
+        }
+        let closing = format!("-----END {label}-----");
+        if !text.lines().any(|line| line == closing) {
+            entry.reason = Some(Reason::IncompletePem);
+            return;
+        }
+        entry.reason = Some(Reason::MalformedPem);
+    }
     if text.starts_with("-----BEGIN OPENSSH PRIVATE KEY-----") {
         if let Ok(key) = PrivateKey::from_openssh(text) {
             match (key.key_data(), key.kdf()) {
@@ -191,6 +236,7 @@ fn certificate(text: &str) -> Option<Certificate> {
 fn describe(entry: &mut KeyEntry, kind: Kind, key: &KeyData) {
     entry.kind = kind;
     entry.status = Status::Available;
+    entry.reason = None;
     entry.algorithm = Some(key.algorithm().to_string());
     entry.fingerprint = Some(key.fingerprint(HashAlg::Sha256).to_string());
 }

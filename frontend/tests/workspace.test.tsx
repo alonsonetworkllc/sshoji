@@ -1,7 +1,7 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
 import type { ImportResult } from '@/app/keys/types';
@@ -12,6 +12,81 @@ afterEach(() => {
     cleanup();
     clearMocks();
 });
+
+it.each([['alpha'], ['beta', 'alpha', '!excluded']])(
+    'updates only the chosen machine’s appearance for %s',
+    async (...aliases) => {
+        const file = '~/.ssh/config';
+        const machine = {
+            file,
+            attached: true,
+            id: 'm',
+            alias: 'alpha',
+            description: 'Build',
+            icon: '',
+            color: '',
+            groups: ['g'],
+            annotations: [],
+        };
+        const groups = [{ id: 'g', name: 'Production' }];
+        const others = aliases.includes('beta') ? [{ ...machine, id: 'b', alias: 'beta', description: 'Other' }] : [];
+        const writes: unknown[] = [];
+
+        mockIPC((command, args) => {
+            if (command === 'read_workspace') return { machines: [machine, ...others], groups };
+            if (command === 'read_keys') return { revision: 'rev', partial: false, keys: [] };
+            if (command === 'update_machine') {
+                writes.push(args);
+
+                return { machines: [{ ...machine, color: 'green', icon: 'database' }, ...others], groups };
+            }
+
+            return {
+                revision: 'rev',
+                status: 'ready',
+                diagnostics: [],
+                createReason: null,
+                blocks: [{ kind: 'host', file, line: 1, aliases, settings: [], conditions: [], readOnly: null }],
+            };
+        });
+
+        const user = userEvent.setup();
+        const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
+
+        render(
+            <Providers>
+                <RouterProvider router={router} />
+            </Providers>,
+        );
+
+        const symbol = await screen.findByRole('button', { name: 'Edit icon and color' });
+
+        async function pickAlias() {
+            if (others.length) await user.click(screen.getByRole('button', { name: 'alpha' }));
+        }
+
+        await user.click(screen.getByDisplayValue('Build'));
+        await user.tab();
+        await user.dblClick(symbol);
+        await pickAlias();
+        await user.click(screen.getByLabelText('Red'));
+        await user.keyboard('{Escape}');
+        expect(writes).toEqual([]);
+        fireEvent.contextMenu(symbol);
+        await pickAlias();
+        await user.click(screen.getByLabelText('Green'));
+        await user.click(screen.getByLabelText('Database'));
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        expect(writes).toEqual([
+            { revision: 'rev', id: 'm', description: 'Build', groups: ['g'], color: 'green', icon: 'database' },
+        ]);
+        expect(screen.queryByRole('button', { name: 'Save details' })).toBeNull();
+        await user.dblClick(screen.getByRole('button', { name: 'Edit icon and color' }));
+        await pickAlias();
+        expect(screen.getByRole('radio', { name: 'Database', checked: true })).toBeDefined();
+        expect(screen.getByRole('radio', { name: 'Green', checked: true })).toBeDefined();
+    },
+);
 
 it('refreshes key links after a host edit and preserves other explicit identities', async () => {
     const file = '~/.ssh/config';
@@ -37,13 +112,13 @@ it('refreshes key links after a host edit and preserves other explicit identitie
             return {
                 revision,
                 partial: false,
-                keys: paths.map((path) => ({
+                keys: [...paths, '~/.ssh/%h', '~/.ssh/another'].map((path) => ({
                     path,
                     kind: 'private',
                     status: 'available',
                     algorithm: 'ssh-ed25519',
                     fingerprint: null,
-                    links: [{ row: 0, alias: 'alpha', declared: path, origin: 'explicit' }],
+                    links: paths.includes(path) ? [{ row: 0, alias: 'alpha', declared: path, origin: 'explicit' }] : [],
                 })),
             };
         if (command === 'preview_host_block') {
@@ -73,10 +148,60 @@ it('refreshes key links after a host edit and preserves other explicit identitie
             <RouterProvider router={router} />
         </Providers>,
     );
+    await user.click(await screen.findByRole('button', { name: /~\/\.ssh\/second/ }));
+
+    const inventory = await screen.findByRole('tabpanel', { name: 'Keys' });
+
+    expect((await within(inventory).findByRole('button', { name: paths[1] })).getAttribute('aria-pressed')).toBe(
+        'true',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Hosts' }));
+    await user.click(screen.getByRole('button', { name: 'Add identity file' }));
+
+    const add = await screen.findByRole('dialog', { name: 'Add identity file' });
+
+    await user.click(within(add).getByRole('button', { name: /another/ }));
+    expect(screen.getByRole('button', { name: '~/.ssh/another' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Remove identity file 3' }));
+    await user.click((await screen.findAllByRole('button', { name: 'Swap' }))[1]);
+
+    const picker = await screen.findByRole('dialog', { name: 'Replace identity file 2' });
+    const search = within(picker).getByRole('searchbox', { name: 'Search known keys' });
+
+    expect(document.activeElement).toBe(search);
+    expect(within(picker).queryByRole('button', { name: /%h/ })).toBeNull();
+    expect(within(picker).getByRole('button', { name: /another/ })).toBeDefined();
+    await user.type(search, 'does-not-exist');
+    expect(within(picker).getByText('No matching keys.')).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Replace identity file 2' })).toBeNull();
+    await user.click((await screen.findAllByRole('button', { name: 'Swap' }))[1]);
+    expect(
+        within(await screen.findByRole('dialog', { name: 'Replace identity file 2' })).getByRole('searchbox'),
+    ).toHaveProperty('value', '');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click((await screen.findAllByRole('button', { name: 'Swap' }))[1]);
+
+    const replace = await screen.findByRole('dialog', { name: 'Replace identity file 2' });
+
+    await user.type(within(replace).getByRole('searchbox'), 'another');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: '~/.ssh/first' })).toBeDefined();
+    expect(screen.getByRole('button', { name: '~/.ssh/another' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: '~/.ssh/second' })).toBeNull();
+    await user.click((await screen.findAllByRole('button', { name: 'Swap' }))[1]);
+
+    const restore = await screen.findByRole('dialog', { name: 'Replace identity file 2' });
+
+    await user.click(within(restore).getByRole('button', { name: /second/ }));
     await user.click((await screen.findAllByRole('button', { name: /Remove identity/i }))[0]);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await user.click(await screen.findByRole('button', { name: 'Save changes' }));
-    await screen.findByRole('table');
+    const table = await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Hide sidebar' }));
+    expect(screen.queryByRole('tab', { name: 'Keys' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show sidebar' }));
+    expect(screen.getByRole('table')).toBe(table);
     await user.click(screen.getByRole('tab', { name: 'Keys' }));
 
     const panel = await screen.findByRole('tabpanel', { name: 'Keys' });
@@ -128,6 +253,7 @@ it('retains the selected source block and only its visible aliases’ inherited 
     expect(screen.getByText(/Pattern/)).toBeDefined();
     await user.click(await screen.findByRole('button', { name: 'Work' }));
     const detail = screen.getByRole('region', { name: 'reports' });
+    expect(within(detail).queryByRole('button', { name: 'Test connection' })).toBeNull();
     expect(detail.textContent).toContain('reports.pem');
     expect(detail.textContent).not.toContain('finance.pem');
     const field = screen.getByRole('searchbox');

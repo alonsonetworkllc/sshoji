@@ -14,6 +14,8 @@ Users can edit a whole `Host` block, including `Host *`. The **All directives** 
 
 When users save, they review the file diff in a dialog over their draft.
 
+Deleting a host declaration requires review. `Host *` applies to all hosts. An identity file in the inspector opens the key or can be replaced, not edited as free text.
+
 Each literal alias has its own description, icon, annotations and groups. `Host work staging` defines two machines even though they share settings. Wildcards and negations describe rules, not machines.
 
 ## Keys
@@ -22,3 +24,17 @@ Each literal alias has its own description, icon, annotations and groups. `Host 
 SSHUI may inspect the exact key files named by literal `IdentityFile` paths outside `~/.ssh`. That permission does not include neighboring files. Users can select additional files or folders for the current session.
 
 Users can manage keys in `~/.ssh` and elsewhere on their system, create new keys and import existing ones. Dropping a downloaded SSH key into the app imports it into `~/.ssh` automatically. Users can find which key maps to which configuration.
+
+Only a name is required to generate a key. Users choose the key type and opt in to passphrase protection. They can repair unsafe permissions. Removing an assignment never deletes a key file.
+
+On macOS, moving a key to Trash requires confirmation. Only an unassigned key directly in `~/.ssh` is eligible. List the hosts that still use a key before asking users to detach it. External files stay read-only.
+
+## Groups
+
+
+Groups apply to both hosts and keys by default. Users can choose either scope, change the color and icon, and drag items into a group. Removing a membership does not delete the item.
+
+## Connection tests
+
+
+A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. Run no remote command, local hooks or forwarding. Do not prompt for credentials or silently try other keys.

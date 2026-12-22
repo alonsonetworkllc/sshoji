@@ -1,0 +1,68 @@
+.group-editor .icon-picker {
+    display: block;
+    min-width: 0;
+
+    > input {
+        width: 100%;
+        min-width: 0;
+        margin-bottom: var(--space-2);
+        font: var(--body);
+    }
+
+    .icon-results {
+        max-height: calc(var(--control) * 6);
+        overflow-y: auto;
+        padding: var(--space-1);
+    }
+
+    .icon-category h4 {
+        margin: var(--space-2) 0;
+        color: var(--muted);
+        font: var(--label);
+    }
+
+    .icon-category > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+    }
+
+    label {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: calc(var(--control) + var(--space-1));
+        height: calc(var(--control) + var(--space-1));
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        cursor: pointer;
+    }
+
+    label:has(input:checked) {
+        color: var(--accent);
+        background: var(--selected);
+        border-color: var(--accent);
+    }
+
+    label:has(input:focus-visible) {
+        outline: var(--focus);
+        outline-offset: var(--space-1);
+    }
+
+    label input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+    }
+
+    label span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}

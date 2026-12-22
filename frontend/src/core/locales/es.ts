@@ -2,23 +2,28 @@ import { es as directives } from '@/app/hosts/directives/locales/es';
 import { es as editor } from '@/app/hosts/edit/locales/es';
 import { es as organize } from '@/app/workspace/organize/locales/es';
 import { es as keys } from '@/app/keys/locales/es';
+import { es as keyList } from '@/app/keys/list/locales/es';
+import { es as connections } from '@/app/connections/locales/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
     directives,
+    keyList,
+    connections,
     organize,
     editor,
     validation: { invalid: 'Revisa este valor.' },
     app: {
-        name: 'SSHUI',
+        hideSidebar: 'Ocultar barra lateral',
+        showSidebar: 'Mostrar barra lateral',
+        total: 'Total',
         workspace: 'Espacio de trabajo',
         privacy: 'Tus archivos SSH se quedan en este dispositivo.',
     },
     hosts: {
         connection: 'Conexión',
         details: 'Detalles y notas',
-        manage: 'Gestionar grupos',
-        organize: 'Organizar',
+        allHosts: 'Todos los equipos',
         filter: 'Filtrar por grupo',
         allGroups: 'Todos los grupos',
         ungrouped: 'Sin grupo',

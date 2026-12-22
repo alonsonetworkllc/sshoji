@@ -1,0 +1,14 @@
+@layer components {
+    .help-popover {
+        width: min(var(--measure) * 0.5, 100vw - 2 * var(--gutter));
+        padding: var(--space-3);
+        color: var(--ink);
+        background: var(--dialog-surface);
+        border: var(--divider);
+        border-radius: var(--radius-control);
+        box-shadow: var(--dialog-shadow);
+        font: var(--small);
+        letter-spacing: var(--tracking-small);
+        overflow-wrap: anywhere;
+    }
+}

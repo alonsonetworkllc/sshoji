@@ -32,6 +32,10 @@ export function previewHost(session: EditorSession) {
     return edit<HostPreview>('preview_host_block', { session });
 }
 
+export function previewDeleteHost(session: BlockRequest) {
+    return edit<HostPreview>('preview_delete_host', { session });
+}
+
 export function saveHost(id: string) {
     return edit<SaveResult>('save_host', { id });
 }

@@ -7,62 +7,66 @@ import { useOrganize, type OrganizeProps } from '@/app/workspace/organize/use-or
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
+import './metadata.scss';
 
 export function Organize(props: OrganizeProps) {
-    const { machine, workspace, onClose } = props;
+    const { machine, workspace, disabled } = props;
     const { groups } = workspace;
     const { t } = useLocalize();
     const { heading, changed, error, saving, saved, controls, detached, targets } = useOrganize(props);
 
+    const status = (
+        <>
+            {(saving || saved) && (
+                <small role="status">
+                    {saved && <Check aria-hidden="true" />}
+                    {t(saving ? 'organize.saving' : 'organize.saved')}
+                </small>
+            )}
+            {error && <small role="alert">{t(`organize.errors.${error}`)}</small>}
+        </>
+    );
+
+    if (machine) {
+        return (
+            <section className="metadata" aria-label={`${t('hosts.details')}: ${machine.alias}`}>
+                <h3>
+                    {props.showAlias ? machine.alias : t('hosts.details')} {status}
+                </h3>
+                <fieldset className="card" disabled={disabled || saving} onChange={changed}>
+                    <Details
+                        key={`${machine.icon}:${machine.color ?? ''}`}
+                        machine={machine}
+                        groups={groups}
+                        controls={controls}
+                    />
+                    <Annotations machine={machine} controls={controls} />
+                </fieldset>
+            </section>
+        );
+    }
+
     return (
         <section className="organize">
-            <header>
-                <m.button type="button" disabled={saving} onClick={onClose} {...press}>
+            <header data-tauri-drag-region="">
+                <m.button type="button" disabled={saving} onClick={props.onClose} {...press}>
                     <ChevronLeft aria-hidden="true" />
                     {t('organize.back')}
                 </m.button>
                 <div className="identity">
-                    <h1 tabIndex={-1} ref={heading} title={machine?.alias}>
-                        {machine?.alias ?? t('organize.manage')}
+                    <h1 tabIndex={-1} ref={heading}>
+                        {t('organize.detached')}
                     </h1>
-                    {machine && (
-                        <code dir="ltr" title={machine.file}>
-                            {machine.file}
-                        </code>
-                    )}
                 </div>
-                {(saving || saved) && (
-                    <p role="status">
-                        {saved && <Check aria-hidden="true" />}
-                        {t(saving ? 'organize.saving' : 'organize.saved')}
-                    </p>
-                )}
-                {error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
+                {status}
             </header>
             <div className="settings">
                 <p className="local">
                     <Info aria-hidden="true" />
                     {t('organize.local')}
                 </p>
-                <fieldset
-                    key={machine?.id}
-                    disabled={saving}
-                    onChange={changed}
-                    className={machine ? 'columns' : undefined}
-                >
-                    {machine ? (
-                        <>
-                            <section className="details">
-                                <h2>{t('organize.machineDetails')}</h2>
-                                <Details machine={machine} groups={groups} controls={controls} />
-                            </section>
-                            <section className="notes">
-                                <Annotations machine={machine} controls={controls} />
-                            </section>
-                        </>
-                    ) : (
-                        <Groups groups={groups} controls={controls} detached={detached} targets={targets} />
-                    )}
+                <fieldset disabled={saving} onChange={changed}>
+                    <Groups groups={groups} controls={controls} detached={detached} targets={targets} />
                 </fieldset>
             </div>
         </section>

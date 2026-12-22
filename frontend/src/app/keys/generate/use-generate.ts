@@ -9,7 +9,9 @@ import { useAppForm } from '@/core/form';
 const encoder = new TextEncoder();
 
 const schema = Joi.object({
-    name: fileName.max(251).pattern(/^[a-z0-9_](?:[a-z0-9_. -]*[a-z0-9_-])?$/i),
+    name: fileName.max(251).pattern(/^[a-z0-9_\s](?:[a-z0-9_.\s-]*[a-z0-9_\s-])?$/i),
+    algorithm: Joi.string().valid('ed25519', 'rsa', 'ecdsa').required(),
+    format: Joi.string().valid('openssh', 'pem').required(),
     comment: Joi.string()
         .allow('')
         .custom((value: string, helpers) =>
@@ -19,8 +21,7 @@ const schema = Joi.object({
         .messages({ '*': 'keys.generation.invalidComment' }),
     allowEmpty: Joi.boolean().required(),
     passphrase: Joi.string()
-        .required()
-        .when('allowEmpty', { is: true, then: Joi.valid('') })
+        .when('allowEmpty', { is: true, then: Joi.valid('').required(), otherwise: Joi.string().required() })
         .messages({ '*': 'keys.generation.passphraseRequired' }),
     confirmation: Joi.string().valid(Joi.ref('passphrase')).messages({ '*': 'keys.generation.mismatch' }),
 }).prefs({ abortEarly: false });
@@ -51,14 +52,24 @@ export function useGenerate(refreshKeys: () => void, close: () => void) {
     const [error, setError] = useState<Message>();
 
     const form = useAppForm({
-        defaultValues: { name: '', comment: '', passphrase: '', confirmation: '', allowEmpty: false },
+        defaultValues: {
+            name: '',
+            comment: '',
+            passphrase: '',
+            confirmation: '',
+            allowEmpty: true,
+            algorithm: 'ed25519',
+            format: 'openssh',
+        },
         validators: { onChange: schema, onSubmit: schema },
         onSubmit: async ({ value, formApi }) => {
-            const { name, comment, passphrase, allowEmpty } = value;
+            const { name, comment, passphrase, allowEmpty, algorithm, format } = value;
 
             setError(undefined);
 
-            const [created, failure] = await attempt(() => generateKey(name, comment, passphrase, allowEmpty));
+            const [created, failure] = await attempt(() =>
+                generateKey(name.trim().replace(/\s+/g, '-'), comment, passphrase, allowEmpty, algorithm, format),
+            );
 
             if (!created) {
                 setError(message(failure));
@@ -81,6 +92,15 @@ export function useGenerate(refreshKeys: () => void, close: () => void) {
         form.setFieldValue('allowEmpty', checked);
     }
 
+    const algorithm = useSelector(form.store, (state) => state.values.algorithm);
+    const format = useSelector(form.store, (state) => state.values.format);
+
+    function chooseAlgorithm(value: string) {
+        form.setFieldValue('algorithm', value);
+
+        if (value === 'ed25519') form.setFieldValue('format', 'openssh');
+    }
+
     function cancel() {
         if (pending) return;
 
@@ -88,5 +108,5 @@ export function useGenerate(refreshKeys: () => void, close: () => void) {
         close();
     }
 
-    return { form, pair, error, pending, unencrypted, toggle, cancel };
+    return { form, pair, error, pending, unencrypted, algorithm, format, chooseAlgorithm, toggle, cancel };
 }

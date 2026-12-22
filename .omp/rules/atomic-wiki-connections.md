@@ -1,0 +1,1 @@
+../../.atomic/rules/wiki/connections.md

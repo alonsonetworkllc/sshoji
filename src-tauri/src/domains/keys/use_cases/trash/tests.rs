@@ -1,0 +1,133 @@
+use super::*;
+use crate::domains::keys::use_cases::generate;
+use std::fs;
+use std::os::unix::fs::{PermissionsExt, symlink};
+
+fn fixture() -> (tempfile::TempDir, PathBuf) {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().canonicalize().unwrap();
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o700)).unwrap();
+    generate::execute(&home, "work", "", "", true, "ed25519", "openssh").unwrap();
+    (temp, home)
+}
+
+fn preview(home: &Path, label: &str) -> Result<Review, &'static str> {
+    Review::prepare(home, label, &read::execute(home).revision)
+}
+
+#[test]
+fn approval_applies_only_to_the_single_reviewed_file() {
+    let (_temp, home) = fixture();
+    let review = preview(&home, "~/.ssh/work").unwrap();
+    let key = home.join(".ssh/work");
+    let public = key.with_extension("pub");
+    assert_eq!(review.path, key);
+    review.verify(&home).unwrap();
+    fs::rename(&key, home.join("original")).unwrap();
+    fs::copy(home.join("original"), &key).unwrap();
+    assert_eq!(review.verify(&home), Err("changed"));
+    let public_review = preview(&home, "~/.ssh/work.pub").unwrap();
+    fs::write(&public, "not a key").unwrap();
+    assert!(public_review.verify(&home).is_err());
+    assert!(key.exists());
+}
+
+#[test]
+fn checks_assignments_before_preview_and_again_at_confirmation() {
+    let (_temp, home) = fixture();
+    let review = preview(&home, "~/.ssh/work").unwrap();
+    let config = home.join(".ssh/config");
+    fs::write(
+        &config,
+        "Host *\n    IdentityFile ~/.ssh/work\nHost app\n    User me\n",
+    )
+    .unwrap();
+    assert_eq!(review.verify(&home), Err("changed"));
+    assert_eq!(preview(&home, "~/.ssh/work").err(), Some("assigned"));
+    fs::write(&config, "Host app\n    User me\n").unwrap();
+    fs::rename(home.join(".ssh/work"), home.join(".ssh/id_ed25519")).unwrap();
+    assert_eq!(preview(&home, "~/.ssh/id_ed25519").err(), Some("assigned"));
+}
+
+#[test]
+fn reference_must_still_point_to_the_reviewed_name_and_inode() {
+    use objc2_foundation::NSURL;
+
+    let (_temp, home) = fixture();
+    let review = preview(&home, "~/.ssh/work").unwrap();
+    let url = NSURL::from_file_path(&review.path)
+        .unwrap()
+        .fileReferenceURL()
+        .unwrap();
+    review.check_reference(&url).unwrap();
+    fs::rename(&review.path, home.join("elsewhere")).unwrap();
+    fs::copy(home.join("elsewhere"), &review.path).unwrap();
+    assert_eq!(review.check_reference(&url), Err("changed"));
+    let replacement = NSURL::from_file_path(&review.path)
+        .unwrap()
+        .fileReferenceURL()
+        .unwrap();
+    assert_eq!(review.check_reference(&replacement), Err("changed"));
+}
+
+#[test]
+fn unverifiable_aliases_block_trash_without_following_symlinks() {
+    let (_temp, home) = fixture();
+    symlink(home.join(".ssh/work"), home.join("alias")).unwrap();
+    fs::write(
+        home.join(".ssh/config"),
+        "Host app\n    IdentityFile ~/alias\n",
+    )
+    .unwrap();
+    assert_eq!(preview(&home, "~/.ssh/work").err(), Some("incomplete"));
+}
+
+#[test]
+fn approval_rejects_stale_metadata_and_cannot_be_replayed() {
+    let (_temp, home) = fixture();
+    let label = "~/.ssh/work";
+    let review = preview(&home, label).unwrap();
+    let reviews = Reviews::default();
+    assert_eq!(
+        reviews.preview(&home, label, &review.revision, Some("stale")),
+        Err("changed")
+    );
+    let token = reviews
+        .preview(
+            &home,
+            label,
+            &review.revision,
+            review.fingerprint.as_deref(),
+        )
+        .unwrap();
+    fs::write(
+        home.join(".ssh/config"),
+        "Host new\n    IdentityFile ~/.ssh/work\n",
+    )
+    .unwrap();
+    assert_eq!(reviews.execute(&home, &token), Err("changed"));
+    fs::remove_file(home.join(".ssh/config")).unwrap();
+    assert_eq!(reviews.execute(&home, &token), Err("changed"));
+    assert!(review.path.exists());
+}
+
+#[test]
+fn external_paths_symlinks_hardlinks_and_ssh_control_files_are_not_keys_to_trash() {
+    let (_temp, home) = fixture();
+    let key = home.join(".ssh/work");
+    fs::copy(&key, home.join("external")).unwrap();
+    for label in [
+        "~/external",
+        "~/.ssh/../external",
+        "~/.ssh/config",
+        "~/.ssh/authorized_keys",
+    ] {
+        assert!(preview(&home, label).is_err());
+    }
+    symlink(&key, home.join(".ssh/symlink")).unwrap();
+    assert!(preview(&home, "~/.ssh/symlink").is_err());
+    fs::remove_file(home.join(".ssh/symlink")).unwrap();
+    fs::hard_link(&key, home.join(".ssh/link")).unwrap();
+    assert!(preview(&home, "~/.ssh/work").is_err());
+    assert!(key.exists());
+}

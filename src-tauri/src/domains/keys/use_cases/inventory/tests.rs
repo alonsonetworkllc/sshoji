@@ -35,7 +35,7 @@ fn unresolved_expressions_do_not_hide_literal_files() {
 #[test]
 fn maps_patterns_negations_none_and_dynamic_paths() {
     let (_dir, home, report) = fixture(
-        "Host WEB1 web2\nHost web? !web2\n IdentityFile ~/Work/key\nHost web2\n IdentityFile none\nHost db\n IdentityFile %h.pem\nMatch exec false\n IdentityFile ~/maybe\n",
+        "Host web1 WEB1 web2\nHost web? !web2\n IdentityFile ~/Work/key\nHost web2\n IdentityFile none\nHost db\n IdentityFile %h.pem\nMatch exec false\n IdentityFile ~/maybe\n",
     );
     let inventory = execute(&home, &report, &[]);
     assert_eq!(inventory.revision, report.revision);
@@ -45,8 +45,9 @@ fn maps_patterns_negations_none_and_dynamic_paths() {
     assert!(
         work.links
             .iter()
-            .any(|l| l.row == 0 && l.alias == "WEB1" && l.origin == Origin::Inherited)
+            .any(|l| l.row == 0 && l.alias == "web1" && l.origin == Origin::Inherited)
     );
+    assert!(!work.links.iter().any(|l| l.alias == "WEB1"));
     assert!(!work.links.iter().any(|l| l.alias == "web2"));
     assert_eq!(find("%h.pem").status, Status::Unresolved);
     assert_eq!(find("~/maybe").links[0].origin, Origin::Conditional);

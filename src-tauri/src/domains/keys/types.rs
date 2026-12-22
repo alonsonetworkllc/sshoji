@@ -13,6 +13,7 @@ pub struct KeyEntry {
     pub path: String,
     pub kind: Kind,
     pub status: Status,
+    pub reason: Option<Reason>,
     pub algorithm: Option<String>,
     pub fingerprint: Option<String>,
     pub links: Vec<KeyLink>,
@@ -45,6 +46,23 @@ pub enum Status {
     Unsafe,
     Unresolved,
     Invalid,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Reason {
+    Missing,
+    Empty,
+    Malformed,
+    Binary,
+    MalformedPem,
+    IncompletePem,
+    Unsupported,
+    TooLarge,
+    AccessDenied,
+    Unreadable,
+    UnsafePermissions,
+    Unresolved,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

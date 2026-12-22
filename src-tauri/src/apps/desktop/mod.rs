@@ -1,4 +1,5 @@
 mod commands {
+    pub mod connections;
     pub mod hosts;
     pub mod keys;
     pub mod workspace;
@@ -9,20 +10,28 @@ pub fn run() -> tauri::Result<()> {
         .manage(crate::domains::hosts::use_cases::preview::Reviews::default())
         .manage(commands::keys::Locations::default())
         .manage(crate::domains::keys::use_cases::import::Imports::default())
+        .manage(crate::domains::keys::use_cases::trash::Reviews::default())
         .on_window_event(commands::keys::drop_keys)
         .invoke_handler(tauri::generate_handler![
             commands::hosts::read_hosts,
+            commands::connections::test_connection,
+            commands::hosts::preview_delete_host,
             commands::keys::read_keys,
             commands::keys::choose_key_folder,
             commands::keys::choose_key_file,
             commands::keys::choose_key_import,
             commands::keys::import_key,
             commands::keys::generate_key,
+            commands::keys::fix_key_permissions,
+            commands::keys::preview_trash_key,
+            commands::keys::trash_key,
             commands::hosts::read_host_block,
             commands::hosts::preview_host_block,
             commands::hosts::save_host,
             commands::workspace::read_workspace,
             commands::workspace::update_machine,
+            commands::workspace::update_key,
+            commands::workspace::add_group_items,
             commands::workspace::save_annotation,
             commands::workspace::delete_annotation,
             commands::workspace::save_group,

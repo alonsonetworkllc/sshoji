@@ -2,10 +2,27 @@
     opacity: 0.52;
 }
 
+.hosts .results .group-icon.default {
+    color: var(--accent);
+}
+
+.hosts .results [aria-pressed='true'] .group-icon:first-child {
+    color: inherit;
+}
+
+.hosts .inspector .subject button.symbol {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+
+    &:enabled:hover {
+        background: color-mix(in srgb, currentColor 24%, transparent);
+    }
+}
+
 .hosts .inspector {
-    .card .declaration,
-    .card .membership,
-    .card .notes {
+    .card .declaration {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -22,8 +39,5 @@
         code {
             min-width: 0;
         }
-    }
-    .metadata p {
-        white-space: pre-wrap;
     }
 }

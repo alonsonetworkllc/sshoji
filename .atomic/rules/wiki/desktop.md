@@ -52,13 +52,11 @@ Domain: desktop. Connect the React interface to native actions
 Map:
   - docs/wiki/desktop.md
 
-Business:
-  - docs/business/ssh-workspace.md
-
 Designs:
   - docs/design/ssh-workspace.md
 
 Related:
+  - docs/wiki/connections.md
   - docs/wiki/hosts.md
   - docs/wiki/keys.md
   - docs/wiki/workspace.md

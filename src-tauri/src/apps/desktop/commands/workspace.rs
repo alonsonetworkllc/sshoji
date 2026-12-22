@@ -41,6 +41,7 @@ pub async fn update_machine(
     id: String,
     description: String,
     icon: String,
+    color: Option<String>,
     groups: Vec<String>,
 ) -> Result<Workspace, WorkspaceError> {
     run(
@@ -50,6 +51,7 @@ pub async fn update_machine(
             id,
             description,
             icon,
+            color,
             groups,
         },
     )
@@ -83,8 +85,46 @@ pub async fn save_group(
     revision: String,
     id: Option<String>,
     name: String,
+    color: Option<String>,
+    icon: Option<String>,
+    hosts: Option<bool>,
+    keys: Option<bool>,
 ) -> Result<Workspace, WorkspaceError> {
-    run(app, revision, Action::SaveGroup { id, name }).await
+    run(
+        app,
+        revision,
+        Action::SaveGroup {
+            id,
+            name,
+            color,
+            icon,
+            hosts,
+            keys,
+        },
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn update_key(
+    app: AppHandle,
+    revision: String,
+    path: String,
+    icon: String,
+    groups: Vec<String>,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::UpdateKey { path, icon, groups }).await
+}
+
+#[tauri::command]
+pub async fn add_group_items(
+    app: AppHandle,
+    revision: String,
+    group: String,
+    kind: String,
+    ids: Vec<String>,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::AddGroupItems { group, kind, ids }).await
 }
 
 #[tauri::command]

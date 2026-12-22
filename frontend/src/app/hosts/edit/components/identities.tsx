@@ -6,6 +6,7 @@ import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { useTypedAppFormContext } from '@/core/form';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
     defaults: HostDraft;
@@ -59,35 +60,38 @@ export function Identities({ defaults, block, mappings }: Props) {
                                     );
                                 }}
                             </form.AppField>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.moveUp', { number: index + 1 })}
-                                title={t('editor.moveUp', { number: index + 1 })}
-                                disabled={index === 0}
-                                onClick={() => list.swapValues(index, index - 1)}
-                                {...press}
-                            >
-                                <ArrowUp aria-hidden="true" />
-                            </m.button>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.moveDown', { number: index + 1 })}
-                                title={t('editor.moveDown', { number: index + 1 })}
-                                disabled={index === list.state.value.length - 1}
-                                onClick={() => list.swapValues(index, index + 1)}
-                                {...press}
-                            >
-                                <ArrowDown aria-hidden="true" />
-                            </m.button>
-                            <m.button
-                                type="button"
-                                aria-label={t('editor.removeIdentity', { number: index + 1 })}
-                                title={t('editor.removeIdentity', { number: index + 1 })}
-                                onClick={() => list.removeValue(index)}
-                                {...press}
-                            >
-                                <Trash2 aria-hidden="true" />
-                            </m.button>
+                            <Hint text={t('editor.moveUp', { number: index + 1 })}>
+                                <m.button
+                                    type="button"
+                                    aria-label={t('editor.moveUp', { number: index + 1 })}
+                                    disabled={index === 0}
+                                    onClick={() => list.swapValues(index, index - 1)}
+                                    {...press}
+                                >
+                                    <ArrowUp aria-hidden="true" />
+                                </m.button>
+                            </Hint>
+                            <Hint text={t('editor.moveDown', { number: index + 1 })}>
+                                <m.button
+                                    type="button"
+                                    aria-label={t('editor.moveDown', { number: index + 1 })}
+                                    disabled={index === list.state.value.length - 1}
+                                    onClick={() => list.swapValues(index, index + 1)}
+                                    {...press}
+                                >
+                                    <ArrowDown aria-hidden="true" />
+                                </m.button>
+                            </Hint>
+                            <Hint text={t('editor.removeIdentity', { number: index + 1 })}>
+                                <m.button
+                                    type="button"
+                                    aria-label={t('editor.removeIdentity', { number: index + 1 })}
+                                    onClick={() => list.removeValue(index)}
+                                    {...press}
+                                >
+                                    <Trash2 aria-hidden="true" />
+                                </m.button>
+                            </Hint>
                         </div>
                     ))}
                     {inherited?.map(({ key, link }, index) => (

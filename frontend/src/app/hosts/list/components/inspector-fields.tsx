@@ -1,16 +1,21 @@
 import * as m from 'motion/react-m';
 import { press } from '@/core/motion';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
-import { Identities } from '@/app/hosts/edit/components/identities';
+import { IdentityPicker } from '@/app/hosts/edit/components/identity-picker';
+import type { Inventory } from '@/app/keys/types';
 import { useLocalize } from '@/core/providers';
 import { InspectorOptions } from './inspector-options';
+import type { HostBlock } from '@/app/hosts/types';
 import type { HostRow } from './scope';
 
-interface Props extends Pick<HostRow, 'block' | 'identities'> {
+interface Props extends Pick<HostRow, 'identities'> {
+    block?: HostBlock;
     editor: ReturnType<typeof useEditHost>;
+    inventory?: Inventory;
+    onOpenKey?: (path: string) => void;
 }
 
-export function InspectorFields({ editor, block, identities }: Props) {
+export function InspectorFields({ editor, block, identities, inventory, onOpenKey }: Props) {
     const { t } = useLocalize();
     const { form, error, impact, dialog, defaults, source, multiple } = editor;
     const empty = t('hosts.undeclared');
@@ -29,7 +34,7 @@ export function InspectorFields({ editor, block, identities }: Props) {
             )}
             {impact && <p>{t(impact)}</p>}
             {multiple && <p>{t('editor.header')}</p>}
-            {source && source.line !== block.line && (
+            {source && source.line !== block?.line && (
                 <p>
                     {source.file}:{source.line}
                 </p>
@@ -37,7 +42,13 @@ export function InspectorFields({ editor, block, identities }: Props) {
             <h3>{t('hosts.connection')}</h3>
             <div className="card settings">
                 <form.AppField name="destination">
-                    {(field) => <field.TextField label={t('hosts.destination')} placeholder={empty} />}
+                    {(field) => (
+                        <field.TextField
+                            label={t('hosts.destination')}
+                            placeholder={empty}
+                            required={editor.requireDestination}
+                        />
+                    )}
                 </form.AppField>
                 <form.AppField name="user">
                     {(field) => <field.TextField label={t('hosts.user')} placeholder={empty} />}
@@ -54,7 +65,7 @@ export function InspectorFields({ editor, block, identities }: Props) {
                 </form.AppField>
             </div>
             <InspectorOptions editor={editor} block={block} />
-            <Identities defaults={defaults} block={block} mappings={identities} />
+            <IdentityPicker defaults={defaults} mappings={identities} inventory={inventory} onOpenKey={onOpenKey} />
         </>
     );
 }

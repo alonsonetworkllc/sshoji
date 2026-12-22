@@ -8,8 +8,27 @@ export interface GeneratedPair {
     fingerprint: string;
 }
 
-export function generateKey(name: string, comment: string, passphrase: string, allowEmpty: boolean) {
-    return invoke<GeneratedPair>('generate_key', { name, comment, passphrase, allowEmpty });
+export function generateKey(
+    name: string,
+    comment: string,
+    passphrase: string,
+    allowEmpty: boolean,
+    algorithm: string,
+    format: string,
+) {
+    return invoke<GeneratedPair>('generate_key', { name, comment, passphrase, allowEmpty, algorithm, format });
+}
+
+export function previewTrashKey(path: string, revision: string, fingerprint: string | null) {
+    return invoke<string>('preview_trash_key', { path, revision, fingerprint });
+}
+
+export function trashKey(id: string) {
+    return invoke<void>('trash_key', { id });
+}
+
+export function fixKeyPermissions(path: string) {
+    return invoke<void>('fix_key_permissions', { path });
 }
 
 export function chooseKeyImport() {

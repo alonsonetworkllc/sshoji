@@ -8,6 +8,7 @@ import { Identities } from '@/app/hosts/edit/components/identities';
 import type { HostEditorProps } from '@/app/hosts/edit/machine';
 import { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { useLocalize } from '@/core/providers';
+import { Hint } from '@/components/ui/tooltip/hint';
 import './style.scss';
 
 export function HostEditor(props: HostEditorProps) {
@@ -41,6 +42,8 @@ export function HostEditor(props: HostEditorProps) {
         needsReload,
     } = editor;
 
+    if (props.session.delete) return <Review editor={editor} preview={preview} deleting />;
+
     return (
         <>
             <section
@@ -52,14 +55,14 @@ export function HostEditor(props: HostEditorProps) {
             >
                 <form.AppForm>
                     <form.Form>
-                        <header className="toolbar">
+                        <header className="toolbar" data-tauri-drag-region="">
                             <h1 ref={heading} tabIndex={-1}>
                                 {t(title)}
                             </h1>
                             {target && (
-                                <code dir="ltr" title={target}>
-                                    {target}
-                                </code>
+                                <Hint text={target}>
+                                    <code dir="ltr">{target}</code>
+                                </Hint>
                             )}
                             <EditorActions editor={editor} />
                         </header>

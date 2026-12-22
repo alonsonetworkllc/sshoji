@@ -12,6 +12,9 @@
         "windows": [
             {
                 "title": "SSHUI",
+                "titleBarStyle": "Overlay",
+                "hiddenTitle": true,
+                "trafficLightPosition": { "x": 16, "y": 31 },
                 "width": 940,
                 "height": 620,
                 "minWidth": 680,

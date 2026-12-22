@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@tanstack/react-form';
-import { blockText, readBlock } from '@/app/hosts/directives/block';
+import { blockText, readBlock, removeOption } from '@/app/hosts/directives/block';
 import { configured } from '@/app/hosts/directives/options';
 import type { BlockView, HostBlock, HostDraft } from '@/app/hosts/types';
 import { useAppForm } from '@/core/form';
@@ -79,6 +79,7 @@ export function useAdditional(
     const { rows, lines, values } = current;
     const form = useAppForm({ defaultValues: values });
     const previous = useRef(current);
+    const [removed, setRemoved] = useState<number[]>([]);
 
     useLayoutEffect(() => {
         const before = previous.current;
@@ -86,6 +87,7 @@ export function useAdditional(
         if (before === current) return;
 
         previous.current = current;
+        setRemoved((indices) => (indices.length ? [] : indices));
 
         const next = { ...values };
 
@@ -101,18 +103,22 @@ export function useAdditional(
         form.reset(next);
     }, [current, form, source, values]);
 
-    const dirty = useStore(form.store, (state) =>
+    const edited = useStore(form.store, (state) =>
         rows.some(({ index }) => state.values[`line${index}`] !== values[`line${index}`]),
     );
 
-    function serialize(edits: Record<string, string>) {
-        return blockText(
-            lines.map((line, index) => {
-                const value = edits[`line${index}`];
+    const dirty = edited || removed.length > 0;
 
-                return value === undefined ? line : { ...line, value };
-            }),
-        );
+    function serialize(edits: Record<string, string>) {
+        let result = lines.map((line, index) => {
+            const value = edits[`line${index}`];
+
+            return value === undefined ? line : { ...line, value };
+        });
+
+        for (const index of [...removed].sort((a, b) => b - a)) result = removeOption(result, index);
+
+        return blockText(result);
     }
 
     const baseline = useMemo(() => {
@@ -131,6 +137,7 @@ export function useAdditional(
         if (!baseline) return dirty;
 
         return (
+            removed.length > 0 ||
             baseline.structureChanged ||
             rows.some(({ index }, position) => state.values[`line${index}`] !== baseline.rows[position]?.value)
         );
@@ -141,8 +148,25 @@ export function useAdditional(
     }
 
     function enteredInSheet(key: string, value: string) {
+        if (!summary && source && typeof source !== 'string') return true;
+
         return !!baseline && !baseline.originalValues.has(`${key}:${value}`);
     }
 
-    return { form, rows, changedText, dirty, changed, enteredInSheet, loaded: lines.length > 0 };
+    function remove(index: number) {
+        if (!lines.length) return;
+
+        setRemoved((current) => [...current, index]);
+    }
+
+    return {
+        form,
+        rows: rows.filter(({ index }) => !removed.includes(index)),
+        remove,
+        changedText,
+        dirty,
+        changed,
+        enteredInSheet,
+        loaded: lines.length > 0,
+    };
 }

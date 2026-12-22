@@ -60,6 +60,12 @@
             }
         }
         .results {
+            &,
+            * {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-user-drag: none;
+            }
             overflow: auto;
             flex: 1;
             padding-inline: var(--space-2);
@@ -86,6 +92,10 @@
                 span {
                     min-width: 0;
                     flex: 1;
+                }
+                .group-icon {
+                    display: inline-flex;
+                    flex: none;
                 }
                 strong,
                 small {

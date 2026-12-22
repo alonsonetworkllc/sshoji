@@ -1,6 +1,7 @@
+use crate::domains::hosts::selection::literal_path;
 use std::collections::BTreeMap;
 use std::io::{self, ErrorKind};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use super::super::{probe, types::*};
 use crate::domains::hosts::types::{HostReport, Kind as BlockKind, Name};
@@ -56,21 +57,6 @@ struct Scan<'a> {
     partial: bool,
 }
 
-fn resolve(home: &Path, value: &str) -> Option<PathBuf> {
-    if value.contains(['%', '*', '?']) || value.contains("${") {
-        return None;
-    }
-    let path = match value.strip_prefix("~/") {
-        Some(relative) if !Path::new(relative).has_root() => home.join(relative),
-        Some(_) => return None,
-        None => PathBuf::from(value),
-    };
-    if !path.is_absolute() || path.components().any(|c| c == Component::ParentDir) {
-        return None;
-    }
-    Some(path.components().collect())
-}
-
 pub(super) fn display(home: &Path, path: &Path) -> Option<String> {
     match path.strip_prefix(home) {
         Ok(relative) => {
@@ -85,7 +71,7 @@ pub(super) fn display(home: &Path, path: &Path) -> Option<String> {
 
 impl Scan<'_> {
     fn declaration(&mut self, value: &str) {
-        if let Some(path) = resolve(self.home, value) {
+        if let Some(path) = literal_path(self.home, value) {
             self.file(&path, true);
         } else if self.remaining > 0 {
             if !self.unresolved.contains_key(value) {
@@ -96,6 +82,7 @@ impl Scan<'_> {
                         path: value.into(),
                         kind: Kind::Unknown,
                         status: Status::Unresolved,
+                        reason: Some(Reason::Unresolved),
                         algorithm: None,
                         fingerprint: None,
                         links: Vec::new(),

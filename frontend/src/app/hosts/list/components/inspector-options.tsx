@@ -1,5 +1,6 @@
 import * as m from 'motion/react-m';
-import { useMemo, useState } from 'react';
+import { CircleMinus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Option } from '@/app/hosts/directives/components/option';
 import { controlFor } from '@/app/hosts/directives/controls';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
@@ -9,14 +10,14 @@ import { press } from '@/core/motion';
 
 interface Props {
     editor: ReturnType<typeof useEditHost>;
-    block: HostBlock;
+    block?: HostBlock;
 }
 
 export function InspectorOptions({ editor, block }: Props) {
     const { t } = useLocalize();
 
     const {
-        additional: { form, rows },
+        additional: { form, rows, loaded, remove: removeOption },
         trigger,
         open,
         opening,
@@ -25,11 +26,27 @@ export function InspectorOptions({ editor, block }: Props) {
     } = editor;
 
     const [shown, show] = useState<string[]>([]);
+    const [pendingRemoval, setPendingRemoval] = useState<number | null>(null);
 
-    const projected = useMemo(() => new Map(block.directives?.map((item) => [item.line - block.line, item])), [block]);
+    useEffect(() => {
+        if (pendingRemoval === null || inspecting) return;
+
+        if (loaded && !editor.error) removeOption(pendingRemoval);
+
+        setPendingRemoval(null);
+    }, [pendingRemoval, inspecting, loaded, editor.error, removeOption]);
+
+    function remove(index: number) {
+        if (loaded) return removeOption(index);
+
+        setPendingRemoval(index);
+        editor.inspect();
+    }
+
+    const projected = useMemo(() => new Map(block?.directives?.map((item) => [item.line - block.line, item])), [block]);
 
     function reveal(id: string) {
-        if (!editor.additional.loaded) editor.inspect();
+        if (!loaded) editor.inspect();
 
         show([...shown, id]);
     }
@@ -73,13 +90,33 @@ export function InspectorOptions({ editor, block }: Props) {
                                     >
                                         {t('editor.hidden')}
                                     </m.button>
+                                    <m.button
+                                        type="button"
+                                        aria-label={t('directives.remove', { name: label })}
+                                        disabled={locked || inspecting}
+                                        onClick={() => remove(index)}
+                                        {...press}
+                                    >
+                                        <CircleMinus aria-hidden="true" />
+                                    </m.button>
                                 </div>
                             );
 
                         return (
-                            <form.AppField key={index} name={`line${index}`}>
-                                {() => <Option keyword={key} label={label} locked={locked} />}
-                            </form.AppField>
+                            <div className="directive" key={index}>
+                                <form.AppField name={`line${index}`}>
+                                    {() => <Option keyword={key} label={label} locked={locked} />}
+                                </form.AppField>
+                                <m.button
+                                    type="button"
+                                    aria-label={t('directives.remove', { name: label })}
+                                    disabled={locked || inspecting}
+                                    onClick={() => remove(index)}
+                                    {...press}
+                                >
+                                    <CircleMinus aria-hidden="true" />
+                                </m.button>
+                            </div>
                         );
                     })}
                 </div>

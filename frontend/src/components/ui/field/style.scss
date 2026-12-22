@@ -1,7 +1,27 @@
 @layer components {
+    .form {
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    .form-fields {
+        display: grid;
+        gap: var(--space-3);
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+
     .field {
         display: grid;
-        gap: var(--space-1);
+        gap: var(--space-2);
         min-width: 0;
         font: var(--small);
         letter-spacing: var(--tracking-small);
@@ -10,9 +30,11 @@
             font-weight: var(--weight-medium);
         }
 
-        input {
+        input:not([type='checkbox']),
+        select {
             width: 100%;
             min-width: 0;
+            min-height: calc(var(--control) + var(--space-1));
             padding: var(--space-2) var(--space-3);
             color: var(--ink);
             background: var(--paper);
@@ -26,6 +48,44 @@
             }
             &[aria-invalid='true'] {
                 border-color: var(--ink);
+            }
+        }
+
+        .select-control {
+            position: relative;
+            min-width: 0;
+
+            select {
+                appearance: none;
+                font: var(--body);
+                padding-inline-end: var(--control);
+                text-overflow: ellipsis;
+            }
+
+            svg {
+                position: absolute;
+                inset-block: 0;
+                inset-inline-end: var(--space-2);
+                margin-block: auto;
+                width: 1em;
+                height: 1em;
+                pointer-events: none;
+            }
+        }
+
+        &.checkbox {
+            display: block;
+
+            label {
+                display: flex;
+                align-items: center;
+                gap: var(--space-2);
+                font-weight: normal;
+            }
+
+            input {
+                margin: 0;
+                accent-color: var(--action);
             }
         }
 
