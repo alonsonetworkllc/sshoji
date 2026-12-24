@@ -24,9 +24,12 @@ export function Workspace() {
         section,
         navigate,
         openKey,
+        openHost,
         selectedPath,
+        selectedBlock,
         activeGroup,
-        setKeyGroup,
+        filterHosts,
+        filterKeys,
         version,
     } = useWorkspace();
 
@@ -67,7 +70,7 @@ export function Workspace() {
                 sections={[
                     {
                         value: 'hosts',
-                        navigation: <GroupFilters hosts={hosts} editingKey={editingKey} />,
+                        navigation: <GroupFilters hosts={hosts} editingKey={editingKey} onSelect={filterHosts} />,
                         label: t('hosts.title'),
                         icon: <Server aria-hidden="true" />,
                         content: (
@@ -77,6 +80,7 @@ export function Workspace() {
                                 editingKey={editingKey}
                                 inventory={inventory}
                                 onOpenKey={openKey}
+                                selectedBlock={selectedBlock}
                             />
                         ),
                         keepMounted: true,
@@ -87,7 +91,8 @@ export function Workspace() {
                             <GroupFilters
                                 hosts={hosts}
                                 editingKey={editingKey}
-                                keys={{ selected: activeGroup, onSelect: setKeyGroup }}
+                                keys={{ selected: activeGroup }}
+                                onSelect={filterKeys}
                             />
                         ),
                         label: t('keys.title'),
@@ -95,6 +100,7 @@ export function Workspace() {
                         content: (
                             <KeyList
                                 selectedPath={selectedPath}
+                                onOpenHost={openHost}
                                 activeGroup={activeGroup}
                                 organization={hosts.organization}
                                 refreshKeys={refreshKeys}

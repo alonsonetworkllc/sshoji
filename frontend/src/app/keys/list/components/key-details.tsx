@@ -17,6 +17,7 @@ export function KeyDetails({
     report,
     edit,
     assign,
+    onOpenHost,
     refreshKeys,
     disabled,
 }: MappingActions & {
@@ -111,7 +112,7 @@ export function KeyDetails({
             </div>
             <h3>{t('keys.hosts')}</h3>
             <div className="card">
-                <Mappings entry={entry} report={report} edit={edit} assign={assign} />
+                <Mappings entry={entry} report={report} edit={edit} assign={assign} onOpenHost={onOpenHost} />
             </div>
             <p>{t('keys.summary')}</p>
         </>

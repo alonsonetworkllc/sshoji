@@ -1,7 +1,7 @@
 import { attempt } from '@logosdx/utils';
 import { useCallback, useState } from 'react';
 import { editorSession } from '@/app/hosts/list/session';
-import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
+import type { EditorSession, HostBlock, HostReport, SaveResult } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
 import type { Organization } from '@/app/hosts/list/use-organization';
 
@@ -16,6 +16,7 @@ export interface KeyListProps {
     importing: boolean;
     onEditingChange: (editing: boolean) => void;
     selectedPath?: string;
+    onOpenHost?: (block: HostBlock) => void;
     organization?: Organization;
     activeGroup?: string;
 }

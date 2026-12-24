@@ -135,6 +135,7 @@ export function KeyList(props: KeyListProps) {
                         report={editable}
                         edit={edit}
                         assign={assign}
+                        onOpenHost={props.onOpenHost}
                         refreshKeys={props.refreshKeys}
                         disabled={disabled}
                         selectedPath={props.selectedPath}

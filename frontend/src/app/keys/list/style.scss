@@ -38,6 +38,19 @@
             width: 100%;
             color: var(--muted);
         }
+        .host-link {
+            color: var(--accent);
+            font-weight: var(--weight-medium);
+            padding-inline: var(--space-1);
+            margin-inline-start: calc(-1 * var(--space-1));
+            box-shadow: none;
+            background: transparent;
+            border-color: transparent;
+            overflow-wrap: anywhere;
+            &:enabled:hover {
+                background: var(--hover);
+            }
+        }
         .mapping-actions {
             display: flex;
             align-items: start;

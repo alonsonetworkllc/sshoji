@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Server } from 'lucide-react';
+import { Folder, FolderOpen, Server } from 'lucide-react';
 import { PickerChoice } from '@/components/templates/picker-dialog/choice';
 import type { HostReport } from '@/app/hosts/types';
+import { MachineIcon } from '@/app/workspace/organize/components/icon';
+import type { Workspace } from '@/app/workspace/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
 import { useLocalize } from '@/core/providers';
 
@@ -9,11 +11,12 @@ interface Props {
     path: string;
     report: HostReport;
     rows: number[];
+    workspace: Workspace | null | undefined;
     close: () => void;
     assign: (rows: number[]) => void;
 }
 
-export function AssignDialog({ path, report, rows, close, assign }: Props) {
+export function AssignDialog({ path, report, rows, workspace, close, assign }: Props) {
     const { t } = useLocalize();
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<number[]>([]);
@@ -24,6 +27,39 @@ export function AssignDialog({ path, report, rows, close, assign }: Props) {
 
         return block && `${block.aliases.join(' ')} ${block.file}`.toLocaleLowerCase().includes(search);
     });
+
+    const memberships = new Map(
+        workspace?.machines.filter((machine) => machine.attached).map((machine) => [machine.alias, machine.groups]),
+    );
+
+    const belongs = (row: number, group: string) =>
+        !!report.blocks[row]?.aliases.some((alias) => memberships.get(alias)?.includes(group));
+
+    // A host can belong to several groups. Repeat it in each one.
+    const sections = (workspace?.groups ?? [])
+        .filter((group) => group.hosts !== false)
+        .map((group) => ({ group, rows: visible.filter((row) => belongs(row, group.id)) }))
+        .filter((section) => section.rows.length);
+
+    const ungrouped = visible.filter((row) => !sections.some((section) => section.rows.includes(row)));
+
+    function choice(row: number) {
+        const block = report.blocks[row];
+
+        if (!block) return null;
+
+        return (
+            <PickerChoice
+                key={row}
+                value={row}
+                selected={selected}
+                onChange={setSelected}
+                icon={<Server />}
+                label={block.aliases.join(' ')}
+                detail={`${block.file}:${block.line}`}
+            />
+        );
+    }
 
     return (
         <PickerDialog
@@ -52,23 +88,30 @@ export function AssignDialog({ path, report, rows, close, assign }: Props) {
                 </>
             }
         >
-            {visible.map((row) => {
-                const block = report.blocks[row];
-
-                if (!block) return null;
-
-                return (
-                    <PickerChoice
-                        key={row}
-                        value={row}
-                        selected={selected}
-                        onChange={setSelected}
-                        icon={<Server />}
-                        label={block.aliases.join(' ')}
-                        detail={`${block.file}:${block.line}`}
-                    />
-                );
-            })}
+            {sections.map(({ group, rows: members }) => (
+                <section key={group.id} role="group" aria-label={group.name}>
+                    <h3>
+                        <span className={`group-icon ${group.color ?? ''}`}>
+                            {group.icon ? <MachineIcon name={group.icon} /> : <Folder aria-hidden="true" />}
+                        </span>
+                        {group.name}
+                    </h3>
+                    {members.map(choice)}
+                </section>
+            ))}
+            {sections.length > 0 && ungrouped.length > 0 ? (
+                <section role="group" aria-label={t('hosts.ungrouped')}>
+                    <h3>
+                        <span className="group-icon">
+                            <FolderOpen aria-hidden="true" />
+                        </span>
+                        {t('hosts.ungrouped')}
+                    </h3>
+                    {ungrouped.map(choice)}
+                </section>
+            ) : (
+                ungrouped.map(choice)
+            )}
             {!visible.length && <p>{t('keyList.noHosts')}</p>}
         </PickerDialog>
     );

@@ -19,11 +19,11 @@ Changing a host assignment and moving a key file are separate actions.
 | Discover | Inspect files in place | Show references without editing them |
 | Import | Copy a private key into `~/.ssh` | None |
 | Generate | Create a private key and its `.pub` file in `~/.ssh` | None |
-| Assign with **+** | Leave key files in place | Review an additional `IdentityFile` for each selected host |
+| Assign with **+** | Leave key files in place | Choose hosts listed by group, then review an additional `IdentityFile` for each one |
 | Remove beside a host | Leave key files in place | Review removal of the selected declaration only |
 | Right-click a key and choose **Move to Trash** | Move only the reviewed file after confirmation | Refuse the move if any host may use it |
 
-The inventory keeps separate rows for different paths, even when fingerprints match.
+The inventory keeps separate rows for different paths, even when fingerprints match. Select a host under a key to open it in **Hosts**.
 
 ```mermaid
 flowchart TD

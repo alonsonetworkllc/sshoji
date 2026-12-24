@@ -23,10 +23,21 @@ interface Props {
     mappings?: KeyMappings;
     inventory?: Inventory | null;
     onOpenKey?: (path: string) => void;
+    selectedBlock?: HostBlock;
     onDelete: (row: number) => void;
 }
 
-export function HostTable({ blocks, hosts, loading, organization, mappings, inventory, onOpenKey, onDelete }: Props) {
+export function HostTable({
+    blocks,
+    hosts,
+    loading,
+    organization,
+    mappings,
+    inventory,
+    onOpenKey,
+    selectedBlock,
+    onDelete,
+}: Props) {
     const { report, session, reset } = hosts;
     const { local, editing, saving } = hosts.organization;
     const selected = session?.row;
@@ -88,6 +99,7 @@ export function HostTable({ blocks, hosts, loading, organization, mappings, inve
             describe={({ block }) => `${block.file}:${block.line}`}
             name={(row) => row.name}
             editingId={selected != null ? rows.find((row) => row.block === report?.blocks[selected])?.id : undefined}
+            selectedId={selectedBlock && rows.find((row) => row.block === selectedBlock)?.id}
             locked={editing || session?.row === null}
             detailOverrideLabel={t('editor.create')}
             detailOverride={

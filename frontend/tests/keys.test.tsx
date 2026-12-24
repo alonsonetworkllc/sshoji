@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { HostReport, SaveResult } from '@/app/hosts/types';
+import { AssignDialog } from '@/app/keys/list/components/assign-dialog';
 import { KeyList } from '@/app/keys/list/template';
 import type { Inventory, KeyEntry } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
@@ -380,6 +381,62 @@ it('removes only the selected declaration through review and approval', async ()
     await user.click(await screen.findByRole('button', { name: 'Save changes' }));
     expect(onSaved).toHaveBeenCalledWith(saved);
     expect(onEditingChange).toHaveBeenLastCalledWith(false);
+});
+
+it('groups assignable hosts and selects a host once when it is in two groups', async () => {
+    const block = report.blocks[0]!;
+    const machine = { file, attached: true, icon: '', annotations: [], description: '' };
+    const assign = vi.fn();
+
+    render(
+        <Providers>
+            <AssignDialog
+                path={key.path}
+                report={{
+                    ...report,
+                    blocks: ['web', 'db', 'spare'].map((alias, index) => ({ ...block, aliases: [alias], line: index })),
+                }}
+                rows={[0, 1, 2]}
+                workspace={{
+                    machines: [
+                        { ...machine, id: 'w', alias: 'web', groups: ['prod', 'client'] },
+                        { ...machine, id: 'd', alias: 'db', groups: ['prod'] },
+                        { ...machine, id: 's', alias: 'spare', groups: ['keys-only'] },
+                    ],
+                    groups: [
+                        { id: 'prod', name: 'Production' },
+                        { id: 'client', name: 'Client' },
+                        { id: 'keys-only', name: 'Keys only', hosts: false },
+                    ],
+                }}
+                close={vi.fn()}
+                assign={assign}
+            />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+    const hosts = () =>
+        screen.getAllByRole('group').map((group) => [
+            group.getAttribute('aria-label'),
+            within(group)
+                .getAllByRole('checkbox')
+                .map((item) => item.textContent?.split('~')[0]),
+        ]);
+
+    expect(hosts()).toEqual([
+        ['Production', ['web', 'db']],
+        ['Client', ['web']],
+        ['Ungrouped', ['spare']],
+    ]);
+
+    await user.click(within(screen.getByRole('group', { name: 'Production' })).getByRole('checkbox', { name: /web/ }));
+    expect(screen.getAllByRole('checkbox', { name: /web/, checked: true })).toHaveLength(2);
+    expect(screen.getByText('Selected: 1')).toBeDefined();
+    await user.type(screen.getByRole('searchbox'), 'db');
+    expect(hosts()).toEqual([['Production', ['db']]]);
+    await user.click(button('Review changes'));
+    expect(assign).toHaveBeenCalledWith([0]);
 });
 
 it('appends a locked key without replacing existing identities', async () => {

@@ -37,6 +37,7 @@ export function useWorkspace() {
     const [editingKey, setEditingKey] = useState(false);
     const [section, setSection] = useState('hosts');
     const [selectedPath, setSelectedPath] = useState<string>();
+    const [selectedBlock, setSelectedBlock] = useState<HostBlock>();
     const [keyGroup, setKeyGroup] = useState('');
     const [version, setVersion] = useState<string>();
     const groups = hosts.organization.workspace?.groups;
@@ -57,12 +58,32 @@ export function useWorkspace() {
     function navigate(next: string) {
         setSection(next);
         setSelectedPath(undefined);
+        setSelectedBlock(undefined);
+    }
+
+    // Choosing a group ends the link's request, or showing its row again would reselect it.
+    function filterHosts(group: string) {
+        hosts.organization.setFilter(group);
+        setSelectedBlock(undefined);
+    }
+
+    function filterKeys(group: string) {
+        setKeyGroup(group);
+        setSelectedPath(undefined);
     }
 
     function openKey(path: string) {
         setSection('keys');
         setKeyGroup('');
         setSelectedPath(path);
+        setSelectedBlock(undefined);
+    }
+
+    function openHost(block: HostBlock) {
+        setSection('hosts');
+        hosts.organization.setFilter('');
+        setSelectedBlock(block);
+        setSelectedPath(undefined);
     }
 
     const [snapshot, setSnapshot] = useState<{ report: HostReport; inventory: Inventory | null }>();
@@ -94,9 +115,12 @@ export function useWorkspace() {
         section,
         navigate,
         openKey,
+        openHost,
         selectedPath,
+        selectedBlock,
         activeGroup,
-        setKeyGroup,
+        filterHosts,
+        filterKeys,
         version,
     };
 }

@@ -4,6 +4,8 @@ import { useOrganization } from '@/app/hosts/list/use-organization';
 import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
 import { editorSession } from '@/app/hosts/list/session';
 
+const NOTICE_MS = 8000;
+
 export function useHostList() {
     const [result, setResult] = useState<HostReport | ReadFailure>();
     const [loading, setLoading] = useState(true);
@@ -27,6 +29,14 @@ export function useHostList() {
             active = false;
         };
     }, [loading]);
+
+    useEffect(() => {
+        if (backup === undefined) return;
+
+        const timer = setTimeout(() => setBackup(undefined), session ? 0 : NOTICE_MS);
+
+        return () => clearTimeout(timer);
+    }, [backup, session]);
 
     const report = typeof result === 'string' ? undefined : result;
 

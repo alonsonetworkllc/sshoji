@@ -318,6 +318,62 @@ it('retains the selected source block and only its visible aliases’ inherited 
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'reports' }));
 });
+
+it('opens the exact host from a key, past an active search and group filter', async () => {
+    const block = { kind: 'host', file: '~/.ssh/config', readOnly: null, conditions: [], settings: [] };
+    const blocks = ['alpha', 'work', 'work'].map((alias, index) => ({ ...block, line: index + 1, aliases: [alias] }));
+    const machine = { description: '', attached: true, icon: '', annotations: [] };
+    mockIPC((command) => {
+        if (command === 'read_keys')
+            return {
+                revision: 'current',
+                partial: false,
+                keys: [
+                    {
+                        path: '~/.ssh/id',
+                        status: 'available',
+                        kind: 'private',
+                        algorithm: null,
+                        fingerprint: null,
+                        links: [{ alias: 'work', row: 2, origin: 'explicit', declared: '~/.ssh/id' }],
+                    },
+                ],
+            };
+        if (command === 'read_workspace')
+            return {
+                machines: [{ ...machine, id: 'a', alias: 'alpha', groups: ['g'] }],
+                groups: [{ id: 'g', name: 'Production' }],
+            };
+        return { revision: 'current', blocks, diagnostics: [], status: 'ready', createReason: null };
+    });
+    const user = userEvent.setup();
+    render(
+        <Providers>
+            <RouterProvider router={createAppRouter(createMemoryHistory({ initialEntries: ['/'] }))} />
+        </Providers>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Production' }));
+    await user.type(screen.getByRole('searchbox'), 'alpha');
+
+    for (let visit = 0; visit < 2; visit++) {
+        await user.click(screen.getByRole('tab', { name: 'Keys' }));
+        await user.click(await screen.findByRole('button', { name: 'work' }));
+
+        const panel = await screen.findByRole('tabpanel', { name: 'Hosts' });
+        const rows = within(panel).getAllByRole('button', { name: 'work' });
+
+        expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+        expect(document.activeElement).toBe(rows[1]);
+        await user.click(within(panel).getByRole('button', { name: 'alpha' }));
+    }
+
+    // A later selection must survive the opened host leaving and rejoining the list.
+    await user.click(screen.getByRole('button', { name: 'Production' }));
+    await user.click(screen.getByRole('button', { name: 'All groups' }));
+    expect(screen.getByRole('button', { name: 'alpha' }).getAttribute('aria-pressed')).toBe('true');
+});
+
 it('returns from key inventory without losing a host draft', async () => {
     mockIPC((command) => {
         if (command === 'read_workspace') return { machines: [], groups: [] };

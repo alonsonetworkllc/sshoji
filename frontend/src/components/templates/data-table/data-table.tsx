@@ -62,6 +62,8 @@ export function DataTable<Data extends RowData>({
 }: DataTableProps<Data>) {
     const entries = useRef(new Map<string, { kind: 'host' | 'key'; id: string }>());
     const anchor = useRef<string | undefined>(undefined);
+    const results = useRef<HTMLDivElement>(null);
+    const reveal = useRef<string | undefined>(undefined);
     const [activeId, setActiveId] = useState<string>();
 
     const table = useTable({
@@ -85,6 +87,7 @@ export function DataTable<Data extends RowData>({
         table.setRowSelection({ [selectedId]: true });
         setActiveId(selectedId);
         anchor.current = selectedId;
+        reveal.current = selectedId;
     }, [selectedId, table]);
 
     const query: string = table.state.globalFilter ?? '';
@@ -107,6 +110,18 @@ export function DataTable<Data extends RowData>({
             table.setRowSelection(Object.fromEntries(selected.map((id) => [id, true])));
         }
     }, [rows, table, active, activeId]);
+
+    // Wait for the cleared filter to render the requested row before scrolling to it.
+    useLayoutEffect(() => {
+        if (!reveal.current || active?.id !== reveal.current) return;
+
+        reveal.current = undefined;
+
+        const button = results.current?.querySelector<HTMLElement>('td button[tabindex="0"]');
+
+        button?.scrollIntoView?.({ block: 'nearest' });
+        button?.focus({ preventScroll: true });
+    }, [active]);
 
     function rangeTo(id: string) {
         const visible = rows.map((row) => row.id);
@@ -186,7 +201,7 @@ export function DataTable<Data extends RowData>({
                                 ?.focus();
                     }}
                 />
-                <div className="results">
+                <div className="results" ref={results}>
                     {active && (
                         <Table
                             table={table}

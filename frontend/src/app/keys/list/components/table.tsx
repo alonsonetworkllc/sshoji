@@ -28,6 +28,7 @@ export function KeyTable({
     report,
     edit,
     assign,
+    onOpenHost,
     refreshKeys,
     disabled,
     selectedPath,
@@ -138,6 +139,7 @@ export function KeyTable({
                         report={report}
                         edit={edit}
                         assign={canAssign(entry) ? () => setTarget(entry) : undefined}
+                        onOpenHost={onOpenHost}
                         refreshKeys={refreshKeys}
                         disabled={disabled}
                     />
@@ -147,6 +149,7 @@ export function KeyTable({
                 <AssignDialog
                     path={target.path}
                     report={report}
+                    workspace={workspace}
                     rows={hosts.filter(
                         (row) => !target.links.some((link) => link.row === row && link.origin === 'explicit'),
                     )}

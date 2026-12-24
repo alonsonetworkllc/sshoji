@@ -4,13 +4,15 @@
         align-items: center;
         gap: var(--space-1);
         padding-inline: var(--space-2);
-        background: var(--hover);
+        background: var(--glass-sheen), var(--hover);
+        box-shadow: var(--glass-shadow);
         border-radius: var(--radius-control);
         color: var(--muted);
         min-width: 0;
 
         [data-slot='dialog-content'] & {
             background: var(--paper);
+            box-shadow: none;
             border: var(--divider);
             min-height: calc(var(--control) + var(--space-1));
         }

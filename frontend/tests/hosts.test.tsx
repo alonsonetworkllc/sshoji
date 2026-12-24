@@ -1,5 +1,5 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
@@ -169,6 +169,23 @@ it('keeps an unsaved annotation visible when saving details removes the current 
     expect(await screen.findByText('No matching blocks')).toBeDefined();
 });
 
+it('clears the save confirmation by itself', () => {
+    vi.useFakeTimers();
+
+    try {
+        mockIPC(() => new Promise(() => {}));
+        const { result } = renderHook(useHostList, { wrapper: Providers });
+
+        act(() => result.current.saved({ report, backup: '~/.sshui/backups/work/1.conf', workspacePending: true }));
+        expect(result.current.backup).toBe('~/.sshui/backups/work/1.conf');
+        act(() => vi.advanceTimersByTime(10_000));
+        expect(result.current.backup).toBeUndefined();
+        expect(result.current.pending).toBe(true);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
 it('keeps the group draft after a name conflict and closes only on a successful retry', async () => {
     mockIPC((command, args) => {
         if (command === 'read_hosts') return { ...report, diagnostics: [] };
@@ -203,7 +220,7 @@ function HostBrowser() {
     const hosts = useHostList();
     return (
         <>
-            <GroupFilters hosts={hosts} />
+            <GroupFilters hosts={hosts} onSelect={hosts.organization.setFilter} />
             <HostList hosts={hosts} />
         </>
     );
@@ -353,9 +370,14 @@ it('edits a filtered host in its inspector and previews typed settings without l
         ],
     };
     const previews: unknown[] = [];
+    const tests: unknown[] = [];
     mockIPC((command, args) => {
         if (command === 'read_hosts')
             return { ...report, blocks: [report.blocks[0], block], diagnostics: [], createReason: null };
+        if (command === 'test_host_draft') {
+            tests.push(args);
+            return 'success';
+        }
         if (command === 'read_workspace') return emptyWorkspace;
         if (command === 'read_host_block') return { text, draft };
         if (command === 'preview_host_block') {
@@ -380,6 +402,8 @@ it('edits a filtered host in its inspector and previews typed settings without l
     await user.click(screen.getByRole('button', { name: 'Show ProxyJump' }));
     await user.type(screen.getByRole('textbox', { name: 'ProxyJump' }), '-2');
     await user.type(screen.getByLabelText('User'), '2');
+    await user.click(screen.getByRole('button', { name: 'Test unsaved changes' }));
+    await screen.findByText('Connected and authenticated.');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     const review = await screen.findByRole('dialog', { name: 'Review changes' });
     expect(review.contains(screen.getByRole('button', { name: 'Save changes' }))).toBe(true);
@@ -395,6 +419,7 @@ it('edits a filtered host in its inspector and previews typed settings without l
             },
         },
     ]);
+    expect(tests).toEqual(previews);
     await user.click(screen.getByRole('button', { name: 'Back to edit' }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save' })));
     expect(screen.getByRole('switch', { name: 'IdentitiesOnly', checked: true })).toBeDefined();
@@ -404,6 +429,18 @@ it('edits a filtered host in its inspector and previews typed settings without l
     expect(screen.getByDisplayValue('analyst')).toBeDefined();
     expect(screen.getByRole('region', { name: 'reports' })).toBe(inspector);
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+});
+
+it('offers no draft test for a header shared by several hosts', async () => {
+    mockIPC((command) =>
+        command === 'read_hosts'
+            ? { ...report, diagnostics: [], blocks: [{ ...report.blocks[1], readOnly: null }] }
+            : emptyWorkspace,
+    );
+    const user = openHosts();
+    await user.type(await screen.findByLabelText('User'), '2');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /^Test/ })).toBeNull();
 });
 
 it('keeps the inspector clean after applying unchanged directives and masks unrelated commands after changes', async () => {

@@ -1,12 +1,14 @@
 import { Check, FileText, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { Organize } from '@/app/workspace/organize/template';
+import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { HostTable } from '@/app/hosts/list/components/table';
 import type { useHostList } from '@/app/hosts/list/use-host-list';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
+import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
-import { press } from '@/core/motion';
+import { fadeIn, press, snap } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
 import { Hint } from '@/components/ui/tooltip/hint';
@@ -18,9 +20,10 @@ interface Props {
     editingKey?: boolean;
     inventory?: Inventory | null;
     onOpenKey?: (path: string) => void;
+    selectedBlock?: HostBlock;
 }
 
-export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey }: Props) {
+export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, selectedBlock }: Props) {
     const { t } = useLocalize();
 
     const {
@@ -83,19 +86,27 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey }: 
                         )}
                     </div>
                 </header>
-                {backup !== undefined && (
-                    <div className="notice saved" role="status">
-                        <Check aria-hidden="true" />
-                        <div>
-                            <strong>{t('hosts.saved')}</strong>
-                            {backup && (
-                                <p>
-                                    {t('hosts.backup')} <code>{backup}</code>
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                )}
+                <AnimatePresence>
+                    {backup !== undefined && (
+                        <m.div
+                            className="notice saved"
+                            role="status"
+                            {...fadeIn}
+                            exit={{ opacity: 0 }}
+                            transition={snap}
+                        >
+                            <Check aria-hidden="true" />
+                            <div>
+                                <strong>{t('hosts.saved')}</strong>
+                                {backup && (
+                                    <p>
+                                        {t('hosts.backup')} <code>{backup}</code>
+                                    </p>
+                                )}
+                            </div>
+                        </m.div>
+                    )}
+                </AnimatePresence>
                 {pending && !workspace ? (
                     <p role="alert">{t('hosts.pending')}</p>
                 ) : (
@@ -137,6 +148,7 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey }: 
                         loading={loading || !!editingKey || !!standalone}
                         inventory={inventory}
                         onOpenKey={onOpenKey}
+                        selectedBlock={selectedBlock}
                         onDelete={hosts.reviewDeletion}
                         organization={index}
                         mappings={mappings}

@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { TestConnection } from '@/app/connections/template';
-import type { HostReport } from '@/app/hosts/types';
+import type { HostBlock, HostReport } from '@/app/hosts/types';
 import type { KeyEntry } from '@/app/keys/types';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { press } from '@/core/motion';
@@ -11,9 +11,10 @@ export interface MappingActions {
     report: HostReport | undefined;
     edit: (row: number, path: string, remove: boolean) => void;
     assign?: () => void;
+    onOpenHost?: (block: HostBlock) => void;
 }
 
-export function Mappings({ entry, report, edit, assign }: MappingActions & { entry: KeyEntry }) {
+export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingActions & { entry: KeyEntry }) {
     const { t } = useLocalize();
 
     return (
@@ -26,7 +27,14 @@ export function Mappings({ entry, report, edit, assign }: MappingActions & { ent
 
                 return (
                     <div key={index}>
-                        <strong>{alias}</strong> <small>{t(`keys.${origin}`)}</small>
+                        {block && onOpenHost ? (
+                            <button type="button" className="host-link" onClick={() => onOpenHost(block)}>
+                                {alias}
+                            </button>
+                        ) : (
+                            <strong>{alias}</strong>
+                        )}{' '}
+                        <small>{t(`keys.${origin}`)}</small>
                         <div className="mapping-actions">
                             {removable && (
                                 <Hint text={`${t('keys.remove')} ${alias}`}>

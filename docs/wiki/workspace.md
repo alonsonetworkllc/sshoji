@@ -33,7 +33,7 @@ erDiagram
 
 Use **+** beside Groups to create a group. Right-click a group to change its name, icon, color or scope. New groups appear in both Hosts and Keys by default. At least one scope must stay enabled. Hiding a group in one tab preserves its memberships there.
 
-Shift-click to select a range of visible rows, then drag the selection onto a group. The preview shows the item count. The drop adds memberships without replacing existing ones. Right-click an item to remove it from the active group. Deleting a group removes its memberships, not hosts or key files.
+Shift-click to select a range of visible rows, then drag the selection onto a group. The preview stays under the pointer as a stack of up to four cards, with the item count when there is more than one. The drop adds memberships without replacing existing ones. Right-click an item to remove it from the active group. Deleting a group removes its memberships, not hosts or key files.
 
 ### Keeping notes through a rename
 

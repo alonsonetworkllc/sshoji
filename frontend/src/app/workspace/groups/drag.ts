@@ -4,6 +4,8 @@ import './drag.scss';
 
 type Item = { kind: 'host' | 'key'; ids: string[] };
 
+const maxCards = 4;
+
 const targets = new WeakMap<Element, (item: Item) => void>();
 
 export function registerDropTarget(element: Element | null, accept: (item: Item) => void) {
@@ -18,6 +20,51 @@ function targetAt(x: number, y: number) {
     return element;
 }
 
+function createPreview(button: Element | null, count: number, fallback: string) {
+    const preview = document.createElement('div');
+    const front = document.createElement('div');
+    const icon = button?.querySelector('svg');
+    const label = document.createElement('span');
+
+    preview.className = 'drag-preview';
+    preview.setAttribute('aria-hidden', 'true');
+
+    for (let card = Math.min(count, maxCards); card > 1; card--) {
+        const back = document.createElement('div');
+
+        back.className = 'drag-card';
+        preview.append(back);
+    }
+
+    front.className = 'drag-card';
+
+    if (icon) front.append(icon.cloneNode(true));
+
+    label.textContent = button?.getAttribute('aria-label') || button?.textContent || fallback;
+    front.append(label);
+
+    if (count > 1) {
+        const badge = document.createElement('span');
+
+        badge.className = 'count';
+        badge.textContent = String(count);
+        front.append(badge);
+    }
+
+    preview.append(front);
+
+    return preview;
+}
+
+// The preview is smaller than the row, so keep the grab point as a fraction of its size.
+function grabPoint(button: Element, x: number, y: number) {
+    const row = button.getBoundingClientRect();
+
+    if (!row.width || !row.height) return { x: 0, y: 0 };
+
+    return { x: (x - row.left) / row.width, y: (y - row.top) / row.height };
+}
+
 // WKWebView sends native drags to the file importer. Keep internal moves in the page.
 export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean) {
     const selection = useContext(RowSelection);
@@ -29,6 +76,7 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
         dragging: boolean;
         target: Element | null;
         preview: HTMLElement | null;
+        grab: { x: number; y: number };
         ids: string[];
     } | null>(null);
 
@@ -64,6 +112,7 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
             dragging: false,
             target: null,
             preview: null,
+            grab: grabPoint(button, event.clientX, event.clientY),
             ids: selection?.items(kind, id, event.shiftKey) ?? [id],
         };
     }
@@ -79,27 +128,15 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
             start.dragging = true;
 
             const button = event.target instanceof Element ? event.target.closest('button') : null;
-            const preview = document.createElement('div');
-            const icon = button?.querySelector('svg');
-            const label = document.createElement('span');
-            const count = document.createElement('span');
 
-            preview.className = 'drag-preview';
-            preview.setAttribute('aria-hidden', 'true');
-
-            if (icon) preview.append(icon.cloneNode(true));
-
-            label.textContent = button?.getAttribute('aria-label') || button?.textContent || id;
-            preview.append(label);
-            count.className = 'count';
-            count.textContent = String(start.ids.length);
-            preview.append(count);
-            document.body.append(preview);
-            start.preview = preview;
+            start.preview = createPreview(button, start.ids.length, id);
+            document.body.append(start.preview);
+            start.grab.x *= start.preview.offsetWidth;
+            start.grab.y *= start.preview.offsetHeight;
         }
 
         if (start.preview)
-            start.preview.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 12}px)`;
+            start.preview.style.transform = `translate(${event.clientX - start.grab.x}px, ${event.clientY - start.grab.y}px)`;
 
         const target = targetAt(event.clientX, event.clientY);
 
