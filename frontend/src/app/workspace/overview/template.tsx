@@ -1,4 +1,4 @@
-import { KeyRound, PanelLeft, Server, ShieldCheck } from 'lucide-react';
+import { KeyRound, PanelLeft, Server } from 'lucide-react';
 import { useState } from 'react';
 import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
@@ -7,6 +7,7 @@ import { Hint } from '@/components/ui/tooltip/hint';
 import { ImportResults } from '@/app/keys/import/template';
 import { useImports } from '@/app/keys/import/use-imports';
 import { KeyList } from '@/app/keys/list/template';
+import { About } from '@/app/workspace/overview/components/about';
 import { useWorkspace } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
@@ -56,16 +57,7 @@ export function Workspace() {
                     </Hint>
                 }
                 label={t('app.workspace')}
-                footer={
-                    <Hint text={t('app.privacy')}>
-                        <small>
-                            <ShieldCheck aria-hidden="true" />
-                            <span>
-                                {t('app.privacy')} {version && <span className="app-version">v{version}</span>}
-                            </span>
-                        </small>
-                    </Hint>
-                }
+                footer={<About version={version} />}
                 sections={[
                     {
                         value: 'hosts',

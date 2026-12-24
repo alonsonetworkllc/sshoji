@@ -46,6 +46,8 @@
     --warning: light-dark(#955500, #ffb553);
     --toolbar: light-dark(#f8f9fbc9, #27282dcc);
     --panel-glass: color-mix(in srgb, var(--panel) 55%, transparent);
+    --paper-glass: color-mix(in srgb, var(--paper) 55%, transparent);
+    --glass-outline: none;
     --blur: blur(26px) saturate(155%);
     --glass-sheen: linear-gradient(165deg, light-dark(#ffffff85, #ffffff0f), transparent 48%);
     --glass-edge: inset 0 1px 0 light-dark(#ffffffdb, #ffffff20);
@@ -106,6 +108,7 @@
     :root {
         --toolbar: var(--paper);
         --panel-glass: var(--panel);
+        --paper-glass: var(--paper);
         --dialog-surface: var(--card);
     }
 }
@@ -113,12 +116,14 @@
     :root {
         --toolbar: var(--paper);
         --panel-glass: var(--panel);
+        --paper-glass: var(--paper);
         --dialog-surface: var(--card);
         --dialog-edge: var(--muted);
         --blur: none;
         --scrim-blur: none;
         --glass-sheen: none;
         --glass-edge: inset 0 0 0 1px var(--stroke);
+        --glass-outline: 0 0 0 1px var(--stroke);
         --glass-control: var(--card);
     }
 }

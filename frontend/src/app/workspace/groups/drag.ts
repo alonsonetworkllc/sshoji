@@ -56,15 +56,6 @@ function createPreview(button: Element | null, count: number, fallback: string) 
     return preview;
 }
 
-// The preview is smaller than the row, so keep the grab point as a fraction of its size.
-function grabPoint(button: Element, x: number, y: number) {
-    const row = button.getBoundingClientRect();
-
-    if (!row.width || !row.height) return { x: 0, y: 0 };
-
-    return { x: (x - row.left) / row.width, y: (y - row.top) / row.height };
-}
-
 // WKWebView sends native drags to the file importer. Keep internal moves in the page.
 export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean) {
     const selection = useContext(RowSelection);
@@ -76,7 +67,6 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
         dragging: boolean;
         target: Element | null;
         preview: HTMLElement | null;
-        grab: { x: number; y: number };
         ids: string[];
     } | null>(null);
 
@@ -112,7 +102,6 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
             dragging: false,
             target: null,
             preview: null,
-            grab: grabPoint(button, event.clientX, event.clientY),
             ids: selection?.items(kind, id, event.shiftKey) ?? [id],
         };
     }
@@ -131,12 +120,9 @@ export function usePointerDrag(kind: Item['kind'], id: string, disabled: boolean
 
             start.preview = createPreview(button, start.ids.length, id);
             document.body.append(start.preview);
-            start.grab.x *= start.preview.offsetWidth;
-            start.grab.y *= start.preview.offsetHeight;
         }
 
-        if (start.preview)
-            start.preview.style.transform = `translate(${event.clientX - start.grab.x}px, ${event.clientY - start.grab.y}px)`;
+        if (start.preview) start.preview.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
 
         const target = targetAt(event.clientX, event.clientY);
 

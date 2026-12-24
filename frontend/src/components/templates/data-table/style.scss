@@ -10,21 +10,37 @@
             color: var(--muted);
         }
         .browser {
-            display: flex;
-            flex-direction: column;
+            --search-bar: calc(var(--control) + 2 * var(--space-3));
+            --count-bar: var(--space-8);
+            position: relative;
             min-height: 0;
             min-width: 0;
             background: var(--paper);
             border-right: var(--divider);
+            // Rows scroll under both bars, so the list pads itself by their heights.
+            .search-bar,
             output {
-                padding: var(--space-2);
-                text-align: center;
-                font: var(--small);
-                color: var(--muted);
+                position: absolute;
+                z-index: 1;
+                inset-inline: 0;
+                display: grid;
+                align-items: center;
+                background: var(--paper-glass);
+                backdrop-filter: var(--blur);
+                box-shadow: var(--glass-outline);
             }
-        }
-        .search {
-            margin: var(--space-3) var(--space-3) 0;
+            .search-bar {
+                top: 0;
+                height: var(--search-bar);
+                padding-inline: var(--space-3);
+            }
+            output {
+                bottom: 0;
+                height: var(--count-bar);
+                justify-items: center;
+                font: var(--small);
+                color: var(--ink);
+            }
         }
         .results {
             &,
@@ -34,10 +50,9 @@
                 -webkit-user-drag: none;
             }
             overflow: auto;
-            flex: 1;
-            padding: var(--space-3) var(--space-2);
-            scroll-padding-block: var(--space-3);
-            mask-image: linear-gradient(transparent, #000 var(--space-3) calc(100% - var(--space-3)), transparent);
+            height: 100%;
+            padding: var(--search-bar) var(--space-2) var(--count-bar);
+            scroll-padding-block: var(--search-bar) var(--count-bar);
             table {
                 table-layout: fixed;
                 width: 100%;
@@ -113,7 +128,7 @@
             position: relative;
             overflow: auto;
             padding: var(--gutter);
-            scroll-padding-top: calc(var(--gutter) + var(--symbol) + var(--space-2) + var(--space-6));
+            scroll-padding-top: calc(var(--gutter) + var(--symbol) + 2 * var(--space-2));
             overflow-wrap: anywhere;
             &:focus-visible .subject::before {
                 clip-path: inset(var(--space-1) var(--space-1) 0);
@@ -129,16 +144,15 @@
                 top: calc(-1 * var(--gutter));
                 margin-top: calc(-1 * var(--gutter));
                 padding-block: var(--gutter) var(--space-2);
-                // The glass reaches past the header so its lower edge can fade over the content.
+                // The header is only as wide as the content. The glass spans the whole pane.
                 &::before {
                     content: '';
                     position: absolute;
                     z-index: -1;
-                    inset: 0 calc(-1 * var(--gutter)) calc(-1 * var(--space-4));
+                    inset: 0 calc(-1 * var(--gutter));
                     background: var(--panel-glass);
                     backdrop-filter: var(--blur);
-                    mask-image: linear-gradient(#000 calc(100% - var(--space-6)), transparent);
-                    pointer-events: none;
+                    box-shadow: var(--glass-outline);
                 }
                 display: flex;
                 align-items: center;

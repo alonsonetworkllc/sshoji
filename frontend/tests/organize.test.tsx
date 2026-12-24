@@ -276,8 +276,6 @@ it.each([
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn() });
     Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: vi.fn() });
     vi.stubGlobal('PointerEvent', MouseEvent);
-    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
-    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
 
     render(
         <Providers>
@@ -296,19 +294,14 @@ it.each([
         </Providers>,
     );
     const source = screen.getByText('reports');
-    source.getBoundingClientRect = () => new DOMRect(0, 0, 200, 60);
     fireEvent.pointerDown(source, { button: 0, clientX: 180, clientY: 30 });
-    // The list can scroll before the drag threshold is reached.
-    source.getBoundingClientRect = () => new DOMRect(0, -120, 200, 60);
     fireEvent.pointerMove(source, { clientX: 300, clientY: 200 });
 
     const preview = document.querySelector<HTMLElement>('.drag-preview');
-    expect(preview?.style.transform).toBe('translate(210px, 185px)');
+    expect(preview?.style.transform).toBe('translate(300px, 200px)');
     expect(preview?.querySelectorAll('.drag-card')).toHaveLength(cards);
     expect(preview?.querySelector('.count')?.textContent).toBe(badge);
     fireEvent.pointerCancel(source);
-    width.mockRestore();
-    height.mockRestore();
 });
 
 it('drags the visible shift-selected rows together and cleans up a cancelled preview', () => {
@@ -331,6 +324,7 @@ it('drags the visible shift-selected rows together and cleans up a cancelled pre
                 clear="Clear"
                 empty="Empty"
                 of="of"
+                selectedLabel="selected"
                 identify={(item) => item.id}
                 name={(item) => item.alias}
                 detail={(item) => item.alias}
@@ -363,6 +357,7 @@ it('drags the visible shift-selected rows together and cleans up a cancelled pre
     fireEvent.click(last, { shiftKey: true });
     const source = screen.getByRole('button', { name: 'two' });
     expect(source.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('3 selected')).toBeDefined();
     const target = screen.getByText('Production');
 
     hitTest.mockReturnValue(target);
@@ -397,6 +392,7 @@ it('drags the visible shift-selected rows together and cleans up a cancelled pre
     expect(screen.getByRole('button', { name: 'one' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('region', { name: 'two' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'three' })).toBeNull();
+    expect(screen.getByText('2 of 3')).toBeDefined();
 });
 
 it('removes an item from its active group via context menu', async () => {

@@ -18,7 +18,22 @@ export const es: Strings = {
         showSidebar: 'Mostrar barra lateral',
         total: 'Total',
         workspace: 'Espacio de trabajo',
-        privacy: 'Tus archivos SSH se quedan en este dispositivo.',
+        about: {
+            open: 'Acerca de SSHUI',
+            version: 'Versión {version}',
+            purpose:
+                'SSHUI te permite ver, editar y organizar tus hosts y claves SSH en un solo lugar, sin editar archivos a mano.',
+            files: 'Tus archivos',
+            filesHelp:
+                'SSHUI trabaja directamente con tus archivos de OpenSSH, así que ssh y Git usan la misma configuración. Revisas cada cambio de un host antes de guardarlo.',
+            organization: 'Tu organización',
+            organizationHelp:
+                'Los grupos, iconos, colores y notas se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
+            privacy: 'Tu privacidad',
+            privacyHelp:
+                'Sin cuentas ni analíticas. SSHUI usa tu configuración SSH para conectarse solo cuando pruebas un host.',
+            close: 'Cerrar',
+        },
     },
     hosts: {
         connection: 'Conexión',
@@ -85,6 +100,7 @@ export const es: Strings = {
         undeclared: 'Sin declarar',
         clear: 'Borrar búsqueda',
         of: 'de',
+        selected: 'seleccionados',
     },
     keys,
 };

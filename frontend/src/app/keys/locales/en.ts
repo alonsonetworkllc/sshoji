@@ -1,6 +1,7 @@
 export const en = {
     fingerprint: 'Public fingerprint',
     title: 'Keys',
+    selected: 'selected',
     generate: 'Generate',
     generation: {
         title: 'Generate key',

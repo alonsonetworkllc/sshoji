@@ -95,6 +95,7 @@ export function HostTable({
             clear={t('hosts.clear')}
             empty={t('hosts.noResults')}
             of={t('hosts.of')}
+            selectedLabel={t('hosts.selected')}
             identify={(row) => row.id}
             describe={({ block }) => `${block.file}:${block.line}`}
             name={(row) => row.name}

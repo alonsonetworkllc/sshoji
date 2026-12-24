@@ -102,6 +102,7 @@ export function KeyTable({
                 clear={t('hosts.clear')}
                 empty={t('keys.empty')}
                 of={t('hosts.of')}
+                selectedLabel={t('keys.selected')}
                 identify={(entry) => `${entry.status === 'unresolved'}:${entry.path}`}
                 selectedId={selected && `${selected.status === 'unresolved'}:${selected.path}`}
                 name={(entry) => entry.path}

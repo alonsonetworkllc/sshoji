@@ -41,6 +41,13 @@ nav.groups {
         }
     }
 }
+// The icon's right edge lines up with the inner edge of the rows below.
+nav.groups header button {
+    width: auto;
+    flex: none;
+    padding: var(--space-1);
+    margin-inline-end: var(--space-2);
+}
 .hosts {
     .issues,
     .notice {

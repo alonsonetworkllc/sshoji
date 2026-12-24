@@ -29,6 +29,7 @@ interface DataTableProps<Data extends RowData> {
     clear: string;
     empty: string;
     of: string;
+    selectedLabel: string;
     name: (item: Data) => string;
     describe?: (item: Data) => string;
     identify: (item: Data, index: number) => string;
@@ -49,6 +50,7 @@ export function DataTable<Data extends RowData>({
     clear,
     empty,
     of,
+    selectedLabel,
     name,
     describe,
     identify,
@@ -164,6 +166,8 @@ export function DataTable<Data extends RowData>({
         setActiveId(id);
     }
 
+    const selectedCount = Object.keys(table.state.rowSelection).length;
+
     let inspector: ReactNode = <p role="status">{empty}</p>;
 
     if (active && !detailOverride) {
@@ -185,22 +189,24 @@ export function DataTable<Data extends RowData>({
     return (
         <div className="data-table">
             <div className="browser" inert={locked || editingId !== undefined}>
-                <SearchField
-                    label={search}
-                    clear={clear}
-                    placeholder={placeholder}
-                    value={query}
-                    onChange={(value) => table.setGlobalFilter(value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Escape') table.setGlobalFilter('');
+                <div className="search-bar">
+                    <SearchField
+                        label={search}
+                        clear={clear}
+                        placeholder={placeholder}
+                        value={query}
+                        onChange={(value) => table.setGlobalFilter(value)}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Escape') table.setGlobalFilter('');
 
-                        if (event.key === 'ArrowDown')
-                            event.currentTarget
-                                .closest('.browser')
-                                ?.querySelector<HTMLButtonElement>('td button[tabindex="0"]')
-                                ?.focus();
-                    }}
-                />
+                            if (event.key === 'ArrowDown')
+                                event.currentTarget
+                                    .closest('.browser')
+                                    ?.querySelector<HTMLButtonElement>('td button[tabindex="0"]')
+                                    ?.focus();
+                        }}
+                    />
+                </div>
                 <div className="results" ref={results}>
                     {active && (
                         <Table
@@ -245,7 +251,7 @@ export function DataTable<Data extends RowData>({
                     )}
                 </div>
                 <output>
-                    {rows.length} {of} {data.length}
+                    {selectedCount > 1 ? `${selectedCount} ${selectedLabel}` : `${rows.length} ${of} ${data.length}`}
                 </output>
             </div>
             {inspector}

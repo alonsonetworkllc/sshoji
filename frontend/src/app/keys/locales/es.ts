@@ -3,6 +3,7 @@ import type { en } from './en';
 export const es: typeof en = {
     fingerprint: 'Huella pública',
     title: 'Claves',
+    selected: 'seleccionadas',
     generate: 'Generar',
     generation: {
         title: 'Generar clave',

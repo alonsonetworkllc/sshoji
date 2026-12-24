@@ -17,7 +17,22 @@ export const en = {
         showSidebar: 'Show sidebar',
         total: 'Total',
         workspace: 'Workspace',
-        privacy: 'Your SSH files stay on this device.',
+        about: {
+            open: 'About SSHUI',
+            version: 'Version {version}',
+            purpose:
+                'SSHUI lets you see, edit and organize your SSH hosts and keys in one place, without editing files by hand.',
+            files: 'Your files',
+            filesHelp:
+                'SSHUI works directly with your OpenSSH files, so ssh and Git use the same settings. You review each host change before it is saved.',
+            organization: 'Your organization',
+            organizationHelp:
+                'Groups, icons, colors and notes are saved separately on this device. They never change your SSH settings.',
+            privacy: 'Your privacy',
+            privacyHelp:
+                'No account and no analytics. SSHUI uses your SSH settings to connect only when you test a host.',
+            close: 'Close',
+        },
     },
     hosts: {
         allHosts: 'All Hosts',
@@ -84,6 +99,7 @@ export const en = {
         undeclared: 'Not declared',
         clear: 'Clear search',
         of: 'of',
+        selected: 'selected',
     },
     keys,
 };

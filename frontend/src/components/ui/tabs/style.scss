@@ -39,20 +39,6 @@
             padding: var(--bar) var(--space-2) 0;
             border-right: var(--divider);
             background: var(--sidebar);
-            > small {
-                display: flex;
-                align-items: start;
-                gap: var(--space-2);
-                padding: var(--space-4) 0 var(--space-4) var(--space-3);
-                margin-top: auto;
-                font: var(--footnote);
-                color: var(--faint);
-                svg {
-                    flex: none;
-                    width: 1lh;
-                    height: 1lh;
-                }
-            }
         }
         [role='tablist'] {
             display: grid;
