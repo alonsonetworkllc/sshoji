@@ -24,7 +24,8 @@ export function useEditHost(props: HostEditorProps) {
     const baseline = props.session.draft;
     const additional = useAdditional(block ?? state.context.original, baseline, props.summary, state.context.original);
     const inline = !!props.inline || !!props.summary;
-    const waiting = additional.dirty && !additional.loaded;
+    const unread = !!block && !!props.summary && state.context.original === null;
+    const waiting = unread || (additional.dirty && !additional.loaded);
 
     useEffect(() => {
         if (waiting && !error) send({ type: 'inspect' });

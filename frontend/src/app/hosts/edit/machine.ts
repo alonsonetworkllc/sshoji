@@ -113,8 +113,7 @@ export const editorMachine = setup({
         },
         inspecting: {
             always: {
-                guard: ({ context }) =>
-                    context.session.row === null || !!context.block || context.original !== null || !!context.error,
+                guard: ({ context }) => context.session.row === null || context.original !== null || !!context.error,
                 target: 'editing',
             },
             invoke: {
@@ -180,7 +179,8 @@ export const editorMachine = setup({
 
                     return { revision, row, text: event.text };
                 },
-                onDone: { target: 'editing', actions: assign({ dialog: null, block: ({ event }) => event.output }) },
+                // A reload clears the original, and without it applied changes look unchanged.
+                onDone: { target: 'inspecting', actions: assign({ dialog: null, block: ({ event }) => event.output }) },
                 onError: { target: 'directives', actions: assign({ error: failure }) },
             },
         },

@@ -1,5 +1,5 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
@@ -679,8 +679,8 @@ it('opens the selected source block and cancels without changing the file', asyn
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.getByDisplayValue('server.example.org')).toBeDefined();
     await user.type(screen.getByLabelText('Alias'), '-new');
-    expect(screen.getByText('~/Work Keys/aws.pem')).toBeDefined();
-    expect(screen.getByText('~/.ssh/fallback')).toBeDefined();
+    expect(screen.getByTitle('~/Work Keys/aws.pem')).toBeDefined();
+    expect(screen.getByTitle('~/.ssh/fallback')).toBeDefined();
     expect(screen.queryByDisplayValue('~/Work Keys/aws.pem')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('table').textContent).toContain('reports');
@@ -749,6 +749,170 @@ it.each([true, false])(
         expect(document.activeElement).toBe(screen.getByRole('button', { name: present ? 'reports' : 'renamed' }));
     },
 );
+
+it.each([
+    ['the switch is changed', 1],
+    ['Save is pressed', 2],
+])('keeps a switch change when the file changed before %s', async (_, staleRead) => {
+    const before = 'Host reports\n    Compression yes\n    ForwardAgent yes\n';
+    const after = 'Host reports\n    # moved\n    ForwardAgent yes\n    Compression yes\n';
+    const block = {
+        ...report.blocks[1],
+        aliases: ['reports'],
+        readOnly: null,
+        settings: [],
+        directives: [
+            { file, line: 9, name: 'Compression', value: 'yes' },
+            { file, line: 10, name: 'ForwardAgent', value: 'yes' },
+        ],
+    };
+    const initial = { ...report, diagnostics: [], createReason: null, blocks: [block] };
+    let current = initial;
+    let sent: unknown;
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return current;
+        if (command === 'read_workspace') return emptyWorkspace;
+        const session = args && 'session' in args ? args.session : undefined;
+        const fresh = JSON.stringify(session).includes(`"revision":"${current.revision}"`);
+        if (!fresh) return Promise.reject('stale');
+        if (command === 'read_host_block') return { text: current === initial ? before : after };
+        sent = session;
+        return { id: 'p', file, line: 8, earlier: [], diff: [] };
+    });
+    const user = openHosts();
+    const toggle = await screen.findByRole('switch', { name: 'Compression' });
+    const change = () => {
+        current = { ...initial, revision: 'external', blocks: [{ ...block, line: 12 }] };
+    };
+    if (staleRead === 1) change();
+    await user.click(toggle);
+    if (staleRead === 2) {
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false));
+        change();
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+    }
+    await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(sent).toMatchObject({ revision: 'external', text: expect.stringContaining('Compression no') });
+    expect(sent).toMatchObject({ text: expect.stringContaining('ForwardAgent yes') });
+});
+
+it('never puts an edit on a different repeated setting after a reload', async () => {
+    const block = {
+        ...report.blocks[1],
+        aliases: ['reports'],
+        readOnly: null,
+        settings: [],
+        directives: [
+            { file, line: 9, name: 'ServerAliveInterval', value: '15' },
+            { file, line: 10, name: 'ServerAliveInterval', value: '30' },
+        ],
+    };
+    let current = { ...report, diagnostics: [], createReason: null, blocks: [block] };
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return current;
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (JSON.stringify(args).includes('"revision":"external"'))
+            return { text: 'Host reports\n    ServerAliveInterval 30\n    ServerAliveInterval 45\n' };
+        return Promise.reject('stale');
+    });
+    const user = openHosts();
+    const first = await screen.findByLabelText('ServerAliveInterval 1');
+    const second = screen.getByLabelText('ServerAliveInterval 2');
+    current = { ...current, revision: 'external' };
+    await user.clear(first);
+    await user.type(first, '20');
+    await user.clear(second);
+    await user.type(second, '40');
+    await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+    expect(await screen.findByText(/changes to them were not kept: ServerAliveInterval 1/)).toBeDefined();
+    expect(screen.getByLabelText('ServerAliveInterval 1')).toHaveProperty('value', '40');
+    expect(screen.getByLabelText('ServerAliveInterval 2')).toHaveProperty('value', '45');
+});
+
+it.each(['Save', 'Save (failed read)', 'Apply changes'])(
+    'keeps applied directives when %s finds a changed file',
+    async (stage) => {
+        let failing = stage === 'Save (failed read)';
+        const text = 'Host reports\n    Compression yes\n';
+        const block = {
+            ...report.blocks[1],
+            aliases: ['reports'],
+            readOnly: null,
+            settings: [],
+            directives: [{ file, line: 9, name: 'Compression', value: 'yes' }],
+        };
+        let current = { ...report, diagnostics: [], createReason: null, blocks: [block] };
+        let sent: unknown;
+        mockIPC((command, args) => {
+            if (command === 'read_hosts') return current;
+            if (command === 'read_workspace') return emptyWorkspace;
+            const session = args && 'session' in args ? args.session : undefined;
+            if (!JSON.stringify(session).includes(`"revision":"${current.revision}"`)) return Promise.reject('stale');
+            if (command === 'preview_host_block') {
+                sent = session;
+                return { id: 'p', file, line: 8, earlier: [], diff: [] };
+            }
+            if (failing && command === 'read_host_block' && current.revision === 'external') {
+                failing = false;
+                return Promise.reject('unavailable');
+            }
+            const draft = { alias: 'reports', destination: '', user: '', port: '', identities: [] };
+            const given = typeof session === 'object' && session && 'text' in session ? session.text : undefined;
+            return { draft, text: given ?? text };
+        });
+        const user = openHosts();
+        const change = () => {
+            current = { ...current, revision: 'external' };
+        };
+        await user.click(await screen.findByRole('button', { name: 'All directives' }));
+        const dialog = within(await screen.findByRole('dialog'));
+        await user.click(dialog.getByRole('switch', { name: 'Compression' }));
+        if (stage === 'Apply changes') change();
+        await user.click(dialog.getByRole('button', { name: 'Apply changes' }));
+        if (stage !== 'Apply changes') {
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false));
+            change();
+            await user.click(screen.getByRole('button', { name: 'Save' }));
+            await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+            if (stage !== 'Save') await user.click(await screen.findByRole('button', { name: 'Retry' }));
+        } else {
+            await user.click(await dialog.findByRole('button', { name: 'Reload and keep draft' }));
+            const apply = await dialog.findByRole('button', { name: 'Apply changes' });
+            await waitFor(() => expect(apply).toHaveProperty('disabled', false));
+            await user.click(apply);
+        }
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false));
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(sent).toMatchObject({ text: expect.stringContaining('Compression no') }));
+    },
+);
+
+it('says so when a changed switch no longer exists after a reload', async () => {
+    const block = {
+        ...report.blocks[1],
+        aliases: ['reports'],
+        readOnly: null,
+        settings: [],
+        directives: [{ file, line: 9, name: 'Compression', value: 'yes' }],
+    };
+    let current = { ...report, diagnostics: [], createReason: null, blocks: [block] };
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return current;
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (JSON.stringify(args).includes('"revision":"external"'))
+            return { text: 'Host reports\n    ForwardAgent yes\n' };
+        return Promise.reject('stale');
+    });
+    const user = openHosts();
+    const toggle = await screen.findByRole('switch', { name: 'Compression' });
+    current = { ...current, revision: 'external' };
+    await user.click(toggle);
+    await user.click(await screen.findByRole('button', { name: 'Reload and keep draft' }));
+    expect(await screen.findByText(/changes to them were not kept: Compression/)).toBeDefined();
+    expect(screen.getByRole('switch', { name: 'ForwardAgent' }).getAttribute('aria-checked')).toBe('true');
+});
 
 it('creates the first config only after reviewing and approving a preview', async () => {
     const calls: string[] = [];

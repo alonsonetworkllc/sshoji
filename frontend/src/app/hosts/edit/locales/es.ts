@@ -45,6 +45,7 @@ export const es: typeof en = {
     saving: 'Guardando…',
     retry: 'Reintentar',
     reload: 'Recargar y conservar borrador',
+    lost: 'Estos ajustes cambiaron en el archivo, así que no se conservaron tus cambios: {names}.',
     reloading: 'Recargando…',
     errors: {
         invalidBlock:

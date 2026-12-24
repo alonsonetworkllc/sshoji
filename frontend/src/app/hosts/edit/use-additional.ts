@@ -28,6 +28,39 @@ function settings(source: string | BlockView | null, summary?: HostBlock) {
     return { lines, rows, values };
 }
 
+type Settings = ReturnType<typeof settings>;
+
+// The file can move between the summary and the full read, so a line number does not identify a setting.
+function matchRows(before: Settings['rows'], next: Settings['rows']) {
+    type Row = Settings['rows'][number];
+
+    const matches = new Map<Row, Row>();
+    const free = new Set(next);
+    const count = (rows: Row[], key: string) => rows.filter((row) => row.key === key).length;
+
+    // Exact matches claim their row first, so a fallback cannot overwrite another setting.
+    const passes: ((row: Row, item: Row) => boolean)[] = [
+        (row, item) => row.value === item.value && row.occurrence === item.occurrence,
+        (row, item) => row.value === item.value,
+        (row, item) => row.occurrence === item.occurrence && count(before, row.key) === count(next, row.key),
+    ];
+
+    for (const accepts of passes) {
+        for (const row of before) {
+            if (matches.has(row)) continue;
+
+            const match = [...free].find((item) => item.key === row.key && accepts(row, item));
+
+            if (!match) continue;
+
+            matches.set(row, match);
+            free.delete(match);
+        }
+    }
+
+    return matches;
+}
+
 // Keep original spelling (including quotes) unless a form value supersedes it.
 function structure({ lines, rows }: ReturnType<typeof settings>, initial: HostDraft, applied: HostDraft) {
     const additional = new Set(rows.map((row) => row.index));
@@ -80,6 +113,7 @@ export function useAdditional(
     const form = useAppForm({ defaultValues: values });
     const previous = useRef(current);
     const [removed, setRemoved] = useState<number[]>([]);
+    const [lost, setLost] = useState<string[]>([]);
 
     useLayoutEffect(() => {
         const before = previous.current;
@@ -90,18 +124,29 @@ export function useAdditional(
         setRemoved((indices) => (indices.length ? [] : indices));
 
         const next = { ...values };
+        const unmatched: string[] = [];
 
         // The first keystroke can arrive before the full block (comments and all) does.
         if (!before.lines.length && typeof source === 'string') {
-            for (const key of Object.keys(before.values)) {
-                const value = form.state.values[key];
+            const matches = matchRows(before.rows, rows);
 
-                if (value !== before.values[key] && key in next) next[key] = value;
+            for (const row of before.rows) {
+                const name = `line${row.index}`;
+                const value = form.state.values[name];
+
+                if (value === before.values[name]) continue;
+
+                const match = matches.get(row);
+
+                if (match) next[`line${match.index}`] = value;
+                else unmatched.push(row.label);
             }
         }
 
-        form.reset(next);
-    }, [current, form, source, values]);
+        setLost(unmatched);
+        // Carried edits are not defaults. Replacing the defaults lets the next render reset them.
+        form.reset(next, { keepDefaultValues: true });
+    }, [current, form, rows, source, values]);
 
     const edited = useStore(form.store, (state) =>
         rows.some(({ index }) => state.values[`line${index}`] !== values[`line${index}`]),
@@ -134,7 +179,8 @@ export function useAdditional(
     }, [original, summary, source, current, initial]);
 
     const changed = useStore(form.store, (state) => {
-        if (!baseline) return dirty;
+        // Applied text with no original to compare must still count as a change.
+        if (!baseline) return dirty || (!!summary && !!source && typeof source !== 'string');
 
         return (
             removed.length > 0 ||
@@ -167,6 +213,7 @@ export function useAdditional(
         dirty,
         changed,
         enteredInSheet,
+        lost,
         loaded: lines.length > 0,
     };
 }

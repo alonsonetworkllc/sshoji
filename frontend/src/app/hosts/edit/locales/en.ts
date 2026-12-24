@@ -45,6 +45,7 @@ export const en = {
     saving: 'Saving…',
     retry: 'Retry',
     reload: 'Reload and keep draft',
+    lost: 'These settings changed in the file, so your changes to them were not kept: {names}.',
     reloading: 'Reloading…',
     errors: {
         invalidBlock:

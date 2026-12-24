@@ -439,7 +439,7 @@ it('keeps modal edits through a stale revision and validates against the reloade
     await screen.findByText(/Block changes are in your draft/);
     await waitFor(() => expect(document.activeElement).toBe(button('All directives')));
     expect(screen.getByLabelText('ServerAliveInterval')).toBe(screen.getByDisplayValue('45'));
-    expect(requests.at(-1)).toEqual({ session: { revision: 'updated', row: 0, text: text.replace('30', '45') } });
+    expect(requests).toContainEqual({ session: { revision: 'updated', row: 0, text: text.replace('30', '45') } });
 });
 
 it('keeps a rejected rename editable without offering to save it', async () => {
