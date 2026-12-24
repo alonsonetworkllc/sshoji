@@ -1,10 +1,11 @@
 import Joi from 'joi';
 import type { Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine } from '@/app/workspace/types';
+import { limitedText } from '@/app/workspace/organize/limited-text';
 import { useAppForm } from '@/core/form';
 
 const details = Joi.object({
-    description: Joi.string().allow('').max(1000).messages({ '*': 'organize.descriptionLimit' }),
+    description: limitedText(1000, 'organize.descriptionLimit'),
     icon: Joi.string().allow('').max(64),
     color: Joi.string().allow(''),
     groups: Joi.array().items(Joi.string()),
@@ -18,11 +19,14 @@ export function useDetails(machine: Machine, save: Controls['save']) {
     return useAppForm({
         defaultValues: defaults(machine),
         validators: { onChange: details },
-        onSubmit: ({ value, formApi }) =>
+        onSubmit: ({ value, formApi }) => {
+            if (formApi.state.isDefaultValue) return;
+
             save({ type: 'update_machine', id: machine.id, ...value }, (result) => {
                 const updated = result.machines.find((item) => item.id === machine.id);
 
                 if (updated) formApi.reset(defaults(updated));
-            }),
+            });
+        },
     });
 }

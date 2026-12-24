@@ -33,6 +33,27 @@
         }
     }
 
+    .inline-actions {
+        display: flex;
+        flex: none;
+
+        button {
+            padding-inline: var(--space-1);
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            color: var(--muted);
+
+            &:enabled:hover {
+                background: var(--hover);
+            }
+        }
+
+        .save {
+            color: var(--accent);
+        }
+    }
+
     .form-actions {
         display: flex;
         align-items: center;

@@ -105,7 +105,7 @@ export const en = {
     reassign: 'Reassign',
     noTargets: 'No empty hosts available.',
     descriptionLimit: 'Use up to 1,000 characters.',
-    noteLimit: 'Enter an annotation of up to 4,000 characters.',
+    noteLimit: 'Annotations can have up to 4,000 characters.',
     saving: 'Saving…',
     saved: 'Saved',
     errors: {

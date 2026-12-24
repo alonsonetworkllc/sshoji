@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '@tanstack/react-form';
-import { FormActions } from '@/components/ui/field/actions';
+import { InlineActions } from '@/components/ui/field/inline-actions';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { ChevronRight, Folder, Server } from 'lucide-react';
 import { EntryField } from '@/app/workspace/organize/components/entry-field';
@@ -77,6 +77,13 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                     <form.AppField name="description">
                         {() => <EntryField label={t('organize.description')} />}
                     </form.AppField>
+                    {dirty && (
+                        <InlineActions
+                            cancel={t('organize.cancel')}
+                            save={t('organize.details')}
+                            onCancel={() => form.reset()}
+                        />
+                    )}
                 </div>
                 <form.AppField name="groups">
                     {(field) => (
@@ -107,17 +114,6 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                         </>
                     )}
                 </form.AppField>
-                {dirty && (
-                    <FormActions>
-                        <small>{t('organize.local')}</small>
-                        <button type="button" onClick={() => form.reset()}>
-                            {t('organize.cancel')}
-                        </button>
-                        <button className="primary" type="submit">
-                            {t('organize.details')}
-                        </button>
-                    </FormActions>
-                )}
             </form.Form>
         </form.AppForm>
     );

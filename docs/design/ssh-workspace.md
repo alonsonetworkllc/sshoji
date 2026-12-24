@@ -96,18 +96,18 @@ flowchart TD
     G -->|Success| H["Read both views again"]
 ```
 
-The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original under `~/.sshui/backups/`, outside the include tree. The save confirmation shows the backup path. To undo a change, compare that backup with the current file and restore the desired lines.
+The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original as a numbered copy in the host's folder, such as `~/.sshui/backups/work/3.conf`, outside the include tree. The save confirmation shows the backup path. To undo a change, compare that backup with the current file and restore the desired lines.
 
 ### Organize machines
 
 
-Double-click or right-click the icon beside a host alias to choose its icon and color. **Done** saves the choice locally. In **Details & notes**, edit the description, icon, color and groups together, then choose **Save details**.
+Double-click or right-click the icon beside a host alias to choose its icon and color. **Done** saves the choice locally. In **Details & notes**, edit the description, icon, color and groups together, then press Return or choose the check mark. The X discards the changes.
 
-Type directly in a note to change it or in **New annotation** to add one. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
+Type directly in a note to change it or in **New annotation** to add one. Return saves a note and Shift+Return adds a line. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
 
 Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
 
-Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The preview shows how many items will move together. Existing group memberships stay intact.
+Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The preview stays under the pointer. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
 
 The workspace lives in `workspace.sqlite3` in the app data directory. Organization changes never write to SSH files. Each annotation belongs to one machine.
 
@@ -154,7 +154,7 @@ Use exclusive creation with user-only protection from the first byte. Reject uns
 ### Test a connection
 
 
-Test the saved configuration, not an unsaved draft. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a channel. It does not prove shell or file access.
+Test the saved configuration, or the unsaved draft while a host is being edited. For a draft, Rust builds the text a save would write and reads the configuration with that text in memory, so the same checks apply and no file changes. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a channel. It does not prove shell or file access.
 
 Keep connection planning and establishing an authenticated session separate from the action that uses it. A future file-transfer action can reuse these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
 

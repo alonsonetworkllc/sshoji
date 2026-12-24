@@ -1,16 +1,13 @@
 import Joi from 'joi';
 import type { Controls } from '@/app/workspace/organize/use-organize';
 import type { WorkspaceAction } from '@/app/workspace/types';
+import { limitedText } from '@/app/workspace/organize/limited-text';
 import { useAppForm } from '@/core/form';
 
-function required(limit: number, message: string) {
-    return Joi.object({ text: Joi.string().required().pattern(/\S/).max(limit).messages({ '*': message }) }).prefs({
-        abortEarly: false,
-    });
-}
-
 const schemas = {
-    annotation: required(4000, 'organize.noteLimit'),
+    annotation: Joi.object({
+        text: limitedText(4000, 'organize.noteLimit'),
+    }).prefs({ abortEarly: false }),
     target: Joi.object({ text: Joi.string().required().messages({ '*': 'organize.choose' }) }).prefs({
         abortEarly: false,
     }),
@@ -26,7 +23,11 @@ export function useEntry(
         defaultValues: { text },
         validators: { onChange: schemas[kind], onMount: schemas[kind] },
         onSubmit: ({ value, formApi }) => {
-            const action = submit(value.text.trim());
+            const text = value.text.trim();
+
+            if (!text || formApi.state.isDefaultValue) return;
+
+            const action = submit(text);
 
             save(action, (result) => {
                 if (action.type === 'save_annotation') {

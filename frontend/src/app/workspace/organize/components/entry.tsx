@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useStore } from '@tanstack/react-form';
 import * as m from 'motion/react-m';
 import { EntryField } from '@/app/workspace/organize/components/entry-field';
@@ -6,6 +6,7 @@ import { useEntry } from '@/app/workspace/organize/use-entry';
 import { useDraft, type Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine, WorkspaceAction } from '@/app/workspace/types';
 import { FormActions } from '@/components/ui/field/actions';
+import { InlineActions } from '@/components/ui/field/inline-actions';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
@@ -27,6 +28,8 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
     const subject = remove && `#${remove.number}`;
     const deleteLabel = t('organize.deleteNote');
     const dirty = useStore(form.store, (state) => state.values.text !== value);
+    const blank = useStore(form.store, (state) => !state.values.text.trim());
+    const confirming = remove && controls.confirmation === key;
 
     useDraft(dirty && kind === 'annotation', controls.trackDraft);
 
@@ -34,9 +37,18 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
         <form.AppForm>
             <form.Form>
                 <form.AppField name="text">{() => <EntryField label={label} targets={targets} />}</form.AppField>
-                {(dirty || remove || targets) && (
+                {dirty && !targets && !confirming && (
+                    <InlineActions
+                        cancel={t('organize.cancel')}
+                        save={button}
+                        subject={subject}
+                        canSave={!blank}
+                        onCancel={() => form.reset()}
+                    />
+                )}
+                {(confirming || targets || (remove && !dirty)) && (
                     <FormActions>
-                        {remove && key && controls.confirmation === key ? (
+                        {confirming ? (
                             <>
                                 <m.button type="button" onClick={controls.cancel} {...press}>
                                     {t('organize.cancel')}
@@ -53,7 +65,7 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                             </>
                         ) : (
                             <>
-                                {key && !dirty && (
+                                {key && (
                                     <m.button
                                         type="button"
                                         className="delete"
@@ -64,19 +76,8 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                                         <Trash2 aria-hidden="true" />
                                     </m.button>
                                 )}
-                                {dirty && !targets && (
-                                    <button type="button" onClick={() => form.reset()}>
-                                        {t('organize.cancel')}
-                                    </button>
-                                )}
-                                {(dirty || targets) && (
-                                    <m.button
-                                        type="submit"
-                                        className={remove ? undefined : 'primary'}
-                                        aria-label={remove ? `${button}: ${subject}` : undefined}
-                                        {...press}
-                                    >
-                                        {!remove && kind !== 'target' && <Plus aria-hidden="true" />}
+                                {targets && (
+                                    <m.button type="submit" className="primary" {...press}>
                                         {button}
                                     </m.button>
                                 )}

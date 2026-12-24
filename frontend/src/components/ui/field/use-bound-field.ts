@@ -15,12 +15,12 @@ function messageKey(error: unknown) {
     return isMessage(key) ? key : 'validation.invalid';
 }
 
-export function useBoundField<Value = string>() {
+export function useBoundField<Value = string>({ immediate = false } = {}) {
     const { t } = useLocalize();
     const field = useFieldContext<Value>();
     const submitted = useStore(field.form.store, (state) => state.submissionAttempts > 0);
     const { isBlurred, errors } = field.state.meta;
-    const error = (isBlurred || submitted) && errors.length ? t(messageKey(errors[0])) : null;
+    const error = (immediate || isBlurred || submitted) && errors.length ? t(messageKey(errors[0])) : null;
 
     return { field, error };
 }

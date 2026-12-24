@@ -10,6 +10,7 @@ import { ItemMenu } from '@/app/workspace/groups/item-menu';
 import type { Machine, Workspace } from '@/app/workspace/types';
 import { Providers } from '@/core/providers';
 import { DataTable } from '@/components/templates/data-table/data-table';
+import { RowSelection } from '@/components/templates/data-table/selection';
 
 const host: Machine = {
     id: 'm',
@@ -70,7 +71,7 @@ it('saves overlapping memberships, description and icon for one alias', async ()
     await user.click(screen.getByRole('button', { name: 'Groups' }));
     await user.click(screen.getByRole('checkbox', { name: 'Production' }));
     await user.click(screen.getByRole('button', { name: 'Done' }));
-    await user.click(screen.getByText('Save details'));
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('update_machine', { revision: 'rev', id: 'm', ...changes });
     expect(screen.getByRole('button', { name: 'Groups' }).textContent).toContain('Finance');
@@ -87,12 +88,12 @@ it('creates, edits and removes an individually numbered annotation', async () =>
     mockIPC(invoke);
     const user = open(empty);
     await user.type(screen.getByLabelText('New annotation'), 'First');
-    await user.click(screen.getByText('Add annotation'));
+    await user.click(screen.getByRole('button', { name: 'Add annotation' }));
     const note = await screen.findByLabelText('Annotation #7');
     expect(invoke).toHaveBeenCalledWith('save_annotation', { id: 'm', revision: 'rev', number: null, text: 'First' });
     await user.clear(note);
     await user.type(note, 'Next');
-    await user.click(screen.getByText('Save annotation'));
+    await user.click(screen.getByRole('button', { name: /Save annotation/ }));
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('save_annotation', { id: 'm', revision: 'rev', number: 7, text: 'Next' });
     await user.click(screen.getByRole('button', { name: /Delete annotation.*#7/ }));
@@ -100,6 +101,38 @@ it('creates, edits and removes an individually numbered annotation', async () =>
     await screen.findByText('Saved');
     expect(screen.queryByLabelText('Annotation #7')).toBeNull();
     expect(invoke).toHaveBeenCalledWith('delete_annotation', { revision: 'rev', id: 'm', number: 7 });
+});
+
+it('reports a note only when it is too long, saves on Enter and keeps Shift+Enter for a new line', async () => {
+    const invoke = vi.fn().mockResolvedValue({ machines: [host], groups: [] });
+    mockIPC(invoke);
+    const user = open({ machines: [host], groups: [] });
+    const note = screen.getByLabelText('New annotation');
+
+    await user.click(note);
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+
+    fireEvent.change(note, { target: { value: 'a'.repeat(4001) } });
+    expect(screen.getByRole('alert').textContent).toContain('4,000');
+    fireEvent.change(note, { target: { value: `${'😀'.repeat(4000)}\n` } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.keyDown(note, { key: 'Enter', keyCode: 229 });
+    expect(invoke).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(note);
+    expect(note).toHaveProperty('value', '');
+
+    await user.type(note, 'One{Shift>}{Enter}{/Shift}Two{Enter}');
+    await screen.findByText('Saved');
+    expect(invoke).toHaveBeenCalledExactlyOnceWith('save_annotation', {
+        id: 'm',
+        revision: 'rev',
+        number: null,
+        text: 'One\nTwo',
+    });
 });
 
 it('saves the selected annotation without losing a new draft or editing another note', async () => {
@@ -231,6 +264,52 @@ it.each(['host', 'key'] as const)(
         expect(onChange).toHaveBeenCalledWith({ type: 'add_group_items', group: 'g', kind, ids: ['m'] });
     },
 );
+
+it.each([
+    [1, 1, undefined],
+    [2, 2, '2'],
+    [3, 3, '3'],
+    [4, 4, '4'],
+    [9, 4, '9'],
+])('holds %i dragged items under the pointer as %i cards', (items, cards, badge) => {
+    const ids = Array.from({ length: items }, (_, index) => `m${index}`);
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn() });
+    Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    vi.stubGlobal('PointerEvent', MouseEvent);
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
+
+    render(
+        <Providers>
+            <RowSelection.Provider value={{ register: () => () => {}, items: () => ids }}>
+                <ItemMenu
+                    kind="host"
+                    id="m"
+                    icon=""
+                    groups={[]}
+                    workspace={{ machines: [host], groups: [group] }}
+                    onChange={vi.fn()}
+                >
+                    <button type="button">reports</button>
+                </ItemMenu>
+            </RowSelection.Provider>
+        </Providers>,
+    );
+    const source = screen.getByText('reports');
+    source.getBoundingClientRect = () => new DOMRect(0, 0, 200, 60);
+    fireEvent.pointerDown(source, { button: 0, clientX: 180, clientY: 30 });
+    // The list can scroll before the drag threshold is reached.
+    source.getBoundingClientRect = () => new DOMRect(0, -120, 200, 60);
+    fireEvent.pointerMove(source, { clientX: 300, clientY: 200 });
+
+    const preview = document.querySelector<HTMLElement>('.drag-preview');
+    expect(preview?.style.transform).toBe('translate(210px, 185px)');
+    expect(preview?.querySelectorAll('.drag-card')).toHaveLength(cards);
+    expect(preview?.querySelector('.count')?.textContent).toBe(badge);
+    fireEvent.pointerCancel(source);
+    width.mockRestore();
+    height.mockRestore();
+});
 
 it('drags the visible shift-selected rows together and cleans up a cancelled preview', () => {
     const onChange = vi.fn();

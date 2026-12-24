@@ -105,7 +105,7 @@ export const es: typeof en = {
     reassign: 'Reasignar',
     noTargets: 'No hay hosts sin información guardada.',
     descriptionLimit: 'Usa hasta 1000 caracteres.',
-    noteLimit: 'Escribe una anotación de hasta 4000 caracteres.',
+    noteLimit: 'Las anotaciones pueden tener hasta 4000 caracteres.',
     saving: 'Guardando…',
     saved: 'Guardado',
     errors: {

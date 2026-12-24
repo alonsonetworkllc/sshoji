@@ -58,7 +58,7 @@
         }
     }
 
-    .description button,
+    .description .group-icon,
     .membership,
     .delete {
         background: transparent;
@@ -96,7 +96,7 @@
         color: var(--muted);
     }
 
-    .card > form:has(.delete) {
+    .card > form:has(> .inline-actions, .delete) {
         display: flex;
         align-items: center;
     }
@@ -106,11 +106,6 @@
 
         &:has(.delete) {
             margin: 0;
-        }
-
-        small {
-            flex: 1 1 var(--term);
-            color: var(--muted);
         }
     }
 }
