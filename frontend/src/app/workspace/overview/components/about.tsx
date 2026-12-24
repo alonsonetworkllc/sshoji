@@ -10,19 +10,12 @@ const topics: ('files' | 'organization' | 'privacy')[] = ['files', 'organization
 export function About({ version }: { version?: string }) {
     const { t } = useLocalize();
     const [open, setOpen] = useState(false);
-    const copyright = `© ${new Date().getFullYear()} Alonso Network`;
 
     return (
         <>
-            <button
-                type="button"
-                className="about-button"
-                aria-haspopup="dialog"
-                aria-label={`${copyright}. ${t('app.about.open')}`}
-                onClick={() => setOpen(true)}
-            >
+            <button type="button" className="about-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
                 <Info aria-hidden="true" />
-                <span>{copyright}</span>
+                <span>{t('app.about.open')}</span>
             </button>
             {open && (
                 <Dialog open container={document.body} onOpenChange={setOpen}>
@@ -42,8 +35,8 @@ export function About({ version }: { version?: string }) {
                                 </section>
                             ))}
                             <small>
-                                {version && `${t('app.about.version', { version })} · `}
-                                {copyright}
+                                {version && `${t('app.about.version', { version })} · `}© {new Date().getFullYear()}{' '}
+                                Alonso Network
                             </small>
                         </div>
                         <FormActions>

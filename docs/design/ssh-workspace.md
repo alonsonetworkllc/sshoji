@@ -105,7 +105,7 @@ Double-click or right-click the icon beside a host alias to choose its icon and 
 
 Type directly in a note to change it or in **New annotation** to add one. Return saves a note and Shift+Return adds a line. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
 
-The copyright line at the bottom of the sidebar opens **About SSHUI**. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
+**About SSHUI** at the bottom of the sidebar explains the app and shows its version. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
 
 Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The bar below the list shows how many rows are selected. A translucent preview follows with the pointer inside its top-left corner. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
 
