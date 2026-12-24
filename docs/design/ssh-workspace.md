@@ -101,7 +101,7 @@ The first save creates a private config if it is missing. An inaccessible or mal
 ### Organize machines
 
 
-Double-click or right-click the icon beside a host alias to choose its icon and color. **Done** saves the choice locally. In **Details & notes**, edit the description, icon, color and groups together, then press Return or choose the check mark. The X discards the changes.
+Double-click or right-click the icon beside a host alias to choose its icon and color. **Pastel**, **Bright** and **Dark** show different swatches without changing the current color. **Done** saves the choice locally. In **Details & notes**, edit the description, icon, color and groups together, then press Return or choose the check mark. The X discards the changes.
 
 Type directly in a note to change it or in **New annotation** to add one. Return saves a note and Shift+Return adds a line. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
 

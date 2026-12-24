@@ -20,17 +20,32 @@
     --segment-edge: light-dark(#0000000a, #ffffff14);
     --segment-inset: 0.125rem;
     --hover: light-dark(#0000000c, #ffffff11);
-    --group-blue: light-dark(#0869d9, #62adff);
-    --group-green: light-dark(#16803d, #5ed88a);
-    --group-orange: light-dark(#be5700, #ff9f43);
-    --group-red: light-dark(#c73332, #ff6961);
-    --group-purple: light-dark(#8742bd, #c88aff);
-    --group-pink: light-dark(#c12e68, #ff78aa);
-    --group-yellow: light-dark(#957000, #ffd450);
+    --group-blue: light-dark(#5d8ac3, #62adff);
+    --group-green: light-dark(#549463, #5ed88a);
+    --group-orange: light-dark(#b67949, #ff9f43);
+    --group-red: light-dark(#c07269, #ff6961);
+    --group-purple: light-dark(#997bbb, #c88aff);
+    --group-pink: light-dark(#bd7085, #ff78aa);
+    --group-yellow: light-dark(#9b8739, #ffd450);
+    --group-bright-blue: light-dark(#0f87ff, #0a84ff);
+    --group-bright-green: light-dark(#039c47, #00e64d);
+    --group-bright-orange: light-dark(#cd6f00, #ff7a00);
+    --group-bright-red: light-dark(#ff3434, #ff3030);
+    --group-bright-purple: light-dark(#b15bfe, #a940ff);
+    --group-bright-pink: light-dark(#ff2582, #ff2d84);
+    --group-bright-yellow: light-dark(#a08601, #ffe500);
+    --group-dark-blue: light-dark(#1c2f7a, #3a76c4);
+    --group-dark-green: light-dark(#025a26, #1f8842);
+    --group-dark-orange: light-dark(#783f02, #b1641f);
+    --group-dark-red: light-dark(#9e000d, #c2544d);
+    --group-dark-purple: light-dark(#7500b9, #8f61bf);
+    --group-dark-pink: light-dark(#9b004a, #be5275);
+    --group-dark-yellow: light-dark(#5c4c00, #8d7608);
     --success: light-dark(#167340, #61d78a);
     --danger: light-dark(#bc2822, #ff8278);
     --warning: light-dark(#955500, #ffb553);
     --toolbar: light-dark(#f8f9fbc9, #27282dcc);
+    --panel-glass: color-mix(in srgb, var(--panel) 55%, transparent);
     --blur: blur(26px) saturate(155%);
     --glass-sheen: linear-gradient(165deg, light-dark(#ffffff85, #ffffff0f), transparent 48%);
     --glass-edge: inset 0 1px 0 light-dark(#ffffffdb, #ffffff20);
@@ -90,12 +105,14 @@
 @supports not (backdrop-filter: blur(1px)) {
     :root {
         --toolbar: var(--paper);
+        --panel-glass: var(--panel);
         --dialog-surface: var(--card);
     }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root {
         --toolbar: var(--paper);
+        --panel-glass: var(--panel);
         --dialog-surface: var(--card);
         --dialog-edge: var(--muted);
         --blur: none;

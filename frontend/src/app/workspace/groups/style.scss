@@ -49,29 +49,15 @@
 .group-icon,
 .choice-group,
 .swatch {
-    &.blue {
-        color: var(--group-blue);
-    }
-    &.green {
-        color: var(--group-green);
-    }
-    &.orange {
-        color: var(--group-orange);
-    }
-    &.red {
-        color: var(--group-red);
-    }
-    &.purple {
-        color: var(--group-purple);
-    }
-    &.pink {
-        color: var(--group-pink);
-    }
-    &.yellow {
-        color: var(--group-yellow);
+    @each $tone in '', 'bright-', 'dark-' {
+        @each $hue in 'blue', 'green', 'orange', 'red', 'purple', 'pink', 'yellow' {
+            &.#{$tone}#{$hue} {
+                color: var(--group-#{$tone}#{$hue});
+            }
+        }
     }
 }
-.results [aria-pressed='true'] .group-icon:first-child,
+.results [aria-pressed='true'] .group-icon,
 .group-icon svg {
     color: inherit;
 }
@@ -178,6 +164,16 @@
     fieldset.scopes {
         display: grid;
         gap: var(--space-2);
+    }
+    .colors {
+        position: relative;
+    }
+    // Out of flow, so the switcher shares the label's line and the swatches stay where they are.
+    .colors .segments {
+        position: absolute;
+        top: calc(-1 * var(--space-1));
+        right: 0;
+        z-index: 1;
     }
     .swatch {
         position: relative;

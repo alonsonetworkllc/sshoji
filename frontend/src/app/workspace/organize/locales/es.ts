@@ -30,6 +30,8 @@ export const es: typeof en = {
         general: 'General',
     },
     color: 'Color',
+    tone: 'Estilo de color',
+    tones: { pastel: 'Pastel', bright: 'Vivo', dark: 'Oscuro' },
     appliesTo: 'Mostrar en',
     scopeRequired: 'Elige Hosts, Claves o ambos.',
     colors: {

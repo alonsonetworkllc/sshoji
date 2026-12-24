@@ -30,6 +30,8 @@ export const en = {
         general: 'General',
     },
     color: 'Color',
+    tone: 'Color style',
+    tones: { pastel: 'Pastel', bright: 'Bright', dark: 'Dark' },
     appliesTo: 'Show in',
     scopeRequired: 'Choose Hosts, Keys, or both.',
     colors: {

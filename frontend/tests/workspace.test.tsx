@@ -106,7 +106,7 @@ it('edits the selected key’s icon and color without replacing group membership
         if (command === 'update_key') {
             writes.push(args);
 
-            return { ...workspace, keys: [{ ...metadata, icon: 'database', color: 'green' }] };
+            return { ...workspace, keys: [{ ...metadata, icon: 'database', color: 'bright-green' }] };
         }
 
         return { revision: 'rev', status: 'empty', diagnostics: [], blocks: [] };
@@ -130,14 +130,19 @@ it('edits the selected key’s icon and color without replacing group membership
     expect(writes).toEqual([]);
 
     fireEvent.contextMenu(symbol);
+    expect(screen.getByRole('radio', { name: 'Pastel', checked: true })).toBeDefined();
+    expect(screen.getByRole('radio', { name: 'Blue', checked: true })).toBeDefined();
+    await user.click(screen.getByLabelText('Bright'));
+    expect(screen.getByRole('radio', { name: 'Blue', checked: false })).toBeDefined();
     await user.click(screen.getByLabelText('Green'));
     await user.click(screen.getByLabelText('Database'));
     await user.click(screen.getByRole('button', { name: 'Done' }));
-    expect(writes).toEqual([{ path, groups: ['g'], revision: 'rev', icon: 'database', color: 'green' }]);
+    expect(writes).toEqual([{ path, groups: ['g'], revision: 'rev', icon: 'database', color: 'bright-green' }]);
 
     await user.click(symbol);
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.keyboard('{Enter}');
+    expect(screen.getByRole('radio', { name: 'Bright', checked: true })).toBeDefined();
     expect(screen.getByRole('radio', { name: 'Green', checked: true })).toBeDefined();
     expect(screen.getByRole('radio', { name: 'Database', checked: true })).toBeDefined();
 });

@@ -108,6 +108,19 @@
         input:disabled ~ .caption {
             opacity: 0.52;
         }
+
+        &.compact {
+            font: var(--footnote);
+
+            label {
+                flex: 1 0 auto;
+            }
+            .caption {
+                white-space: nowrap;
+                min-height: calc(var(--control) - var(--space-3));
+                padding-inline: var(--space-2);
+            }
+        }
     }
 
     .field {

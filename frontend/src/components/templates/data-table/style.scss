@@ -21,7 +21,6 @@
                 text-align: center;
                 font: var(--small);
                 color: var(--muted);
-                border-top: var(--divider);
             }
         }
         .search {
@@ -36,9 +35,9 @@
             }
             overflow: auto;
             flex: 1;
-            padding: var(--space-3) var(--space-2) 0;
-            scroll-padding-block: var(--space-3) var(--space-1);
-            mask-image: linear-gradient(transparent, #000 var(--space-3));
+            padding: var(--space-3) var(--space-2);
+            scroll-padding-block: var(--space-3);
+            mask-image: linear-gradient(transparent, #000 var(--space-3) calc(100% - var(--space-3)), transparent);
             table {
                 table-layout: fixed;
                 width: 100%;
@@ -114,10 +113,10 @@
             position: relative;
             overflow: auto;
             padding: var(--gutter);
-            scroll-padding-top: calc(var(--gutter) + var(--symbol) + 2 * var(--space-2));
+            scroll-padding-top: calc(var(--gutter) + var(--symbol) + var(--space-2) + var(--space-6));
             overflow-wrap: anywhere;
-            &:focus-visible .subject {
-                clip-path: inset(var(--space-1) 0 0);
+            &:focus-visible .subject::before {
+                clip-path: inset(var(--space-1) var(--space-1) 0);
             }
             > * {
                 max-width: var(--measure);
@@ -130,7 +129,17 @@
                 top: calc(-1 * var(--gutter));
                 margin-top: calc(-1 * var(--gutter));
                 padding-block: var(--gutter) var(--space-2);
-                background: var(--panel);
+                // The glass reaches past the header so its lower edge can fade over the content.
+                &::before {
+                    content: '';
+                    position: absolute;
+                    z-index: -1;
+                    inset: 0 calc(-1 * var(--gutter)) calc(-1 * var(--space-4));
+                    background: var(--panel-glass);
+                    backdrop-filter: var(--blur);
+                    mask-image: linear-gradient(#000 calc(100% - var(--space-6)), transparent);
+                    pointer-events: none;
+                }
                 display: flex;
                 align-items: center;
                 gap: var(--space-3);
