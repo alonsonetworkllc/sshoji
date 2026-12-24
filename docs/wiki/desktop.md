@@ -52,5 +52,5 @@ flowchart LR
 
 - [Hosts](hosts.md) supplies the review ID that `save_host` accepts instead of replacement file contents.
 - [Keys](keys.md) defines `ImportResult` for both import paths. `trash_key` takes a review ID and removes the moved path from the session’s search locations.
-- [Connections](connections.md) receives the saved revision, host row and optional key path through `test_connection` and returns an `Outcome`.
+- [Connections](connections.md) receives the saved revision, host row and optional key path through `test_connection`, or the unsaved editor session through `test_host_draft`, and returns an `Outcome`.
 - [Workspace](workspace.md) owns machine, key and group metadata. Its commands take the host revision and return the updated workspace.

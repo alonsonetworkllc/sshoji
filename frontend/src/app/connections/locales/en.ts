@@ -1,5 +1,6 @@
 export const en = {
     test: 'Test connection',
+    testDraft: 'Test unsaved changes',
     pending: 'Testing connection…',
     success: 'Connected and authenticated.',
     stale: 'The host configuration changed. Reload and try again.',
@@ -14,6 +15,8 @@ export const en = {
     invalidPort: 'The configured port is not a supported numeric port.',
     missingIdentity: 'No identity file is configured for this host.',
     multipleIdentities: 'Multiple identity files are configured. Test a specific assignment from Keys.',
+    multipleIdentitiesDraft:
+        'Multiple identity files are configured. Save first, then test a specific assignment from Keys.',
     unresolvedIdentity: 'The identity file path cannot be resolved safely.',
     identityNotAssigned: 'The selected identity is not assigned to this host.',
     identityUnavailable: 'The identity file could not be read safely.',

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Inventory } from '@/app/keys/types';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { EditorActions } from '@/app/hosts/edit/components/actions';
+import { TestDraft } from '@/app/hosts/edit/components/test-draft';
 import { InspectorFields } from './inspector-fields';
 import type { HostBlock } from '@/app/hosts/types';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
@@ -81,6 +82,9 @@ export function Scope({
                     </small>
                 </div>
                 {!pattern && !loading && testConnection}
+                {!pattern && aliases.length <= 1 && editor?.dirty && !editor.needsReload && !editor.inspecting && (
+                    <TestDraft editor={editor} />
+                )}
                 {editor && <EditorActions editor={editor} inline />}
             </header>
             {block && block.conditions.length > 0 && (

@@ -47,6 +47,120 @@ fn plans_only_selected_declared_key_and_current_revision() {
     ));
 }
 
+fn session(revision: &str, row: Option<usize>, user: &str, key: &str) -> BlockSession {
+    BlockSession {
+        revision: revision.into(),
+        row,
+        text: None,
+        draft: Some(HostDraft {
+            alias: "work".into(),
+            destination: "127.0.0.1".into(),
+            user: user.into(),
+            port: "2222".into(),
+            identities: vec![key.into()],
+        }),
+    }
+}
+
+#[test]
+fn plans_an_edited_host_in_an_included_file_without_writing() {
+    let home = fixture("Include work\nHost *\n User fallback\n");
+    let file = home.path().join(".ssh/work");
+    let saved = "Host first\n User x\nHost work\n User alice\n IdentityFile ~/.ssh/one\n";
+    fs::write(&file, saved).unwrap();
+    let revision = read::execute(home.path()).revision;
+
+    let (report, row) = preview::draft(
+        home.path(),
+        &session(&revision, Some(1), "bob", "~/.ssh/two"),
+    )
+    .unwrap();
+    let target = plan(home.path(), &report, &revision, row, None).unwrap();
+    assert_eq!(
+        (target.host.as_str(), target.user.as_str(), target.port),
+        ("127.0.0.1", "bob", 2222)
+    );
+    assert_eq!(target.key, home.path().join(".ssh/two"));
+    assert_eq!(fs::read_to_string(&file).unwrap(), saved);
+
+    // Clearing the user falls through to the inherited one, as it would after a save.
+    let (report, row) =
+        preview::draft(home.path(), &session(&revision, Some(1), "", "~/.ssh/two")).unwrap();
+    let target = plan(home.path(), &report, &revision, row, None).unwrap();
+    assert_eq!(target.user, "fallback");
+
+    fs::write(&file, format!("{saved}\n")).unwrap();
+    assert!(matches!(
+        execute_draft(
+            home.path(),
+            &session(&revision, Some(1), "bob", "~/.ssh/two")
+        ),
+        Outcome::Stale
+    ));
+}
+
+#[test]
+fn plans_a_new_host_with_and_without_a_config_file() {
+    let home = fixture("Host other\n User x\n");
+    let config = home.path().join(".ssh/config");
+    for exists in [true, false] {
+        if !exists {
+            fs::remove_file(&config).unwrap();
+        }
+        let revision = read::execute(home.path()).revision;
+        let (report, row) =
+            preview::draft(home.path(), &session(&revision, None, "bob", "~/.ssh/id")).unwrap();
+        let target = plan(home.path(), &report, &revision, row, None).unwrap();
+        assert_eq!(target.user, "bob");
+        assert_eq!(config.exists(), exists);
+    }
+}
+
+#[test]
+fn explains_a_new_host_without_an_ssh_directory() {
+    let home = tempfile::tempdir().unwrap();
+    let revision = read::execute(home.path()).revision;
+    assert!(matches!(
+        execute_draft(home.path(), &session(&revision, None, "bob", "~/.ssh/id")),
+        Outcome::MissingKnownHosts
+    ));
+    assert!(!home.path().join(".ssh").exists());
+}
+
+#[test]
+fn plans_a_host_after_its_unsupported_directive_is_removed() {
+    let home = fixture(
+        "Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/one\n ProxyJump gate\n",
+    );
+    let report = read::execute(home.path());
+    assert!(matches!(
+        plan(home.path(), &report, &report.revision, 0, None),
+        Err(Outcome::UnsupportedDirective(_))
+    ));
+    let mut edited = session(&report.revision, Some(0), "bob", "~/.ssh/one");
+    edited.text =
+        Some("Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/one\n".into());
+    let (drafted, row) = preview::draft(home.path(), &edited).unwrap();
+    let target = plan(home.path(), &drafted, &report.revision, row, None).unwrap();
+    assert_eq!((target.user.as_str(), target.port), ("bob", 2222));
+}
+
+#[test]
+fn keeps_refusing_untrusted_sources_for_drafts() {
+    let home = fixture("Include shared\nHost work\n User alice\n IdentityFile ~/.ssh/one\n");
+    let shared = home.path().join(".ssh/shared");
+    fs::write(&shared, "Host *\n HostName localhost\n").unwrap();
+    fs::set_permissions(&shared, fs::Permissions::from_mode(0o666)).unwrap();
+    let revision = read::execute(home.path()).revision;
+    assert!(matches!(
+        execute_draft(
+            home.path(),
+            &session(&revision, Some(1), "bob", "~/.ssh/one")
+        ),
+        Outcome::UntrustedConfig
+    ));
+}
+
 #[test]
 fn explains_planning_refusals_without_values() {
     for (config, expected) in [

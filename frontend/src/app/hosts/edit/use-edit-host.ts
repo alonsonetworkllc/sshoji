@@ -4,6 +4,7 @@ import { useMachine } from '@xstate/react';
 import { useAdditional } from './use-additional';
 import { editorMachine, type HostEditorProps } from '@/app/hosts/edit/machine';
 import { draftSchema } from '@/app/hosts/edit/schema';
+import type { BlockRequest, HostDraft } from '@/app/hosts/types';
 import { useAppForm } from '@/core/form';
 
 function ruleImpact(alias: string, target: string | null): 'editor.defaults' | 'editor.broad' | null {
@@ -130,6 +131,12 @@ export function useEditHost(props: HostEditorProps) {
         reloading: state.matches('reloading'),
         needsReload: state.matches('conflict') || state.matches('reloading'),
 
+        request: (draft: HostDraft): BlockRequest => ({
+            revision: state.context.session.revision,
+            row: state.context.session.row,
+            text: additional.changedText() ?? block?.text,
+            draft,
+        }),
         open: () => send({ type: 'open', draft: form.state.values, text: additional.changedText(), clean: !dirty }),
         apply: (text: string) => send({ type: 'apply', text }),
         dismiss: () => send({ type: 'dismiss' }),

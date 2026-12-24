@@ -40,7 +40,7 @@ pub fn execute(
         // A second replacement would erase the fingerprint needed to recover an interrupted rename.
         rename::reconcile(data, &current).map_err(|_| EditError::WorkspaceUnavailable)?;
     }
-    let replacement = write::replace(home, &review.source, &review.text);
+    let replacement = write::replace(home, &review.source, &review.alias, &review.text);
     let report = read::execute(home);
     let workspace_pending = renamed && rename::reconcile(data, &report).is_err();
     Ok(SaveResult {

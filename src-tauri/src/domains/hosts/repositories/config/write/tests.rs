@@ -73,15 +73,39 @@ fn preview_creates_nothing_and_first_save_is_private_and_exclusive() {
     let source = missing();
     check(home.path(), &source).unwrap();
     assert_eq!(fs::read_dir(home.path()).unwrap().count(), 0);
-    assert_eq!(replace(home.path(), &source, CHANGED), Ok(None));
+    assert_eq!(replace(home.path(), &source, "fixture", CHANGED), Ok(None));
     assert_eq!(mode(&root), 0o700);
     assert_eq!(mode(&root.join("config")), 0o600);
     assert_eq!(
-        replace(home.path(), &source, ORIGINAL),
+        replace(home.path(), &source, "fixture", ORIGINAL),
         Err(EditError::Stale)
     );
     assert_eq!(fs::read_to_string(root.join("config")).unwrap(), CHANGED);
     assert!(!home.path().join(".sshui").exists());
+}
+
+#[test]
+fn numbers_backups_within_a_safe_folder_for_each_host() {
+    for (alias, folder) in [
+        ("dev.alonso.network", "dev.alonso.network"),
+        ("*", "all-hosts"),
+        ("*.corp", "_.corp"),
+        ("..", "_."),
+        ("../../escape", "_._.._escape"),
+    ] {
+        let (home, mut source) = fixture("config");
+        for number in 1..=2 {
+            let label = replace(home.path(), &source, alias, CHANGED)
+                .unwrap()
+                .unwrap();
+            assert_eq!(label, format!("~/.sshui/backups/{folder}/{number}.conf"));
+            let copy = home.path().join(label.strip_prefix("~/").unwrap());
+            assert_eq!(fs::read_to_string(copy).unwrap(), source.text);
+            let meta = fs::metadata(home.path().join(".ssh/config")).unwrap();
+            source.id = Some((meta.dev(), meta.ino()));
+            source.text = CHANGED.to_owned();
+        }
+    }
 }
 
 #[test]
@@ -93,9 +117,11 @@ fn replaces_the_selected_include_and_keeps_a_private_copy_outside_ssh() {
     let old = fs::File::open(&target).unwrap();
     check(home.path(), &source).unwrap();
     assert!(!home.path().join(".sshui").exists());
-    let label = replace(home.path(), &source, CHANGED).unwrap().unwrap();
+    let label = replace(home.path(), &source, "fixture", CHANGED)
+        .unwrap()
+        .unwrap();
     let backup = home.path().join(label.strip_prefix("~/").unwrap());
-    assert_eq!(backup.parent().unwrap(), home.path().join(".sshui/backups"));
+    assert_eq!(label, "~/.sshui/backups/fixture/1.conf");
     assert_eq!(mode(backup.parent().unwrap()), 0o700);
     assert_eq!(mode(&backup), 0o600);
     assert_eq!(fs::read_to_string(backup).unwrap(), ORIGINAL);
@@ -118,7 +144,7 @@ fn refuses_changed_bytes_a_new_inode_with_identical_bytes_and_a_deleted_file() {
     let path = home.path().join(".ssh/config");
     fs::write(&path, CHANGED).unwrap();
     assert_eq!(
-        replace(home.path(), &source, "other"),
+        replace(home.path(), &source, "fixture", "other"),
         Err(EditError::Stale)
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), CHANGED);
@@ -126,13 +152,13 @@ fn refuses_changed_bytes_a_new_inode_with_identical_bytes_and_a_deleted_file() {
     fs::write(&external, ORIGINAL).unwrap();
     fs::rename(external, &path).unwrap();
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Stale)
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), ORIGINAL);
     fs::remove_file(&path).unwrap();
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Stale)
     );
     assert!(!path.exists());
@@ -145,13 +171,13 @@ fn first_save_cannot_follow_a_link_or_create_an_arbitrary_include() {
     let mut source = missing();
     source.path = "other".into();
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
     assert!(!home.path().join(".ssh").exists());
     symlink(outside.path(), home.path().join(".ssh")).unwrap();
     assert_eq!(
-        replace(home.path(), &missing(), CHANGED),
+        replace(home.path(), &missing(), "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
@@ -168,7 +194,7 @@ fn refuses_escapes_links_and_substituted_directories() {
     for path in ["parts/host", "../outside/host", "missing/../host", "linked"] {
         source.path = path.into();
         assert_eq!(
-            replace(home.path(), &source, CHANGED),
+            replace(home.path(), &source, "fixture", CHANGED),
             Err(EditError::Unsafe)
         );
     }
@@ -177,7 +203,7 @@ fn refuses_escapes_links_and_substituted_directories() {
     fs::hard_link(outside.join("host"), root.join("config")).unwrap();
     source.path = "config".into();
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
     assert_eq!(fs::read_to_string(outside.join("host")).unwrap(), ORIGINAL);
@@ -198,7 +224,7 @@ fn refuses_an_unsafe_ancestor_or_target_without_relaxing_permissions() {
         let original = mode(item);
         fs::set_permissions(item, Permissions::from_mode(unsafe_mode)).unwrap();
         assert_eq!(
-            replace(home.path(), &source, CHANGED),
+            replace(home.path(), &source, "fixture", CHANGED),
             Err(EditError::Unsafe)
         );
         assert_eq!(mode(item), unsafe_mode);
@@ -217,7 +243,7 @@ fn refuses_a_linked_backup_directory_and_leaves_no_staging_file() {
     symlink(&root, app.join("backups")).unwrap();
     assert_eq!(check(home.path(), &source), Err(EditError::Unsafe));
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
     assert_eq!(fs::read_to_string(root.join("config")).unwrap(), ORIGINAL);
@@ -243,7 +269,7 @@ fn accepts_the_home_delete_denial_but_refuses_extended_grants() {
     result.unwrap();
     chmod("+a", "everyone allow list", &home.path().join(".ssh"));
     assert_eq!(
-        replace(home.path(), &source, CHANGED),
+        replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
 }

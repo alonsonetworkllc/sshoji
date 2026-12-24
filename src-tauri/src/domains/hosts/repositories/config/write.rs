@@ -17,7 +17,12 @@ pub fn check(_: &std::path::Path, _: &Source) -> Result<(), EditError> {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-pub fn replace(_: &std::path::Path, _: &Source, _: &str) -> Result<Option<String>, EditError> {
+pub fn replace(
+    _: &std::path::Path,
+    _: &Source,
+    _: &str,
+    _: &str,
+) -> Result<Option<String>, EditError> {
     Err(EditError::ReadOnly)
 }
 

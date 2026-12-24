@@ -1,5 +1,6 @@
 export const es = {
     test: 'Probar conexión',
+    testDraft: 'Probar cambios sin guardar',
     pending: 'Probando conexión…',
     success: 'Conexión y autenticación correctas.',
     stale: 'La configuración del servidor cambió. Recarga e inténtalo de nuevo.',
@@ -14,6 +15,8 @@ export const es = {
     invalidPort: 'El puerto configurado no es un puerto numérico compatible.',
     missingIdentity: 'No hay ningún archivo de identidad configurado para este servidor.',
     multipleIdentities: 'Hay varios archivos de identidad configurados. Prueba una asignación concreta desde Claves.',
+    multipleIdentitiesDraft:
+        'Hay varios archivos de identidad configurados. Guarda primero y luego prueba una asignación concreta desde Claves.',
     unresolvedIdentity: 'No se puede resolver la ruta del archivo de identidad de forma segura.',
     identityNotAssigned: 'La identidad seleccionada no está asignada a este servidor.',
     identityUnavailable: 'No se pudo leer el archivo de identidad de forma segura.',

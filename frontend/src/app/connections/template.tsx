@@ -3,7 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import * as m from 'motion/react-m';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
-import { useTestConnection } from './use-test-connection';
+import { useTestConnection, type Target } from './use-test-connection';
 import './style.scss';
 
 const icons = {
@@ -35,26 +35,21 @@ const icons = {
     failed: CircleX,
 };
 
-interface Props {
-    revision: string;
-    row: number;
-    path?: string;
-}
-
-export function TestConnection({ revision, row, path }: Props) {
+export function TestConnection(target: Target) {
     const { t } = useLocalize();
-    const { result, pending, open, setOpen, test } = useTestConnection(revision, row, path);
+    const { result, pending, open, setOpen, test } = useTestConnection(target);
+    const inCard = 'path' in target && !!target.path;
     let state: keyof typeof icons = typeof result === 'object' ? 'unsupportedDirective' : (result ?? 'test');
 
     if (pending) state = 'pending';
 
     const Icon = icons[state];
-    const label = t('connections.test');
+    const label = t('draft' in target ? 'connections.testDraft' : 'connections.test');
+    let message = state === 'test' ? label : t(`connections.${state}`);
 
-    const message =
-        typeof result === 'object'
-            ? `${t('connections.unsupportedDirective')} ${result.unsupportedDirective}`
-            : t(`connections.${state}`);
+    if (state === 'multipleIdentities' && 'draft' in target) message = t('connections.multipleIdentitiesDraft');
+
+    if (typeof result === 'object') message += ` ${result.unsupportedDirective}`;
 
     return (
         <Tooltip open={open} onOpenChange={setOpen} container={document.body} closeOnPress={false}>
@@ -69,7 +64,7 @@ export function TestConnection({ revision, row, path }: Props) {
             >
                 <Icon aria-hidden="true" />
             </TooltipTrigger>
-            <TooltipContent className="connection-tip" data-result={state} side={path ? 'top' : 'bottom'} align="end">
+            <TooltipContent className="connection-tip" data-result={state} side={inCard ? 'top' : 'bottom'} align="end">
                 <span role="status">{message}</span>
             </TooltipContent>
         </Tooltip>

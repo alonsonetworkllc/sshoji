@@ -87,6 +87,39 @@ fn backups(home: &Directory, create: bool) -> Result<Option<Directory>, EditErro
     child(&app, "backups", create, true)
 }
 
+/// Turn a host alias into one safe folder name, such as `*.corp` into `_.corp`.
+fn folder(alias: &str) -> String {
+    if alias == "*" {
+        return "all-hosts".to_owned();
+    }
+    let name: String = alias
+        .chars()
+        .take(60)
+        .map(|c| match c {
+            '.' | '-' | '_' | '@' => c,
+            c if c.is_alphanumeric() => c,
+            _ => '_',
+        })
+        .collect();
+    match name.strip_prefix('.') {
+        Some(rest) => format!("_{rest}"),
+        None if name.is_empty() => "_".to_owned(),
+        None => name,
+    }
+}
+
+fn next_copy(dir: &Directory) -> Result<String, EditError> {
+    let mut last = 0_u64;
+    dir.entries(|name| {
+        let number = name.strip_suffix(".conf").and_then(|n| n.parse().ok());
+        last = last.max(number.unwrap_or(0));
+        Ok(())
+    })
+    .map_err(|_| Unsafe)?;
+    let next = last.checked_add(1).ok_or(WriteFailed)?;
+    Ok(format!("{next}.conf"))
+}
+
 fn target(home: &Directory, source: &Source, create: bool) -> Result<Option<Directory>, EditError> {
     let parent = source.path.parent().ok_or(Unsafe)?;
     if (source.id.is_none() && source.path != Path::new("config"))
@@ -215,7 +248,13 @@ impl Drop for Pending {
 }
 
 /// Commit one reviewed source, returning the location of its private original.
-pub fn replace(home: &Path, source: &Source, text: &str) -> Result<Option<String>, EditError> {
+pub fn replace(
+    home: &Path,
+    source: &Source,
+    alias: &str,
+    text: &str,
+) -> Result<Option<String>, EditError> {
+    let folder = folder(alias);
     let root = open_home(home)?;
     let name = source.path.file_name().ok_or(Unsafe)?;
     let dir = target(&root, source, true)?.ok_or(Stale)?;
@@ -227,7 +266,9 @@ pub fn replace(home: &Path, source: &Source, text: &str) -> Result<Option<String
         })?;
         verify_bytes(file, &source.text)?;
         let copies = backups(&root, true)?.ok_or(WriteFailed)?;
-        let copy = Pending::create(copies, format!("{}.conf", Uuid::new_v4()), &source.text)?;
+        let copies = child(&copies, &folder, true, true)?.ok_or(WriteFailed)?;
+        let name = next_copy(&copies)?;
+        let copy = Pending::create(copies, name, &source.text)?;
         fsync(&copy.dir.0).map_err(|_| WriteFailed)?;
         Some(copy)
     } else {
@@ -246,7 +287,9 @@ pub fn replace(home: &Path, source: &Source, text: &str) -> Result<Option<String
     // Pinned directories can move. Reopen from home before committing by descriptor.
     let current = open_home(home)?;
     if let Some(copy) = &backup {
-        copy.verify(&backups(&current, false)?.ok_or(Stale)?, &source.text)?;
+        let copies = backups(&current, false)?.ok_or(Stale)?;
+        let copies = child(&copies, &folder, false, true)?.ok_or(Stale)?;
+        copy.verify(&copies, &source.text)?;
     }
     let parent = target(&current, source, false)?.ok_or(Stale)?;
     staged.verify(&parent, text)?;
@@ -264,6 +307,6 @@ pub fn replace(home: &Path, source: &Source, text: &str) -> Result<Option<String
     staged.keep = true;
     Ok(backup.as_mut().map(|copy| {
         copy.keep = true;
-        format!("~/.sshui/backups/{}", copy.name)
+        format!("~/.sshui/backups/{folder}/{}", copy.name)
     }))
 }

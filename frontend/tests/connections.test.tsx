@@ -52,6 +52,27 @@ it('does not show a previous host result after selection changes', async () => {
     expect(screen.queryByText('Connected and authenticated.')).toBeNull();
 });
 
+it('sends the unsaved draft and drops its result once the draft changes', async () => {
+    const invoke = vi.fn(() => 'success');
+    mockIPC(invoke);
+    const draft = { alias: 'work', destination: '', user: 'bob', port: '', identities: [] };
+    const session = { revision: 'rev', row: 2, draft };
+    const { rerender } = render(
+        <Providers>
+            <TestConnection draft={session} />
+        </Providers>,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Test unsaved changes' }));
+    expect(await screen.findByText('Connected and authenticated.')).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('test_host_draft', { session });
+    rerender(
+        <Providers>
+            <TestConnection draft={{ ...session, draft: { ...draft, user: 'bobby' } }} />
+        </Providers>,
+    );
+    expect(screen.getByRole('button', { name: 'Test unsaved changes' }).dataset.result).toBe('test');
+});
+
 it('reports timeouts without losing the action to retry', async () => {
     const invoke = vi.fn().mockResolvedValueOnce('timeout').mockResolvedValueOnce('success');
     mockIPC(invoke);

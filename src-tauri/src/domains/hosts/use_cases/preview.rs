@@ -17,6 +17,7 @@ pub(super) struct Pending {
     pub revision: String,
     pub source: Source,
     pub rename: Option<(usize, Vec<String>)>,
+    pub alias: String,
     pub text: String,
 }
 
@@ -80,12 +81,53 @@ pub fn delete(
     };
     *pending = Some(Pending {
         id: preview.id.clone(),
+        alias: target.aliases[0].clone(),
         revision: report.revision,
         source: report.sources.swap_remove(index),
         rename: None,
         text: change.text,
     });
     Ok(preview)
+}
+
+fn change(
+    report: &HostReport,
+    target: Option<&HostBlock>,
+    source: &Source,
+    session: &BlockSession,
+) -> Result<patch::Change, EditError> {
+    let change = match (&session.text, &session.draft) {
+        (None, Some(draft)) => patch::apply(report, source, target, draft)?,
+        (None, None) => return Err(EditError::NoChanges),
+        (Some(_), _) => block::apply(report, source, target, session)?,
+    };
+    let file = target.map_or(read::MAIN, |block| block.file.as_str());
+    if !read::fits(report, file, &source.text, &change.text) {
+        return Err(EditError::Limit);
+    }
+    Ok(change)
+}
+
+/// Report the configuration a save would produce, and the row of the edited host.
+pub fn draft(home: &Path, session: &BlockSession) -> Result<(HostReport, usize), EditError> {
+    let report = read::execute(home);
+    let (target, index) = select(&report, session)?;
+    let text = match change(&report, target, &report.sources[index], session) {
+        Ok(change) => change.text,
+        Err(EditError::NoChanges) if session.row.is_some() => report.sources[index].text.clone(),
+        Err(error) => return Err(error),
+    };
+    let drafted = read::with_replacement(home, report, index, text)?;
+    // A new host is appended to the main file, so it is always the last block.
+    let row = match session.row {
+        Some(row) => row,
+        None => drafted
+            .blocks
+            .len()
+            .checked_sub(1)
+            .ok_or(EditError::Stale)?,
+    };
+    Ok((drafted, row))
 }
 
 /// Build a preview against the same declarations the user opened.
@@ -101,15 +143,12 @@ pub fn execute(
     let earlier = &report.blocks[..session.row.unwrap_or(report.blocks.len())];
     let source = &report.sources[index];
     let file = target.map_or(read::MAIN, |block| block.file.as_str());
-    let change = match (&session.text, &session.draft) {
-        (None, Some(draft)) => patch::apply(&report, source, target, draft)?,
-        (None, None) => return Err(EditError::NoChanges),
-        (Some(_), _) => block::apply(&report, source, target, &session)?,
-    };
-    if !read::fits(&report, file, &source.text, &change.text) {
-        return Err(EditError::Limit);
-    }
+    let change = change(&report, target, source, &session)?;
     let aliases = block::header(&change)?;
+    let alias = target
+        .and_then(|block| block.aliases.first())
+        .or(aliases.first())
+        .map_or_else(|| "config".to_owned(), Clone::clone);
     let broad = aliases.iter().any(|name| name.contains(['*', '?']));
     let preview = HostPreview {
         id: Uuid::new_v4().to_string(),
@@ -132,6 +171,7 @@ pub fn execute(
     *pending = Some(Pending {
         id: preview.id.clone(),
         revision: report.revision,
+        alias,
         rename: session
             .row
             .filter(|&row| report.blocks[row].aliases != aliases)

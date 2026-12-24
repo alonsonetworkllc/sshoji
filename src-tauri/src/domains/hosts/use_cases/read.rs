@@ -6,8 +6,8 @@ use sha2::{Digest, Sha256};
 use super::super::repositories::config::write;
 use super::super::repositories::config::{Config, Failure, FileId};
 use super::super::types::{
-    Code, DeclaredOption, Diagnostic, EditReason, HostBlock, HostReport, Kind, Setting, Source,
-    Status,
+    Code, DeclaredOption, Diagnostic, EditError, EditReason, HostBlock, HostReport, Kind, Setting,
+    Source, Status,
 };
 use super::patch;
 
@@ -20,7 +20,7 @@ const OUTPUT_LIMIT: usize = 4 * 1024 * 1024;
 /// Inspect the user's config without evaluating commands or resolving inheritance.
 pub fn execute(home: &Path) -> HostReport {
     let mut report = HostReport::default();
-    if let Err(failure) = read(home, &mut report) {
+    if let Err(failure) = read(home, &mut report, None) {
         match failure {
             Failure::Missing => {
                 report.status = Status::Missing;
@@ -48,6 +48,37 @@ pub fn execute(home: &Path) -> HostReport {
     report
 }
 
+struct Replacement<'a> {
+    source: &'a Source,
+    text: &'a str,
+}
+
+/// Read the config as if one source held different text, without writing it.
+pub(super) fn with_replacement(
+    home: &Path,
+    mut report: HostReport,
+    index: usize,
+    text: String,
+) -> Result<HostReport, EditError> {
+    let mut drafted = HostReport {
+        create_reason: report.create_reason,
+        trusted_sources: report.trusted_sources,
+        ..HostReport::default()
+    };
+    let replacement = Replacement {
+        source: &report.sources[index],
+        text: &text,
+    };
+    read(home, &mut drafted, Some(replacement)).map_err(|_| EditError::Stale)?;
+    // Trust carries over only if every other file is unchanged since the first read.
+    report.sources[index].text = text;
+    if drafted.sources != report.sources {
+        return Err(EditError::Stale);
+    }
+    drafted.revision = report.revision;
+    Ok(drafted)
+}
+
 fn annotate(home: &Path, report: &mut HostReport) {
     let mut digest = Sha256::new();
     let mut protection = HashMap::new();
@@ -70,7 +101,7 @@ fn annotate(home: &Path, report: &mut HostReport) {
         } else {
             match write::check(home, source) {
                 Ok(()) => None,
-                Err(super::super::types::EditError::Stale) => {
+                Err(EditError::Stale) => {
                     report.diagnostics.push(Diagnostic {
                         code: Code::Unreadable,
                         file: label.clone(),
@@ -112,21 +143,35 @@ fn annotate(home: &Path, report: &mut HostReport) {
     }
 }
 
-fn read(home: &Path, report: &mut HostReport) -> Result<(), Failure> {
+fn read(
+    home: &Path,
+    report: &mut HostReport,
+    replacement: Option<Replacement>,
+) -> Result<(), Failure> {
     let mut config = Config::open(home)?;
-    let (id, text) = config.read(Path::new("config"), &[])?;
+    let path = Path::new("config");
+    let (id, text) = match config.read(path, &[]) {
+        Ok((id, text)) => (Some(id), text),
+        // A first host can be drafted before the config file exists.
+        Err(Failure::Missing) if replacement.as_ref().is_some_and(|r| r.source.id.is_none()) => {
+            (None, String::new())
+        }
+        Err(failure) => return Err(failure),
+    };
     let mut reader = Reader {
         report,
         config,
-        stack: vec![id],
+        replacement,
+        stack: id.into_iter().collect(),
         files_left: 255,
         output_left: OUTPUT_LIMIT,
     };
+    let text = reader.replace(path, id, text);
     reader.source(MAIN, &text, None, &[]);
     report.output_used = OUTPUT_LIMIT - reader.output_left;
     report.sources.push(Source {
-        path: "config".into(),
-        id: Some(id),
+        path: path.into(),
+        id,
         text,
     });
     Ok(())
@@ -151,12 +196,23 @@ pub(super) fn fits(report: &HostReport, file: &str, before: &str, after: &str) -
 struct Reader<'a> {
     report: &'a mut HostReport,
     config: Config,
+    replacement: Option<Replacement<'a>>,
     stack: Vec<FileId>,
     files_left: usize,
     output_left: usize,
 }
 
 impl Reader<'_> {
+    fn replace(&self, path: &Path, id: Option<FileId>, text: String) -> String {
+        match &self.replacement {
+            Some(Replacement { source, text: new })
+                if source.path == path && source.id == id && source.text == text =>
+            {
+                (*new).to_owned()
+            }
+            _ => text,
+        }
+    }
     fn diagnostic(&mut self, file: &str, line: usize, code: Code) {
         if code == Code::Malformed {
             self.report.status = Status::Malformed;
@@ -312,6 +368,7 @@ impl Reader<'_> {
             self.files_left -= 1;
             match result {
                 Ok((id, text)) => {
+                    let text = self.replace(&path, Some(id), text);
                     let source = Source {
                         path,
                         id: Some(id),

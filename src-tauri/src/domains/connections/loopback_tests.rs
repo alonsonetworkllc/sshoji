@@ -114,6 +114,26 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
     let result = execute(&home, &report.revision, 0, None);
     assert!(matches!(result, Outcome::Success), "{result:?}");
 
+    let saved = fs::read_to_string(ssh.join("config")).unwrap();
+    for (name, accepted) in [("sshui-no-such-user", false), (user.as_str(), true)] {
+        let draft = HostDraft {
+            alias: "renamed".into(),
+            destination: "127.0.0.1".into(),
+            user: name.into(),
+            port: port.to_string(),
+            identities: vec!["~/.ssh/client_key".into()],
+        };
+        let session = BlockSession {
+            revision: report.revision.clone(),
+            row: Some(0),
+            text: None,
+            draft: Some(draft),
+        };
+        let result = execute_draft(&home, &session);
+        assert_eq!(matches!(result, Outcome::Success), accepted, "{result:?}");
+    }
+    assert_eq!(fs::read_to_string(ssh.join("config")).unwrap(), saved);
+
     for marker in ["@revoked", "@cert-authority", "@unknown"] {
         fs::write(
             &known_hosts,

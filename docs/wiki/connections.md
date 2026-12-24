@@ -10,7 +10,7 @@ tags: [ssh, hosts, keys]
 ## What it does
 
 
-**Test connection** checks whether a known server accepts a configured key for the saved user. Unsaved edits do not affect the test. Success closes the session without opening a channel. It does not prove shell or file access.
+**Test connection** checks whether a known server accepts a configured key for the configured user. While a host has unsaved edits, **Test unsaved changes** replaces it and tests the configuration a save would produce, without writing it. Success closes the session without opening a channel. It does not prove shell or file access.
 
 ## How it works
 
@@ -33,7 +33,7 @@ flowchart TD
     G -->|Rejected| I["Return Authentication"]
 ```
 
-The button stays disabled while the request runs. Its icon and tooltip report the outcome. Changing the report revision, host row or identity clears the result and prevents a late reply from appearing on the new selection.
+The button stays disabled while the request runs. Its icon and tooltip report the outcome. Changing the report revision, host row, identity or draft clears the result and prevents a late reply from appearing on the new selection.
 
 ## Where it lives
 
@@ -41,7 +41,7 @@ The button stays disabled while the request runs. Its icon and tooltip report th
 | Path | Responsibility |
 |---|---|
 | [`frontend/src/app/connections/`](../../frontend/src/app/connections) | Test button, request state and English and Spanish messages. |
-| [`src-tauri/src/domains/connections/use_cases/test_connection.rs`](../../src-tauri/src/domains/connections/use_cases/test_connection.rs) | Read the current host report and return the test outcome. |
+| [`src-tauri/src/domains/connections/use_cases/test_connection.rs`](../../src-tauri/src/domains/connections/use_cases/test_connection.rs) | Read the current or drafted host report and return the test outcome. |
 | [`src-tauri/src/domains/connections/planner.rs`](../../src-tauri/src/domains/connections/planner.rs) | Resolve inherited settings and check the selected identity. |
 | [`src-tauri/src/domains/connections/transport.rs`](../../src-tauri/src/domains/connections/transport.rs) | Check file permissions, enforce the network deadline and authenticate. |
 | [`frontend/tests/connections.test.tsx`](../../frontend/tests/connections.test.tsx) | Cover selection changes, retries and refusal messages. |
@@ -59,4 +59,4 @@ The button stays disabled while the request runs. Its icon and tooltip report th
 ## Coupling
 
 
-[Hosts](hosts.md) owns the report, matching rules and identity path resolution. [Keys](keys.md) supplies the private-key loader and classifier. [Desktop](desktop.md) exposes `test_connection` with `revision`, `row` and an optional `path`. Keep `Outcome` in [`src-tauri/src/domains/connections/mod.rs`](../../src-tauri/src/domains/connections/mod.rs) aligned with the frontend result labels and icons. For unsupported directives, Rust returns only a recognized name, never its value.
+[Hosts](hosts.md) owns the report, matching rules and identity path resolution. [Keys](keys.md) supplies the private-key loader and classifier. [Desktop](desktop.md) exposes `test_connection` with `revision`, `row` and an optional `path`, and `test_host_draft` with the editor session. [`preview::draft`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) builds the drafted report. Keep `Outcome` in [`src-tauri/src/domains/connections/mod.rs`](../../src-tauri/src/domains/connections/mod.rs) aligned with the frontend result labels and icons. For unsupported directives, Rust returns only a recognized name, never its value.

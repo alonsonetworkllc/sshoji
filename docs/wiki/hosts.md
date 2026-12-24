@@ -59,7 +59,7 @@ Rust retains the proposed contents behind a preview ID. Starting another preview
 | [`frontend/src/app/hosts/directives/`](../../frontend/src/app/hosts/directives) | Keep directive controls and block text in sync. |
 | [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts) | Invoke desktop commands and locate a stale target in a fresh report. |
 | [`src-tauri/src/domains/hosts/use_cases/read.rs`](../../src-tauri/src/domains/hosts/use_cases/read.rs) | Expand includes, record diagnostics and determine edit restrictions and revision. |
-| [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain proposed file contents for approval. |
+| [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain proposed file contents for approval. `draft` builds the same contents in memory for a connection test. |
 | [`src-tauri/src/domains/hosts/use_cases/save.rs`](../../src-tauri/src/domains/hosts/use_cases/save.rs) | Recheck sources and coordinate replacement with alias changes. |
 | [`src-tauri/src/domains/hosts/repositories/config/`](../../src-tauri/src/domains/hosts/repositories/config) | Check file safety, back up originals and install staged files. |
 
@@ -68,12 +68,12 @@ Rust retains the proposed contents behind a preview ID. Starting another preview
 
 - An incomplete read leaves readable rows visible but blocks writes. A missing main config can become a private file on first approval. An inaccessible or malformed config is not empty.
 - Global and conditional sections, blocks containing `Include` and files included repeatedly are read-only. Block text cannot introduce another `Host`, `Match` or `Include`.
-- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file under `~/.sshui/backups/` before atomic replacement.
+- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshui/backups/work/3.conf`. Each copy holds the whole file as it was before the save.
 
 ## Coupling
 
 
 - [Desktop](desktop.md) exposes the host commands. `save_host` accepts the preview ID, not a path or replacement text.
-- [Connections](connections.md) receives the report revision and original row from the inspector for a single literal alias, not a shared header or pattern.
+- [Connections](connections.md) receives the report revision and original row from the inspector for a single literal alias, not a shared header or pattern. For unsaved edits, it receives the edit session and reads the result through `preview::draft`.
 - [Keys](keys.md) supplies the inventory for opening or replacing an identity in the inspector. Removing an assignment does not delete the key.
 - [Workspace](workspace.md) owns local details per alias. Hosts remain visible without workspace storage, but saving requires workspace access. `workspacePending` means the file was saved but the alias rename still needs reconciliation.

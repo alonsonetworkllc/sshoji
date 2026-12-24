@@ -10,11 +10,14 @@ mod tests;
 pub(crate) mod transport;
 pub mod use_cases;
 #[cfg(all(test, unix))]
-use crate::domains::hosts::use_cases::read;
+use crate::domains::hosts::{
+    types::{BlockSession, HostDraft},
+    use_cases::{preview, read},
+};
 #[cfg(all(test, unix))]
 use planner::plan;
 #[cfg(all(test, unix))]
-use use_cases::test_connection::execute;
+use use_cases::test_connection::{execute, execute_draft};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

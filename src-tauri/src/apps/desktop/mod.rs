@@ -15,6 +15,7 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             commands::hosts::read_hosts,
             commands::connections::test_connection,
+            commands::connections::test_host_draft,
             commands::hosts::preview_delete_host,
             commands::keys::read_keys,
             commands::keys::choose_key_folder,
