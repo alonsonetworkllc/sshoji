@@ -104,6 +104,7 @@ export function Scope({
                     identities={identities}
                     onOpenKey={onOpenKey}
                     inventory={inventory}
+                    organization={organization}
                 />
             ) : (
                 block && (

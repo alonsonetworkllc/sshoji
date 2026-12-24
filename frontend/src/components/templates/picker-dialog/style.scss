@@ -52,20 +52,14 @@
         gap: 0;
     }
 
+    .choices:has(> section) {
+        padding: var(--space-2);
+        gap: var(--space-2);
+    }
+
     .choices > p {
         padding: var(--space-3);
         color: var(--muted);
-    }
-
-    .choices h3 {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        padding: var(--space-3) var(--space-3) var(--space-1);
-        font: var(--label);
-        letter-spacing: var(--tracking-label);
-        color: var(--muted);
-        overflow-wrap: anywhere;
     }
 
     .choices button {

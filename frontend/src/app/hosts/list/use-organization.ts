@@ -9,6 +9,7 @@ export interface OrganizationIndex {
     aliases: Map<string, Machine>;
     names: Map<string, string>;
     groups: Map<string, Group>;
+    keys: Map<string, string[]>;
     detached: number;
     group: string;
 }
@@ -77,6 +78,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
         );
 
         const groups = new Map(workspace?.groups.map((item) => [item.id, item]));
+        const keys = new Map(workspace?.keys?.map((item) => [item.path, item.groups]));
         let detached = 0;
 
         for (const machine of workspace?.machines ?? []) {
@@ -94,7 +96,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
             aliases.set(machine.alias, machine);
         }
 
-        return { aliases, names, groups, detached, group: workspace ? group : '' };
+        return { aliases, names, groups, keys, detached, group: workspace ? group : '' };
     }, [workspace, group]);
 
     const blocks = report?.blocks ?? [];

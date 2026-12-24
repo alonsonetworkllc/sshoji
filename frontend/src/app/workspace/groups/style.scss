@@ -25,7 +25,29 @@
         }
     }
 }
+.choice-group {
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: var(--radius-panel);
+    padding: var(--space-1);
+    color: var(--muted);
+    > * {
+        color: var(--ink);
+    }
+    h3 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        font: var(--group-title);
+        overflow-wrap: anywhere;
+    }
+    h3 svg {
+        width: 1em;
+        height: 1em;
+    }
+}
 .group-icon,
+.choice-group,
 .swatch {
     &.blue {
         color: var(--group-blue);
@@ -87,6 +109,7 @@
         padding: var(--space-1) var(--space-2);
         border-radius: var(--radius-control);
         cursor: default;
+        outline: none;
     }
 
     [data-highlighted] {

@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeftRight, ArrowUp, CircleMinus, Plus } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, CircleMinus, KeyRound, Plus } from 'lucide-react';
 import * as m from 'motion/react-m';
 import type { Inventory } from '@/app/keys/types';
 import { literalIdentity } from '@/app/keys/rules';
 import type { HostDraft } from '@/app/hosts/types';
+import type { OrganizationIndex } from '@/app/hosts/list/use-organization';
+import { GroupedChoices } from '@/app/workspace/groups/choices';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { identityLimit } from '@/app/hosts/edit/schema';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
@@ -16,10 +18,11 @@ interface Props {
     defaults: HostDraft;
     inventory?: Inventory;
     mappings?: MappedKey[];
+    organization?: OrganizationIndex;
     onOpenKey?: (path: string) => void;
 }
 
-export function IdentityPicker({ defaults, inventory, mappings, onOpenKey }: Props) {
+export function IdentityPicker({ defaults, inventory, mappings, organization, onOpenKey }: Props) {
     const { t } = useLocalize();
     const form = useTypedAppFormContext({ defaultValues: defaults });
     const [selecting, setSelecting] = useState<{ index: number; original: string | null } | null>(null);
@@ -160,34 +163,45 @@ export function IdentityPicker({ defaults, inventory, mappings, onOpenKey }: Pro
                                     </button>
                                 }
                             >
-                                {candidates.map((key) => (
-                                    <m.button
-                                        className="choice"
-                                        type="button"
-                                        key={key.path}
-                                        onClick={() => {
-                                            if (
-                                                selecting.original === null &&
-                                                selecting.index === list.state.value.length
-                                            ) {
-                                                list.pushValue(key.path);
-                                            } else if (
-                                                selecting.original !== null &&
-                                                list.state.value[selecting.index] === selecting.original
-                                            ) {
-                                                list.replaceValue(selecting.index, key.path);
-                                            }
+                                <GroupedChoices
+                                    items={candidates}
+                                    groups={[...(organization?.groups.values() ?? [])].filter(
+                                        (group) => group.keys !== false,
+                                    )}
+                                    belongs={(key, group) => !!organization?.keys.get(key.path)?.includes(group)}
+                                >
+                                    {(key) => (
+                                        <m.button
+                                            className="choice"
+                                            type="button"
+                                            key={key.path}
+                                            onClick={() => {
+                                                if (
+                                                    selecting.original === null &&
+                                                    selecting.index === list.state.value.length
+                                                ) {
+                                                    list.pushValue(key.path);
+                                                } else if (
+                                                    selecting.original !== null &&
+                                                    list.state.value[selecting.index] === selecting.original
+                                                ) {
+                                                    list.replaceValue(selecting.index, key.path);
+                                                }
 
-                                            setSelecting(null);
-                                        }}
-                                        {...press}
-                                    >
-                                        <span>
-                                            {key.path.split('/').filter(Boolean).at(-1) || key.path}{' '}
-                                            <small>{key.path}</small>
-                                        </span>
-                                    </m.button>
-                                ))}
+                                                setSelecting(null);
+                                            }}
+                                            {...press}
+                                        >
+                                            <span className="glyph" aria-hidden="true">
+                                                <KeyRound />
+                                            </span>
+                                            <span>
+                                                {key.path.split('/').filter(Boolean).at(-1) || key.path}{' '}
+                                                <small>{key.path}</small>
+                                            </span>
+                                        </m.button>
+                                    )}
+                                </GroupedChoices>
                                 {!candidates.length && <p>{t('editor.noKeys')}</p>}
                             </PickerDialog>
                         )}

@@ -7,15 +7,17 @@ import { useLocalize } from '@/core/providers';
 import { InspectorOptions } from './inspector-options';
 import type { HostBlock } from '@/app/hosts/types';
 import type { HostRow } from './scope';
+import type { OrganizationIndex } from '../use-organization';
 
 interface Props extends Pick<HostRow, 'identities'> {
     block?: HostBlock;
     editor: ReturnType<typeof useEditHost>;
     inventory?: Inventory;
+    organization?: OrganizationIndex;
     onOpenKey?: (path: string) => void;
 }
 
-export function InspectorFields({ editor, block, identities, inventory, onOpenKey }: Props) {
+export function InspectorFields({ editor, block, identities, inventory, organization, onOpenKey }: Props) {
     const { t } = useLocalize();
     const { form, error, impact, dialog, defaults, source, multiple } = editor;
     const empty = t('hosts.undeclared');
@@ -65,7 +67,13 @@ export function InspectorFields({ editor, block, identities, inventory, onOpenKe
                 </form.AppField>
             </div>
             <InspectorOptions editor={editor} block={block} />
-            <IdentityPicker defaults={defaults} mappings={identities} inventory={inventory} onOpenKey={onOpenKey} />
+            <IdentityPicker
+                defaults={defaults}
+                mappings={identities}
+                inventory={inventory}
+                organization={organization}
+                onOpenKey={onOpenKey}
+            />
         </>
     );
 }
