@@ -61,8 +61,7 @@ export function Workspace() {
                         <small>
                             <ShieldCheck aria-hidden="true" />
                             <span>
-                                {t('app.privacy')}
-                                {version && <span className="app-version">v{version}</span>}
+                                {t('app.privacy')} {version && <span className="app-version">v{version}</span>}
                             </span>
                         </small>
                     </Hint>

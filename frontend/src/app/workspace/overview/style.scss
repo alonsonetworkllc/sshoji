@@ -7,10 +7,8 @@
         flex: 1;
     }
     .app-version {
-        display: block;
-        margin-top: var(--space-1);
-        font: var(--small);
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
     --window-controls: 8.75rem;
 
@@ -89,10 +87,6 @@
             border-radius: var(--bar);
             background: var(--glass-control);
             box-shadow: var(--glass-shadow);
-
-            & + .actions {
-                margin-left: 0;
-            }
         }
     }
 

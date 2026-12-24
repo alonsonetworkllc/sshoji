@@ -20,6 +20,9 @@ body [data-slot='dialog-content'] {
     border: 0;
     box-shadow: none;
     border-radius: 50%;
+    &[data-warning] svg {
+        color: var(--warning);
+    }
     &:enabled:hover,
     &[aria-expanded='true'] {
         background: var(--hover);

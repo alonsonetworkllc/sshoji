@@ -1,7 +1,6 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import { LayoutGroup } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { fadeIn } from '@/core/motion';
 import './style.scss';
 
@@ -25,8 +24,6 @@ interface Props {
 }
 
 export function SidebarTabs({ sidebarToggle, collapsed, label, sections, footer, active, onSelect }: Props) {
-    const group = useId();
-
     return (
         <Tabs
             className="tabs"
@@ -40,21 +37,14 @@ export function SidebarTabs({ sidebarToggle, collapsed, label, sections, footer,
                 {sidebarToggle}
             </div>
             <aside hidden={collapsed}>
-                <LayoutGroup id={group}>
-                    <TabsList aria-label={label}>
-                        {sections.map(({ value, icon, label }) => (
-                            <TabsTab value={value} key={value}>
-                                {({ selected }) => (
-                                    <>
-                                        {selected && <m.span className="indicator" layoutId="selection" />}
-                                        {icon}
-                                        {label}
-                                    </>
-                                )}
-                            </TabsTab>
-                        ))}
-                    </TabsList>
-                </LayoutGroup>
+                <TabsList aria-label={label}>
+                    {sections.map(({ value, icon, label }) => (
+                        <TabsTab value={value} key={value}>
+                            {icon}
+                            {label}
+                        </TabsTab>
+                    ))}
+                </TabsList>
                 {sections.find((section) => section.value === active)?.navigation}
                 {footer}
             </aside>
