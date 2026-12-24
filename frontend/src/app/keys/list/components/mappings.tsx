@@ -4,6 +4,7 @@ import { TestConnection } from '@/app/connections/template';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
 import type { KeyEntry } from '@/app/keys/types';
 import { Hint } from '@/components/ui/tooltip/hint';
+import { PathName } from '@/components/ui/path/path-name';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
@@ -52,7 +53,7 @@ export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingAct
                                 <TestConnection revision={report.revision} row={row} path={entry.path} />
                             )}
                         </div>
-                        <code>{declared}</code>
+                        <PathName path={declared} />
                     </div>
                 );
             })}

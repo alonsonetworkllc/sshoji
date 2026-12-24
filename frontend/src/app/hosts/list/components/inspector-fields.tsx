@@ -1,4 +1,5 @@
 import * as m from 'motion/react-m';
+import { CopyButton } from '@/components/ui/copy/copy-button';
 import { press } from '@/core/motion';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { IdentityPicker } from '@/app/hosts/edit/components/identity-picker';
@@ -34,6 +35,9 @@ export function InspectorFields({ editor, block, identities, inventory, organiza
                     )}
                 </p>
             )}
+            {editor.additional.lost.length > 0 && (
+                <p role="alert">{t('editor.lost', { names: editor.additional.lost.join(', ') })}</p>
+            )}
             {impact && <p>{t(impact)}</p>}
             {multiple && <p>{t('editor.header')}</p>}
             {source && source.line !== block?.line && (
@@ -45,24 +49,37 @@ export function InspectorFields({ editor, block, identities, inventory, organiza
             <div className="card settings">
                 <form.AppField name="destination">
                     {(field) => (
-                        <field.TextField
-                            label={t('hosts.destination')}
-                            placeholder={empty}
-                            required={editor.requireDestination}
-                        />
+                        <div className="directive">
+                            <field.TextField
+                                label={t('hosts.destination')}
+                                placeholder={empty}
+                                required={editor.requireDestination}
+                            />
+                            {field.state.value && (
+                                <CopyButton value={field.state.value} name={t('hosts.destination')} />
+                            )}
+                        </div>
                     )}
                 </form.AppField>
                 <form.AppField name="user">
-                    {(field) => <field.TextField label={t('hosts.user')} placeholder={empty} />}
+                    {(field) => (
+                        <div className="directive">
+                            <field.TextField label={t('hosts.user')} placeholder={empty} />
+                            {field.state.value && <CopyButton value={field.state.value} name={t('hosts.user')} />}
+                        </div>
+                    )}
                 </form.AppField>
                 <form.AppField name="port">
                     {(field) => (
-                        <field.TextField
-                            label={t('hosts.port')}
-                            placeholder={empty}
-                            type={/^\d*$/.test(defaults.port) ? 'number' : 'text'}
-                            inputMode="numeric"
-                        />
+                        <div className="directive">
+                            <field.TextField
+                                label={t('hosts.port')}
+                                placeholder={empty}
+                                type={/^\d*$/.test(defaults.port) ? 'number' : 'text'}
+                                inputMode="numeric"
+                            />
+                            {field.state.value && <CopyButton value={field.state.value} name={t('hosts.port')} />}
+                        </div>
                     )}
                 </form.AppField>
             </div>

@@ -97,6 +97,17 @@ it('creates, edits and removes an individually numbered annotation', async () =>
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('save_annotation', { id: 'm', revision: 'rev', number: 7, text: 'Next' });
     await user.click(screen.getByRole('button', { name: /Delete annotation.*#7/ }));
+    await user.keyboard('{Control>}s{/Control}{Escape}');
+    expect(screen.queryByText('Confirm deletion')).toBeNull();
+    const draft = screen.getByLabelText('New annotation');
+    await user.type(draft, 'Unsaved');
+    await user.click(screen.getByRole('button', { name: /Delete annotation.*#7/ }));
+    await user.keyboard('{Escape}{Escape}');
+    expect(screen.queryByText('Confirm deletion')).toBeNull();
+    expect(draft).toHaveProperty('value', 'Unsaved');
+    await user.clear(draft);
+    expect(invoke).not.toHaveBeenCalledWith('delete_annotation', expect.anything());
+    await user.click(screen.getByRole('button', { name: /Delete annotation.*#7/ }));
     await user.click(screen.getByText('Confirm deletion'));
     await screen.findByText('Saved');
     expect(screen.queryByLabelText('Annotation #7')).toBeNull();

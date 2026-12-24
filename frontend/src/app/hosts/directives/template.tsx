@@ -7,6 +7,7 @@ import { DirectiveHeader } from '@/app/hosts/directives/components/header';
 import { DirectiveSource } from '@/app/hosts/directives/components/source';
 import { useDirectives, type DirectiveProps } from '@/app/hosts/directives/use-directives';
 import { FormActions } from '@/components/ui/field/actions';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { fadeIn, press, riseIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
@@ -55,10 +56,16 @@ export function DirectiveModal(props: DirectiveProps) {
                                 {t(busy ? 'editor.reloading' : 'editor.reload')}
                             </m.button>
                         ) : (
-                            <m.button type="button" className="primary" disabled={busy} onClick={apply} {...press}>
+                            <ShortcutButton
+                                shortcut="save"
+                                type="button"
+                                className="primary"
+                                disabled={busy}
+                                onClick={apply}
+                            >
                                 <Check aria-hidden="true" />
                                 {t(busy ? 'directives.applying' : 'directives.apply')}
-                            </m.button>
+                            </ShortcutButton>
                         )}
                     </FormActions>
                 </form.AppForm>

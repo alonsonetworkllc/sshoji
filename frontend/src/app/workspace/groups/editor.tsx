@@ -6,6 +6,7 @@ import { ColorPicker } from '@/app/workspace/organize/components/color-picker';
 import type { Group, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 import { useAppForm } from '@/core/form';
 import { FormActions } from '@/components/ui/field/actions';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { SwitchField } from '@/components/ui/field/switch';
 import { useLocalize } from '@/core/providers';
 import { useState } from 'react';
@@ -106,9 +107,14 @@ export function GroupEditor({ group, close, onChange, saving, error }: Props) {
                             <button type="button" disabled={saving} onClick={close}>
                                 {t('organize.cancel')}
                             </button>
-                            <button type="submit" className="primary" disabled={saving || !hasScope}>
+                            <ShortcutButton
+                                shortcut="save"
+                                type="submit"
+                                className="primary"
+                                disabled={saving || !hasScope}
+                            >
                                 {t(saving ? 'organize.saving' : 'organize.saveGroup')}
-                            </button>
+                            </ShortcutButton>
                         </FormActions>
                     </form.Form>
                 </form.AppForm>

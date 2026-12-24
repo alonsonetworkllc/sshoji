@@ -9,6 +9,7 @@ import { GroupedChoices } from '@/app/workspace/groups/choices';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { identityLimit } from '@/app/hosts/edit/schema';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
+import { PathName } from '@/components/ui/path/path-name';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { useTypedAppFormContext } from '@/core/form';
 import { press } from '@/core/motion';
@@ -32,11 +33,11 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
         const mapped = mappings?.find(({ link }) => link.origin === 'explicit' && link.declared === path);
         const entry = mapped?.key ?? inventory?.keys.find((key) => key.path === path && key.status !== 'unresolved');
 
-        if (!onOpenKey || !entry || entry.status === 'unresolved') return <code>{path}</code>;
+        if (!onOpenKey || !entry || entry.status === 'unresolved') return <PathName path={path} />;
 
         return (
             <m.button type="button" aria-label={entry.path} onClick={() => onOpenKey(entry.path)} {...press}>
-                {path}
+                <PathName path={path} />
             </m.button>
         );
     }
@@ -135,11 +136,16 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
                             .map(({ key, link }, index) => (
                                 <div className="path" key={`inherited-${index}`}>
                                     {onOpenKey ? (
-                                        <m.button type="button" onClick={() => onOpenKey(key.path)} {...press}>
-                                            {key.path}
+                                        <m.button
+                                            type="button"
+                                            aria-label={key.path}
+                                            onClick={() => onOpenKey(key.path)}
+                                            {...press}
+                                        >
+                                            <PathName path={key.path} />
                                         </m.button>
                                     ) : (
-                                        <code>{key.path}</code>
+                                        <PathName path={key.path} />
                                     )}
                                     <small>
                                         {t(`keys.${link.origin}`)} · {t(`keys.${key.status}`)}

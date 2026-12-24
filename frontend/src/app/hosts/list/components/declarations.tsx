@@ -1,5 +1,6 @@
 import type { HostBlock } from '@/app/hosts/types';
 import { useLocalize } from '@/core/providers';
+import { CopyButton } from '@/components/ui/copy/copy-button';
 import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
@@ -25,6 +26,7 @@ export function Declarations({ block, identities = false }: Props) {
                         {value}
                     </code>
                 </Hint>
+                {name !== 'IdentityFile' && <CopyButton value={value} name={labels[name]} />}
                 {file !== block.file && <small>{location}</small>}
             </div>
         );

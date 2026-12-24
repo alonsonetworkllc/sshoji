@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PickerChoice } from '@/components/templates/picker-dialog/choice';
 import type { Group } from '@/app/workspace/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { useLocalize } from '@/core/providers';
 import { MachineIcon } from './icon';
 
@@ -36,9 +37,9 @@ export function MembershipPicker({ groups, value, close, apply }: Props) {
                     <button type="button" onClick={close}>
                         {t('organize.cancel')}
                     </button>
-                    <button className="primary" type="button" onClick={finish}>
+                    <ShortcutButton shortcut="save" className="primary" type="button" onClick={finish}>
                         {t('organize.done')}
-                    </button>
+                    </ShortcutButton>
                 </>
             }
         >

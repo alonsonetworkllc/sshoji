@@ -73,7 +73,7 @@ Edit the alias and connection values in the inspector. Open an identity to see i
 
 **All Hosts** represents `Host *`, not a connection target. Right-click a writable, single-alias host to review deletion of its declaration. Shared headers and patterns are not eligible. Removing a host from a group changes only local metadata.
 
-**Save** and **Cancel** appear when a value changes. Save opens a review dialog over the draft. **Back to edit** or Escape closes the dialog without discarding changes. **Save changes** writes the reviewed diff. Cancel in the inspector restores the original values in the same pane. Reverting all changes also lets you switch hosts again.
+**Save** and **Cancel** appear when a value changes. Command+S or Control+S presses Save and Escape presses Cancel. In a dialog, Command+S or Control+S confirms the edit, except when deleting, generating or importing. With two edits open, the keys act on the one that has focus. Save opens a review dialog over the draft. **Back to edit** or Escape closes the dialog without discarding changes. **Save changes** writes the reviewed diff. Cancel in the inspector restores the original values in the same pane. Reverting all changes also lets you switch hosts again.
 
 **All directives** lists configured settings in source order, then the remaining options. Search by name. Each row explains what the option does. Type in the field or flip a switch to set it. **Not set** leaves the option out of this block. **No** writes an explicit `no`, which can override a later rule. Remove a setting to leave it unspecified.
 
@@ -105,7 +105,7 @@ Double-click or right-click the icon beside a host alias to choose its icon and 
 
 Type directly in a note to change it or in **New annotation** to add one. Return saves a note and Shift+Return adds a line. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
 
-**About SSHUI** at the bottom of the sidebar explains the app and shows its version. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
+The app name and version at the bottom of the sidebar open **About SSHUI**. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
 
 Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The bar below the list shows how many rows are selected. A translucent preview follows with the pointer inside its top-left corner. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
 

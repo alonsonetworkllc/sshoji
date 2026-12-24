@@ -7,6 +7,7 @@ import { AppearanceDialog } from '@/app/workspace/organize/components/appearance
 import { useState } from 'react';
 import { fixKeyPermissions } from '@/app/keys/api';
 import type { KeyEntry } from '@/app/keys/types';
+import { CopyButton } from '@/components/ui/copy/copy-button';
 import { useLocalize } from '@/core/providers';
 import { Mappings, type MappingActions } from './mappings';
 
@@ -99,14 +100,20 @@ export function KeyDetails({
                     </button>
                 )}
                 {failed && <p role="alert">{t('keyList.fixFailed')}</p>}
-                <div>
-                    <small>{t('keys.path')}</small>
-                    <code>{entry.path}</code>
+                <div className="copyable">
+                    <div>
+                        <small>{t('keys.path')}</small>
+                        <code>{entry.path}</code>
+                    </div>
+                    <CopyButton value={entry.path} name={t('keys.path')} />
                 </div>
                 {entry.fingerprint && (
-                    <div>
-                        <small>{t('keys.fingerprint')}</small>
-                        <code>{entry.fingerprint}</code>
+                    <div className="copyable">
+                        <div>
+                            <small>{t('keys.fingerprint')}</small>
+                            <code>{entry.fingerprint}</code>
+                        </div>
+                        <CopyButton value={entry.fingerprint} name={t('keys.fingerprint')} />
                     </div>
                 )}
             </div>

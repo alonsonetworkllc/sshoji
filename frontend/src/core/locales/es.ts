@@ -18,6 +18,9 @@ export const es: Strings = {
         showSidebar: 'Mostrar barra lateral',
         total: 'Total',
         workspace: 'Espacio de trabajo',
+        copy: 'Copiar {name}',
+        copied: '{name}: copiado',
+        copyFailed: 'No se pudo copiar {name}',
         about: {
             open: 'Acerca de SSHUI',
             version: 'Versión {version}',

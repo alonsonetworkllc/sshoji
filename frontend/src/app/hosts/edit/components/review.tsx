@@ -6,6 +6,7 @@ import { Changes } from '@/app/hosts/edit/components/changes';
 import type { HostPreview } from '@/app/hosts/types';
 import type { useEditHost } from '../use-edit-host';
 import { FormActions } from '@/components/ui/field/actions';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { fadeIn, press, riseIn } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './review.scss';
@@ -21,7 +22,6 @@ export function Review({ editor, preview, deleting = false }: Props) {
     const present = useIsPresent();
     const { saving, save, reviewTrigger, error } = editor;
     const back = preview ? editor.back : editor.cancel;
-    const confirm = deleting ? 'organize.deleteHost' : 'editor.save';
 
     function dismiss(open: boolean) {
         if (!open && present && !saving) back();
@@ -66,16 +66,27 @@ export function Review({ editor, preview, deleting = false }: Props) {
                     <m.button type="button" className="back" disabled={saving} onClick={back} {...press}>
                         {t(deleting ? 'editor.cancel' : 'editor.back')}
                     </m.button>
-                    {preview && (
+                    {preview && deleting && (
                         <m.button
                             type="button"
-                            className={deleting ? 'destructive' : 'primary'}
+                            className="destructive"
                             disabled={saving}
                             onClick={() => save(preview.id)}
                             {...press}
                         >
-                            {t(saving ? 'editor.saving' : confirm)}
+                            {t(saving ? 'editor.saving' : 'organize.deleteHost')}
                         </m.button>
+                    )}
+                    {preview && !deleting && (
+                        <ShortcutButton
+                            shortcut="save"
+                            type="button"
+                            className="primary"
+                            disabled={saving}
+                            onClick={() => save(preview.id)}
+                        >
+                            {t(saving ? 'editor.saving' : 'editor.save')}
+                        </ShortcutButton>
                     )}
                 </FormActions>
             </DialogContent>

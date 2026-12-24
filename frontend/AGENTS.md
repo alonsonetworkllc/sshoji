@@ -98,6 +98,7 @@ Templates accept data, actions and content as props. A reusable table owns contr
 - Use `attempt` or `attemptSync` from LogosDX Utils for fallible work, including Tauri invocations. No try/catch. Check the package before writing a helper.
 - If HTTP is needed, create one FetchEngine through `createApi` in `core/api.ts`. Use engine policies, per-path rules and per-call options. No hand-written retry, deduplication, cache or throttle. Never retry a command automatically. Disable deduplication on query paths so StrictMode cancellation cannot abort another caller.
 - Bind HTTP reads and mutations once with `createApiHooks` in `core/`. Use typed observer events for invalidation. Map HTTP and transport failures centrally to locale keys. Completed HTTP responses resolve even on errors. Tests own and destroy their engines.
+- Keyboard shortcuts live in `core/shortcuts.tsx`. One window listener sends typed observer events. Give a Save or Cancel button its shortcut with `ShortcutButton`. Do not add other global key listeners. Dialogs close themselves on Escape.
 - Use `@logosdx/react` context factories and `composeProviders` in `core/providers.tsx`. Keep engines, localization and storage in `core/`. Views use `useLocalize().t`, the storage adapter and the observer hook, never raw storage or global events. English defines the locale type. Spanish must implement it. SQLite metadata stays behind Rust commands.
 
 ## Styling and motion

@@ -1,5 +1,6 @@
 import * as m from 'motion/react-m';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
@@ -21,9 +22,9 @@ export function EditorActions({
 
     return (
         <div className="actions">
-            <m.button type="button" onClick={cancel} disabled={saving} {...press}>
+            <ShortcutButton shortcut="cancel" type="button" onClick={cancel} disabled={saving}>
                 {t('editor.cancel')}
-            </m.button>
+            </ShortcutButton>
             {needsReload && (
                 <m.button
                     type="button"
@@ -37,15 +38,15 @@ export function EditorActions({
                 </m.button>
             )}
             {!needsReload && (
-                <m.button
+                <ShortcutButton
+                    shortcut="save"
                     type="submit"
                     ref={editor.reviewTrigger}
                     className="primary"
                     disabled={previewing || inspecting || editor.opening}
-                    {...press}
                 >
                     {t(previewing ? 'editor.previewing' : submit)}
-                </m.button>
+                </ShortcutButton>
             )}
         </div>
     );

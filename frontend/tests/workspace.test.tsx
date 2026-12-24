@@ -324,7 +324,7 @@ it('retains the selected source block and only its visible aliases’ inherited 
         </Providers>,
     );
     await user.click(await screen.findByRole('button', { name: 'reports finance !legacy' }));
-    expect(await screen.findByText('~/.ssh/finance.pem')).toBeDefined();
+    expect(await screen.findByTitle('~/.ssh/finance.pem')).toBeDefined();
     expect(screen.getByText(/Pattern/)).toBeDefined();
     await user.click(await screen.findByRole('button', { name: 'Work' }));
     const detail = screen.getByRole('region', { name: 'reports' });

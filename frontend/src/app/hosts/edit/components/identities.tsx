@@ -6,6 +6,7 @@ import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { useTypedAppFormContext } from '@/core/form';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import { PathName } from '@/components/ui/path/path-name';
 import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
@@ -96,7 +97,7 @@ export function Identities({ defaults, block, mappings }: Props) {
                     ))}
                     {inherited?.map(({ key, link }, index) => (
                         <div className="path" key={`inherited-${index}`}>
-                            <code>{key.path}</code>
+                            <PathName path={key.path} />
                             <small>
                                 {block && block.aliases.length > 1 && `${link.alias} · `}
                                 {t(`keys.${link.origin}`)} · {t(`keys.${key.status}`)}

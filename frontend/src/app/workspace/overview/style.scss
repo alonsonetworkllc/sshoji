@@ -12,11 +12,6 @@
         padding-inline-start: var(--window-controls);
     }
 
-    [data-tauri-drag-region] {
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
     :is(.hosts, .keys) {
         display: flex;
         flex-direction: column;

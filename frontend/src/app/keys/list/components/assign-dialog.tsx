@@ -5,6 +5,7 @@ import type { HostReport } from '@/app/hosts/types';
 import { GroupedChoices } from '@/app/workspace/groups/choices';
 import type { Workspace } from '@/app/workspace/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { useLocalize } from '@/core/providers';
 
 interface Props {
@@ -69,14 +70,15 @@ export function AssignDialog({ path, report, rows, workspace, close, assign }: P
                     <button type="button" onClick={close}>
                         {t('keyList.cancel')}
                     </button>
-                    <button
+                    <ShortcutButton
+                        shortcut="save"
                         type="button"
                         className="primary"
                         disabled={!selected.length}
                         onClick={() => assign(selected)}
                     >
                         {t('keyList.review')}
-                    </button>
+                    </ShortcutButton>
                 </>
             }
         >

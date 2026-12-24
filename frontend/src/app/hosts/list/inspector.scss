@@ -96,6 +96,7 @@
     }
     .settings .directive {
         position: relative;
+        padding-block: 0;
         .field {
             padding-inline-end: var(--control);
         }
@@ -137,7 +138,7 @@
         border: var(--divider);
         border-radius: var(--radius-panel);
         > button,
-        > code {
+        > .path-name {
             flex: 1 1 var(--bar);
             min-width: 0;
             overflow-wrap: anywhere;

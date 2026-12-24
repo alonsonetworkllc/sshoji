@@ -101,7 +101,10 @@ it('saves a deletion only after approval of its preview', async () => {
     mockIPC(invoke);
     const { user, onSaved } = openEditor({ ...session, delete: true });
 
-    await user.click(await screen.findByRole('button', { name: 'Delete host' }));
+    const confirm = await screen.findByRole('button', { name: 'Delete host' });
+    await user.keyboard('{Control>}s{/Control}');
+    expect(invoke).not.toHaveBeenCalledWith('save_host', expect.anything());
+    await user.click(confirm);
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(result));
     expect(invoke).toHaveBeenCalledWith('save_host', { id: preview.id });
 });

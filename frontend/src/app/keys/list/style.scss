@@ -31,6 +31,15 @@
             margin-inline-start: auto;
         }
     }
+    .card .copyable {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        > div {
+            flex: 1;
+            min-width: 0;
+        }
+    }
     .mappings {
         display: flex;
         flex-direction: column;
@@ -47,10 +56,9 @@
             border-top: var(--divider);
             padding-top: var(--space-2);
         }
-        code {
+        .path-name {
             order: 1;
             width: 100%;
-            color: var(--muted);
         }
         .host-link {
             color: var(--accent);

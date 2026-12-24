@@ -2,6 +2,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/reac
 import { useState } from 'react';
 import type { WorkspaceError } from '@/app/workspace/types';
 import { FormActions } from '@/components/ui/field/actions';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { useLocalize } from '@/core/providers';
 import { ColorPicker } from './color-picker';
 import { IconPicker } from './icon-picker';
@@ -55,9 +56,15 @@ export function AppearanceDialog({ alias, icon, color = '', close, apply, saving
                     <button type="button" disabled={saving} onClick={close}>
                         {t('organize.cancel')}
                     </button>
-                    <button type="button" disabled={saving} className="primary" onClick={finish}>
+                    <ShortcutButton
+                        shortcut="save"
+                        type="button"
+                        disabled={saving}
+                        className="primary"
+                        onClick={finish}
+                    >
                         {t('organize.done')}
-                    </button>
+                    </ShortcutButton>
                 </FormActions>
             </DialogContent>
         </Dialog>

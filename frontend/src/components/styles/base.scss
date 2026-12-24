@@ -38,6 +38,21 @@ body [data-slot='dialog-content'] {
         font: var(--body);
         color: var(--ink);
         background: var(--paper);
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    // Only values and errors are worth selecting. WebKit fields inherit the body rule, so restore them too.
+    input,
+    textarea,
+    code,
+    dd,
+    [role='alert'] {
+        -webkit-user-select: text;
+        user-select: text;
+    }
+    button code {
+        -webkit-user-select: none;
+        user-select: none;
     }
     h1,
     h2,

@@ -1,8 +1,7 @@
 import type { MouseEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import * as m from 'motion/react-m';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { Hint } from '@/components/ui/tooltip/hint';
-import { press } from '@/core/motion';
 import './actions.scss';
 
 interface Props {
@@ -23,20 +22,20 @@ export function InlineActions({ cancel, save, subject, canSave = true, onCancel 
     return (
         <div className="inline-actions">
             <Hint text={cancel}>
-                <m.button type="button" aria-label={cancel} onClick={discard} {...press}>
+                <ShortcutButton shortcut="cancel" type="button" aria-label={cancel} onClick={discard}>
                     <X aria-hidden="true" />
-                </m.button>
+                </ShortcutButton>
             </Hint>
             {canSave && (
                 <Hint text={save}>
-                    <m.button
+                    <ShortcutButton
+                        shortcut="save"
                         type="submit"
                         className="save"
                         aria-label={subject ? `${save}: ${subject}` : save}
-                        {...press}
                     >
                         <Check aria-hidden="true" />
-                    </m.button>
+                    </ShortcutButton>
                 </Hint>
             )}
         </div>

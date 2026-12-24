@@ -15,7 +15,7 @@ export function About({ version }: { version?: string }) {
         <>
             <button type="button" className="about-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
                 <Info aria-hidden="true" />
-                <span>{t('app.about.open')}</span>
+                <span>SSH UI{version && ` v${version}`}</span>
             </button>
             {open && (
                 <Dialog open container={document.body} onOpenChange={setOpen}>

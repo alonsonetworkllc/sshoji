@@ -17,6 +17,9 @@ export const en = {
         showSidebar: 'Show sidebar',
         total: 'Total',
         workspace: 'Workspace',
+        copy: 'Copy {name}',
+        copied: 'Copied {name}',
+        copyFailed: 'Could not copy {name}',
         about: {
             open: 'About SSHUI',
             version: 'Version {version}',

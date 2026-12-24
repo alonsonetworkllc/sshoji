@@ -8,14 +8,17 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-1) var(--space-2);
-        span,
+        span:not(.path-name),
         svg {
             color: var(--muted);
         }
-        small,
-        button,
+        > small,
+        button:not(:has(.path-name)),
         span + code {
             margin-inline-start: auto;
+        }
+        span + code + button:not(:has(.path-name)) {
+            margin-inline-start: 0;
         }
         code {
             min-width: 0;

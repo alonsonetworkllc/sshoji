@@ -889,6 +889,49 @@ it.each(['Save', 'Save (failed read)', 'Apply changes'])(
     },
 );
 
+it('applies, reviews and saves a host from the keyboard, and Escape in the review keeps the draft', async () => {
+    const text = 'Host reports\n    Compression yes\n';
+    const draft = { alias: 'reports', destination: '', user: '', port: '', identities: [] };
+    const block = {
+        ...report.blocks[1],
+        aliases: ['reports'],
+        readOnly: null,
+        settings: [],
+        directives: [{ file, line: 9, name: 'Compression', value: 'yes' }],
+    };
+    const current = { ...report, diagnostics: [], createReason: null, blocks: [block] };
+    const saved = vi.fn();
+    mockIPC((command, args) => {
+        if (command === 'read_hosts') return current;
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'preview_host_block') return { id: 'p', file, line: 8, earlier: [], diff: [] };
+        if (command === 'save_host') {
+            saved(args);
+            return { report: current };
+        }
+        const session = args && 'session' in args ? args.session : undefined;
+        const given = typeof session === 'object' && session && 'text' in session ? session.text : undefined;
+        return { draft, text: given ?? text };
+    });
+    const user = openHosts();
+    await user.click(await screen.findByRole('button', { name: 'All directives' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    await user.click(sheet.getByRole('switch', { name: 'Compression' }));
+    await user.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.keyboard('{Control>}s{/Control}');
+    await screen.findByRole('button', { name: 'Save changes' });
+    expect(saved).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('switch', { name: 'Compression' }).getAttribute('aria-checked')).toBe('false');
+    await user.keyboard('{Control>}s{/Control}');
+    await screen.findByRole('button', { name: 'Save changes' });
+    await user.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(saved).toHaveBeenCalledExactlyOnceWith({ id: 'p' }));
+});
+
 it('says so when a changed switch no longer exists after a reload', async () => {
     const block = {
         ...report.blocks[1],

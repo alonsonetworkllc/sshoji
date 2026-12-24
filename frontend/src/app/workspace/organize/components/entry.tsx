@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useStore } from '@tanstack/react-form';
 import * as m from 'motion/react-m';
@@ -7,6 +8,7 @@ import { useDraft, type Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine, WorkspaceAction } from '@/app/workspace/types';
 import { FormActions } from '@/components/ui/field/actions';
 import { InlineActions } from '@/components/ui/field/inline-actions';
+import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
@@ -33,6 +35,12 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
 
     useDraft(dirty && kind === 'annotation', controls.trackDraft);
 
+    // Keep focus in this note, so a second Escape cannot reach another draft.
+    function keep(event: MouseEvent<HTMLButtonElement>) {
+        event.currentTarget.form?.querySelector('textarea')?.focus();
+        controls.cancel();
+    }
+
     return (
         <form.AppForm>
             <form.Form>
@@ -50,9 +58,9 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                     <FormActions>
                         {confirming ? (
                             <>
-                                <m.button type="button" onClick={controls.cancel} {...press}>
+                                <ShortcutButton shortcut="cancel" type="button" autoFocus onClick={keep}>
                                     {t('organize.cancel')}
-                                </m.button>
+                                </ShortcutButton>
                                 <m.button
                                     type="button"
                                     className="confirm"

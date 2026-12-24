@@ -1,0 +1,12 @@
+.path-name {
+    display: grid;
+    min-width: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    > small {
+        margin: 0;
+        font: var(--micro);
+        color: var(--faint);
+    }
+}

@@ -2,6 +2,7 @@ import type { HostBlock } from '@/app/hosts/types';
 import { Declarations } from '@/app/hosts/list/components/declarations';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
+import { PathName } from '@/components/ui/path/path-name';
 import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
@@ -29,14 +30,12 @@ export function Mappings({ block, identities, onOpenKey }: Props) {
                 return (
                     <div className="declaration" key={index}>
                         {match && onOpenKey ? (
-                            <button type="button" onClick={() => onOpenKey(match.key.path)}>
-                                {match.key.path}
+                            <button type="button" aria-label={match.key.path} onClick={() => onOpenKey(match.key.path)}>
+                                <PathName path={match.key.path} />
                             </button>
                         ) : (
                             <Hint text={`${file}:${line}`}>
-                                <code tabIndex={0} aria-description={`${file}:${line}`}>
-                                    {value}
-                                </code>
+                                <PathName path={value} tabIndex={0} aria-description={`${file}:${line}`} />
                             </Hint>
                         )}
                         {file !== block.file && (
@@ -57,11 +56,11 @@ export function Mappings({ block, identities, onOpenKey }: Props) {
             {inherited.map(({ key, link }, index) => (
                 <div className="declaration" key={index}>
                     {onOpenKey ? (
-                        <button type="button" onClick={() => onOpenKey(key.path)}>
-                            {key.path}
+                        <button type="button" aria-label={key.path} onClick={() => onOpenKey(key.path)}>
+                            <PathName path={key.path} />
                         </button>
                     ) : (
-                        <code>{key.path}</code>
+                        <PathName path={key.path} />
                     )}
                     <small>
                         {' '}

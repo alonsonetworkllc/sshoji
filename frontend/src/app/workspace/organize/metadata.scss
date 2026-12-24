@@ -96,7 +96,7 @@
         color: var(--muted);
     }
 
-    .card > form:has(> .inline-actions, .delete) {
+    .card > form:has(> .inline-actions, .delete, .confirm) {
         display: flex;
         align-items: center;
     }
@@ -104,8 +104,9 @@
     footer {
         margin-top: var(--space-2);
 
-        &:has(.delete) {
-            margin: 0;
+        &:has(.delete, .confirm) {
+            flex: none;
+            margin: 0 0 0 var(--space-2);
         }
     }
 }
