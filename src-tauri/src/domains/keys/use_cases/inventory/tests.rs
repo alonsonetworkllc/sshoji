@@ -101,6 +101,19 @@ fn possible_defaults_only_for_hosts_without_declared_identities() {
 
 #[cfg(unix)]
 #[test]
+fn agent_sockets_do_not_make_the_scan_incomplete() {
+    let (_dir, home, report) = fixture("Host a\n");
+    fs::create_dir(home.join(".ssh/agent")).unwrap();
+    let _agent = std::os::unix::net::UnixListener::bind(home.join(".ssh/agent/s")).unwrap();
+    let inventory = execute(&home, &report, &[]);
+    assert!(!inventory.partial);
+    assert!(inventory.keys.is_empty());
+    std::os::unix::fs::symlink(home.join("other"), home.join(".ssh/agent/link")).unwrap();
+    assert!(execute(&home, &report, &[]).partial);
+}
+
+#[cfg(unix)]
+#[test]
 fn does_not_traverse_linked_ancestors() {
     let (_dir, home, report) = fixture("Host a\n IdentityFile ~/.ssh/link/key\n");
     fs::create_dir(home.join("other")).unwrap();

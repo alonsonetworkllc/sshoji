@@ -57,6 +57,20 @@ struct Scan<'a> {
     partial: bool,
 }
 
+/// OpenSSH keeps agent sockets in ~/.ssh/agent. They hold no key, so skipping one loses nothing.
+#[cfg(unix)]
+fn is_socket(path: &Path) -> bool {
+    use std::os::unix::fs::FileTypeExt;
+
+    path.symlink_metadata()
+        .is_ok_and(|meta| meta.file_type().is_socket())
+}
+
+#[cfg(not(unix))]
+fn is_socket(_: &Path) -> bool {
+    false
+}
+
 pub(super) fn display(home: &Path, path: &Path) -> Option<String> {
     match path.strip_prefix(home) {
         Ok(relative) => {
@@ -145,7 +159,11 @@ impl Scan<'_> {
             }
             Err(err) if optional && err.kind() == ErrorKind::NotFound => (),
             Err(err) if depth > 0 && err.kind() == ErrorKind::NotADirectory => {
-                self.file(path, false)
+                if is_socket(path) {
+                    self.remaining -= 1;
+                } else {
+                    self.file(path, false)
+                }
             }
             Err(_) => {
                 self.remaining -= 1;
