@@ -98,13 +98,16 @@
         position: relative;
         padding-block: 0;
         .field {
-            padding-inline-end: var(--control);
+            padding-inline-end: calc(var(--control) + var(--space-2));
         }
         > button {
             position: absolute;
             inset-inline-end: 0;
-            top: 50%;
-            transform: translateY(-50%);
+            width: var(--control);
+            height: var(--control);
+            padding-inline: 0;
+            inset-block: 0;
+            margin-block: auto;
             color: var(--muted);
             background: transparent;
             border-color: transparent;
