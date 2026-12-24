@@ -33,6 +33,7 @@ export function useEditHost(props: HostEditorProps) {
     const schema = useMemo(() => draftSchema(defaults), [defaults]);
 
     const panel = useRef<HTMLElement>(null);
+    const notice = useRef<HTMLParagraphElement>(null);
 
     const form = useAppForm({
         defaultValues: defaults,
@@ -90,7 +91,11 @@ export function useEditHost(props: HostEditorProps) {
     const alert = dialog === null && error;
 
     useEffect(() => {
-        if (alert) panel.current?.scrollIntoView?.({ block: 'start' });
+        if (!alert) return;
+
+        // The pinned header can wrap to any height, so keep the notice clear of the top edge.
+        if (notice.current) notice.current.scrollIntoView?.({ block: 'center' });
+        else panel.current?.scrollIntoView?.({ block: 'start' });
     }, [alert]);
 
     return {
@@ -102,6 +107,7 @@ export function useEditHost(props: HostEditorProps) {
         reviewTrigger,
         retryRead: waiting && !!error && state.matches('editing'),
         panel,
+        notice,
         additional,
         error,
         preview,

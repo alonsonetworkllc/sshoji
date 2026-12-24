@@ -1,7 +1,7 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { useHostList } from '@/app/hosts/list/use-host-list';
@@ -828,12 +828,15 @@ it('keeps a new host draft across a stale preview and reviews against the refres
         throw new Error('Unexpected write');
     });
 
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
     const user = openHosts();
     await user.click(await screen.findByRole('button', { name: 'New host' }));
     await user.type(screen.getByLabelText('Alias'), 'newbox');
     await user.type(screen.getByLabelText('Destination'), 'internal.net');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByRole('button', { name: 'Reload and keep draft' });
+    expect(scroll.mock.contexts).toContain(screen.getByRole('alert'));
+    scroll.mockRestore();
     revision = 'after';
     await user.click(screen.getByRole('button', { name: 'Reload and keep draft' }));
     await screen.findByRole('button', { name: 'Save' });

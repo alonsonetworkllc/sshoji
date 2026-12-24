@@ -109,9 +109,11 @@
                 outline-offset: calc(-1 * var(--space-1));
             }
             min-width: 0;
+            // Without this, hidden labels overflow the page and the whole window scrolls.
+            position: relative;
             overflow: auto;
             padding: var(--gutter);
-            scroll-padding-top: calc(var(--gutter) + var(--symbol) + var(--space-2));
+            scroll-padding-top: calc(var(--gutter) + var(--symbol) + 2 * var(--space-2));
             overflow-wrap: anywhere;
             &:focus-visible .subject {
                 clip-path: inset(var(--space-1) 0 0);

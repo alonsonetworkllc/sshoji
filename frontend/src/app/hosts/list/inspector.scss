@@ -1,4 +1,17 @@
 .hosts .inspector .live {
+    // These wrappers end above the details, so their boxes would unpin the header.
+    &,
+    > form,
+    > form > fieldset {
+        display: contents;
+    }
+    > form > fieldset > * {
+        max-width: var(--measure);
+        margin-inline: auto;
+    }
+    > form > fieldset:disabled > :not(.subject) {
+        opacity: 0.52;
+    }
     fieldset {
         border: 0;
         margin: 0;

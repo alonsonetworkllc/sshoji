@@ -23,7 +23,7 @@ export function InspectorFields({ editor, block, identities, inventory, onOpenKe
     return (
         <>
             {error && dialog === null && (
-                <p role="alert">
+                <p role="alert" ref={editor.notice}>
                     {t(`editor.errors.${error}`)}
                     {editor.retryRead && (
                         <m.button type="button" onClick={editor.inspect} {...press}>
