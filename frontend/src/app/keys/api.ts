@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { listen, TauriEvent } from '@tauri-apps/api/event';
 import type { ImportResult, Inventory } from '@/app/keys/types';
 
 export interface GeneratedPair {
@@ -39,8 +39,19 @@ export function importKey(id: string, name: string | null) {
     return invoke<ImportResult>('import_key', { id, name });
 }
 
-export function listenForImports(receive: (results: ImportResult[]) => void) {
-    return listen<ImportResult[]>('key-import', ({ payload }) => receive(payload));
+/** Reports import results, and whether files are being dragged over the window. */
+export async function listenForImports(
+    receive: (results: ImportResult[]) => void,
+    setDragging: (dragging: boolean) => void,
+) {
+    const stops = await Promise.all([
+        listen<ImportResult[]>('key-import', ({ payload }) => receive(payload)),
+        listen<{ paths: string[] }>(TauriEvent.DRAG_ENTER, ({ payload }) => setDragging(payload.paths.length > 0)),
+        listen(TauriEvent.DRAG_LEAVE, () => setDragging(false)),
+        listen(TauriEvent.DRAG_DROP, () => setDragging(false)),
+    ]);
+
+    return () => Promise.all(stops.map((stop) => stop()));
 }
 
 export function readKeys(): Promise<Inventory> {

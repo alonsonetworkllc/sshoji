@@ -7,6 +7,7 @@ export interface ImportTray {
     rows: { key: number; result: ImportResult }[];
     pickerFailed: boolean;
     listenerFailed: boolean;
+    dragging: boolean;
     dismiss: (key: number) => void;
     refreshKeys: () => void;
 }
@@ -16,6 +17,7 @@ export function useImports(refreshKeys: () => void) {
     const [choosing, setChoosing] = useState(false);
     const [pickerFailed, setPickerFailed] = useState(false);
     const [listenerFailed, setListenerFailed] = useState(false);
+    const [dragging, setDragging] = useState(false);
     const sequence = useRef(0);
 
     const receive = useCallback(
@@ -37,7 +39,7 @@ export function useImports(refreshKeys: () => void) {
         const subscription = attempt(() =>
             listenForImports((results) => {
                 if (active) receive(results);
-            }),
+            }, setDragging),
         );
 
         void subscription.then(([stop]) => {
@@ -71,5 +73,5 @@ export function useImports(refreshKeys: () => void) {
         setRows((current) => current.filter((row) => row.key !== key));
     }
 
-    return { rows, choose, choosing, pickerFailed, listenerFailed, dismiss, refreshKeys };
+    return { rows, choose, choosing, pickerFailed, listenerFailed, dragging, dismiss, refreshKeys };
 }

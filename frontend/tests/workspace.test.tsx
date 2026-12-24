@@ -1,7 +1,7 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { emit } from '@tauri-apps/api/event';
+import { emit, TauriEvent } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
 import type { ImportResult } from '@/app/keys/types';
@@ -161,12 +161,20 @@ it('refreshes key links after a host edit and preserves other explicit identitie
 
     mockIPC((command, args) => {
         if (command === 'read_hosts') return report();
-        if (command === 'read_workspace') return { machines: [], groups: [] };
+        if (command === 'read_workspace')
+            return {
+                machines: [],
+                groups: [
+                    { id: 'work', name: 'Work', color: 'blue' },
+                    { id: 'hosts-only', name: 'Hosts only', keys: false },
+                ],
+                keys: [{ path: '~/.ssh/another', icon: '', groups: ['work', 'hosts-only'] }],
+            };
         if (command === 'read_keys')
             return {
                 revision,
                 partial: false,
-                keys: [...paths, '~/.ssh/%h', '~/.ssh/another'].map((path) => ({
+                keys: [...paths, '~/.ssh/%h', '~/.ssh/another', '~/.ssh/loose'].map((path) => ({
                     path,
                     kind: 'private',
                     status: 'available',
@@ -214,6 +222,14 @@ it('refreshes key links after a host edit and preserves other explicit identitie
 
     const add = await screen.findByRole('dialog', { name: 'Add identity file' });
 
+    expect(
+        within(add)
+            .getAllByRole('group')
+            .map((group) => [group.getAttribute('aria-label'), within(group).getByRole('button').textContent]),
+    ).toEqual([
+        ['Work', 'another ~/.ssh/another'],
+        ['Ungrouped', 'loose ~/.ssh/loose'],
+    ]);
     await user.click(within(add).getByRole('button', { name: /another/ }));
     expect(screen.getByRole('button', { name: '~/.ssh/another' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Remove identity file 3' }));
@@ -508,6 +524,23 @@ it('shows mixed drop results in Hosts and refreshes only inventory during an edi
     expect(await within(panel).findByText('~/.ssh/work')).toBeDefined();
 });
 
+it('shows where files can be dropped only while files are over the window', async () => {
+    openImports([]);
+    await screen.findByRole('button', { name: 'New host' });
+
+    const drag = (event: TauriEvent, paths: string[] = []) => act(() => emit(event, { paths }));
+
+    await drag(TauriEvent.DRAG_ENTER);
+    expect(screen.queryByText('Drop to import private keys')).toBeNull();
+
+    for (const end of [TauriEvent.DRAG_LEAVE, TauriEvent.DRAG_DROP]) {
+        await drag(TauriEvent.DRAG_ENTER, ['/Downloads/work']);
+        expect(screen.getByText('Drop to import private keys')).toBeDefined();
+        await drag(end);
+        await waitFor(() => expect(screen.queryByText('Drop to import private keys')).toBeNull());
+    }
+});
+
 it('resolves only selected conflicts by ID and never sends a source path or retries a changed key', async () => {
     const { user, resolutions } = openImports([
         { ...imported, status: 'duplicate', id: 'same' },
@@ -516,7 +549,8 @@ it('resolves only selected conflicts by ID and never sends a source path or retr
     ]);
 
     await user.click(await screen.findByRole('tab', { name: 'Keys' }));
-    await user.click(await screen.findByRole('button', { name: 'Import' }));
+    await user.click(await screen.findByRole('button', { name: 'Add keys' }));
+    await user.click(await screen.findByRole('menuitem', { name: /^Import/, hidden: true }));
     await user.click(await screen.findByRole('button', { name: 'Reuse existing' }));
     await screen.findByText('Using the existing copy.');
 

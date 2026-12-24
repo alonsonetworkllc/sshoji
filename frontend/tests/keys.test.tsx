@@ -69,6 +69,11 @@ function open(data: Inventory = inventory, editing = false) {
 }
 const button = (name: string) => screen.getByRole('button', { name });
 
+async function add(user: ReturnType<typeof userEvent.setup>, action: RegExp) {
+    await user.click(button('Add keys'));
+    await user.click(await screen.findByRole('menuitem', { name: action, hidden: true }));
+}
+
 it('reviews the right-clicked local key, not the selected key, and refreshes only after confirmation', async () => {
     const local = { ...key, path: '~/.ssh/work', links: [] };
     const invoke = vi.fn(async (command: string) => (command === 'preview_trash_key' ? 'approval' : undefined));
@@ -152,7 +157,7 @@ it('validates masked confirmation and refreshes keys only after generation', asy
     mockIPC(invoke);
     const { user, refreshKeys } = open();
 
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
 
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name: 'Generate' });
@@ -193,7 +198,7 @@ it('defaults to an unencrypted Ed25519 key and offers compatible formats', async
     mockIPC(invoke);
     const { user } = open();
 
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
     const dialog = within(screen.getByRole('dialog'));
     const algorithm = within(dialog.getByRole('group', { name: 'Algorithm' }));
     const format = within(dialog.getByRole('group', { name: 'Private key format' }));
@@ -225,14 +230,14 @@ it('defaults to an unencrypted Ed25519 key and offers compatible formats', async
     });
 });
 
-it('dismisses import help when clicking outside', async () => {
-    const { user } = open();
-    const help = button('About importing keys');
+it('explains an incomplete scan from a header button only when the scan is incomplete', async () => {
+    const { user } = open({ ...inventory, partial: true });
 
-    await user.click(help);
-    expect(screen.getByText(/Import or drop private keys/)).toBeDefined();
-    await user.click(button('Generate'));
-    expect(screen.queryByText(/Import or drop private keys/)).toBeNull();
+    await user.click(button('Some locations could not be fully scanned.'));
+    expect(screen.getByText(/Some keys may be missing/)).toBeDefined();
+    cleanup();
+    open();
+    expect(screen.queryByRole('button', { name: /fully scanned/ })).toBeNull();
 });
 
 it('dismisses generation help without submitting or closing the form', async () => {
@@ -240,7 +245,7 @@ it('dismisses generation help without submitting or closing the form', async () 
     mockIPC(invoke);
     const { user } = open();
 
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
     const dialog = within(screen.getByRole('dialog', { name: 'Generate key' }));
     const help = dialog.getByRole('button', { name: 'About the selected algorithm and format' });
 
@@ -257,9 +262,9 @@ it('opens a fresh form when Generate is pressed before the success dialog finish
     mockIPC(() => pair);
 
     const { user } = open();
-    const trigger = button('Generate');
+    const trigger = button('Add keys');
 
-    await user.click(trigger);
+    await add(user, /^Generate/);
 
     const dialog = within(screen.getByRole('dialog'));
 
@@ -270,6 +275,7 @@ it('opens a fresh form when Generate is pressed before the success dialog finish
 
     fireEvent.click(done);
     fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^Generate/, hidden: true }));
 
     const next = within(await screen.findByRole('dialog', { name: 'Generate key' }));
 
@@ -283,7 +289,7 @@ it('limits public comments to 1024 UTF-8 bytes before invoking generation', asyn
 
     const { user } = open();
 
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
 
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name: 'Generate' });
@@ -306,13 +312,13 @@ it('clears secrets on cancellation and when passphrase protection is switched of
     mockIPC(invoke);
     const { user, refreshKeys } = open();
 
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
     await user.click(screen.getByRole('switch', { name: 'Protect with a passphrase' }));
     await user.type(screen.getByLabelText('Passphrase'), 'discard');
     await user.click(button('Cancel'));
     await waitFor(() => expect(screen.queryByLabelText('Passphrase')).toBeNull());
     expect(invoke).not.toHaveBeenCalled();
-    await user.click(button('Generate'));
+    await add(user, /^Generate/);
 
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name: 'Generate' });
@@ -566,14 +572,18 @@ it('offers permission repair only for unsafe private keys', async () => {
     await waitFor(() => expect(refreshKeys).toHaveBeenCalledOnce());
 });
 
-it('does not offer edits with stale rows or another active draft', () => {
+it('does not offer edits with stale rows or another active draft', async () => {
     const { onReload } = open({ ...inventory, revision: 'old' });
     expect(screen.queryByRole('button', { name: /Remove from|Assign/ })).toBeNull();
     expect(onReload).not.toHaveBeenCalled();
     cleanup();
     open(inventory, true);
-    for (const label of ['Choose file', 'Choose folder', 'Reload'])
-        expect(button(label).hasAttribute('disabled')).toBe(true);
+    expect(button('Reload').hasAttribute('disabled')).toBe(true);
+    fireEvent.click(button('Add keys'));
+    for (const name of [/stored elsewhere/, /in a folder/])
+        expect((await screen.findByRole('menuitem', { name, hidden: true })).getAttribute('aria-disabled')).toBe(
+            'true',
+        );
     expect(screen.queryByRole('button', { name: /Remove from|Assign/ })).toBeNull();
 });
 
@@ -623,7 +633,7 @@ it('prevents edits in both views while a native picker is pending', async () => 
             }),
     );
     const { user, onEditingChange, onReload } = open();
-    await user.click(button('Choose folder'));
+    await add(user, /in a folder/);
     expect(screen.queryByRole('button', { name: /Remove from|Assign/ })).toBeNull();
     expect(onEditingChange).toHaveBeenCalledWith(true);
     picker.resolve?.(true);
@@ -635,8 +645,8 @@ it('prevents edits in both views while a native picker is pending', async () => 
 it('refreshes selected locations only after permission is granted', async () => {
     mockIPC((command) => command === 'choose_key_folder');
     const { user, onReload } = open();
-    await user.click(button('Choose file'));
+    await add(user, /stored elsewhere/);
     expect(onReload).not.toHaveBeenCalled();
-    await user.click(button('Choose folder'));
+    await add(user, /in a folder/);
     expect(onReload).toHaveBeenCalledTimes(1);
 });

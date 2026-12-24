@@ -18,6 +18,7 @@ Changing a host assignment and moving a key file are separate actions.
 |---|---|---|
 | Discover | Inspect files in place | Show references without editing them |
 | Import | Copy a private key into `~/.ssh` | None |
+| Show a key or folder stored elsewhere | List it until the app quits, without copying it | None |
 | Generate | Create a private key and its `.pub` file in `~/.ssh` | None |
 | Assign with **+** | Leave key files in place | Choose hosts listed by group, then review an additional `IdentityFile` for each one |
 | Remove beside a host | Leave key files in place | Review removal of the selected declaration only |
@@ -55,7 +56,7 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 - Private key contents stay in Rust. Generation defaults to Ed25519 without a passphrase. Enable passphrase protection to encrypt the private key.
 - Import, generation, permission repair and Trash require macOS in production. **Fix permissions** sets an eligible private file to `0600`.
-- Only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. For inherited or default identities, change the SSH settings that select the file first.
+- Only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
 
 ## Coupling
 

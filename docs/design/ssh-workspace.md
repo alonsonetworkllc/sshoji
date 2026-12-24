@@ -139,11 +139,13 @@ Inspect explicit, inherited, conditional and possible default identities separat
 | Generate a pair | Use a vetted local implementation, default Ed25519 | None |
 | Assign or remove a mapping | Apply the approved configuration diff | Refresh both views without deleting key files |
 
-On macOS, drop private keys onto the window or use the import picker in **Keys**. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
+In **Keys**, choose **+** to add keys. **Generate** and **Import** put files in `~/.ssh`. The two **Show** actions list a key or folder stored elsewhere until you quit, without copying it.
+
+On macOS, you can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
 
 If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
 
-Choose **Generate** in **Keys**. Enter a file name. Spaces become dashes. Ed25519 is the default. RSA and ECDSA also support PEM as a private file format. Without passphrase protection, anyone who can read the file can use it. Turn protection on to enter and confirm a passphrase. If either the private name or its `.pub` companion already exists, choose a different name.
+Choose **+**, then **Generate a key pair**. Enter a file name. Spaces become dashes. Ed25519 is the default. RSA and ECDSA also support PEM as a private file format. Without passphrase protection, anyone who can read the file can use it. Turn protection on to enter and confirm a passphrase. If either the private name or its `.pub` companion already exists, choose a different name.
 
 Use **+** under Hosts to search for assignments. Review the diff for each host. The trash button removes only the assignment. Permission repair restricts an eligible private file to its owner (`0600`).
 

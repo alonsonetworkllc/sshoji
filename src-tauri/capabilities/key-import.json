@@ -1,6 +1,6 @@
 {
     "identifier": "key-import",
-    "description": "Drag the main window, display the installed version and listen for native key import results.",
+    "description": "Drag the main window, display the installed version and listen for file drags and native key import results.",
     "windows": ["main"],
     "permissions": [
         "core:app:allow-version",

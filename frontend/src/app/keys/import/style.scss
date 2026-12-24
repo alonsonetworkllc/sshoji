@@ -1,3 +1,39 @@
+.drop-target {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: var(--ink);
+    padding: var(--space-3);
+    background: var(--dialog-scrim);
+    backdrop-filter: var(--scrim-blur);
+    pointer-events: none;
+    > div {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        text-align: center;
+        border: 2px dashed var(--accent);
+        border-radius: var(--radius-panel);
+        background: color-mix(in srgb, var(--paper) 72%, transparent);
+    }
+    svg {
+        width: var(--control);
+        height: var(--control);
+        color: var(--accent);
+    }
+    strong {
+        font: var(--title);
+        letter-spacing: var(--tracking-title);
+    }
+}
 .imports {
     max-height: 35%;
     flex: none;

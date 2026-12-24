@@ -1,9 +1,9 @@
-import { FilePlus, FolderOpen, Import, KeyRound, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useRef } from 'react';
 import { GenerateKey } from '@/app/keys/generate/template';
 import * as m from 'motion/react-m';
 import { HostEditor } from '@/app/hosts/edit/template';
-import { chooseKeyFile, chooseKeyFolder } from '@/app/keys/api';
+import { AddKeys } from './components/add-keys';
 import { KeyTable } from './components/table';
 import { useKeyList, type KeyListProps } from './use-key-list';
 import { press } from '@/core/motion';
@@ -59,7 +59,11 @@ export function KeyList(props: KeyListProps) {
                             </small>
                         )}
                     </div>
-                    <HelpPopover label={t('keyList.importInfo')}>{t('keys.drop')}</HelpPopover>
+                    {inventory?.partial && (
+                        <HelpPopover label={t('keys.partial')} warning>
+                            {t('keys.partialInfo')}
+                        </HelpPopover>
+                    )}
                     <div className="actions">
                         <Hint text={t('hosts.reload')}>
                             <m.button
@@ -73,59 +77,19 @@ export function KeyList(props: KeyListProps) {
                                 <RefreshCw aria-hidden="true" />
                             </m.button>
                         </Hint>
-                        <Hint text={t('keys.file')}>
-                            <m.button
-                                type="button"
-                                aria-label={t('keys.file')}
-                                disabled={disabled || props.importing}
-                                onClick={() => choose(chooseKeyFile)}
-                                {...press}
-                            >
-                                <FilePlus aria-hidden="true" />
-                            </m.button>
-                        </Hint>
-                        <Hint text={t('keys.folder')}>
-                            <m.button
-                                type="button"
-                                aria-label={t('keys.folder')}
-                                disabled={disabled || props.importing}
-                                onClick={() => choose(chooseKeyFolder)}
-                                {...press}
-                            >
-                                <FolderOpen aria-hidden="true" />
-                            </m.button>
-                        </Hint>
-                        <Hint text={t('keys.import')}>
-                            <m.button
-                                type="button"
-                                aria-label={t('keys.import')}
-                                disabled={props.importing || picker === 'choosing'}
-                                onClick={props.onImport}
-                                {...press}
-                            >
-                                <Import aria-hidden="true" />
-                            </m.button>
-                        </Hint>
-                    </div>
-                    <div className="actions">
-                        <Hint text={t('keys.generate')}>
-                            <m.button
-                                type="button"
-                                ref={trigger}
-                                aria-label={t('keys.generate')}
-                                disabled={props.importing || picker === 'choosing'}
-                                onClick={openGeneration}
-                                {...press}
-                            >
-                                <KeyRound aria-hidden="true" />
-                            </m.button>
-                        </Hint>
+                        <AddKeys
+                            trigger={trigger}
+                            disabled={props.importing || picker === 'choosing'}
+                            locked={disabled}
+                            onGenerate={openGeneration}
+                            onImport={props.onImport}
+                            onChoose={choose}
+                        />
                     </div>
                 </header>
                 {picker === 'failed' && <p role="alert">{t('keys.chooseFailed')}</p>}
                 {inventory === undefined && <p role="status">{t('keys.loading')}</p>}
                 {inventory === null && <p role="alert">{t('keys.failed')}</p>}
-                {inventory?.partial && <p role="status">{t('keys.partial')}</p>}
                 {stale && <p role="status">{t('keys.stale')}</p>}
                 {editing && <p role="status">{t('keys.busy')}</p>}
                 {interrupted && <p role="alert">{t('keyList.interrupted')}</p>}
