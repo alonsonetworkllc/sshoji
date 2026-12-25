@@ -26,7 +26,7 @@ import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organiz
 import { groupsFor, toggled } from '@/app/workspace/rules';
 import type { Workspace, WorkspaceAction } from '@/app/workspace/types';
 import { useLocalize } from '@/core/providers';
-import { usePointerDrag } from './drag';
+import { useItemDrag } from './drag';
 
 interface Props {
     kind: 'host' | 'key';
@@ -65,7 +65,7 @@ export function ItemMenu({
     const machine = kind === 'host' ? workspace?.machines.find((item) => item.id === id) : undefined;
     const active = workspace?.groups.find((group) => group.id === activeGroup && groups.includes(group.id));
     const canOrganize = kind === 'key' ? !!workspace : !!machine;
-    const pointer = usePointerDrag(kind, id, !!disabled || !canOrganize);
+    const pointer = useItemDrag(kind, id, !!disabled || !canOrganize);
 
     const available = groupsFor(kind, workspace?.groups);
     const copyValue = kind === 'key' ? id : alias || machine?.alias;

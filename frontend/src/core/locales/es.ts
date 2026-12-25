@@ -4,12 +4,14 @@ import { es as organize } from '@/app/workspace/organize/locales/es';
 import { es as keys } from '@/app/keys/locales/es';
 import { es as keyList } from '@/app/keys/list/locales/es';
 import { es as connections } from '@/app/connections/locales/es';
+import { es as files } from '@/app/files/locales/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
     directives,
     keyList,
     connections,
+    files,
     organize,
     editor,
     validation: { invalid: 'Revisa este valor.' },
@@ -38,7 +40,7 @@ export const es: Strings = {
                 'Los grupos, iconos, colores y notas se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
             privacy: 'Tu privacidad',
             privacyHelp:
-                'Sin cuentas ni analíticas. SSHUI usa tu configuración SSH para conectarse solo cuando pruebas un host.',
+                'Sin cuentas ni analíticas. SSHUI usa tu configuración SSH para conectarse solo cuando pruebas un host o abres sus archivos.',
             close: 'Cerrar',
         },
     },

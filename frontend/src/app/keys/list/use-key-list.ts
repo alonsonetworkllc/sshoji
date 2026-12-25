@@ -23,7 +23,15 @@ export interface KeyListProps {
     activeGroup?: string;
 }
 
-export function useKeyList({ inventory, refreshing, report, editing, onSaved, onReload, onEditingChange }: KeyListProps) {
+export function useKeyList({
+    inventory,
+    refreshing,
+    report,
+    editing,
+    onSaved,
+    onReload,
+    onEditingChange,
+}: KeyListProps) {
     const [session, setSession] = useState<EditorSession>();
     const [generation, setGeneration] = useState(false);
     const [picker, setPicker] = useState<'ready' | 'choosing' | 'failed'>('ready');

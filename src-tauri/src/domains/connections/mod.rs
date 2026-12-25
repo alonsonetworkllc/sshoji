@@ -1,6 +1,8 @@
 use serde::Serialize;
 
 #[cfg(all(test, unix))]
+pub(crate) mod fixture;
+#[cfg(all(test, unix))]
 mod inheritance_tests;
 #[cfg(all(test, unix))]
 mod loopback_tests;

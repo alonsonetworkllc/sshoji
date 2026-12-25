@@ -1,33 +1,8 @@
 import { attempt } from '@logosdx/utils';
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useRef, useState } from 'react';
+import type { Outcome } from '@/app/connections/types';
 import type { BlockRequest } from '@/app/hosts/types';
-
-type Result =
-    | 'success'
-    | 'stale'
-    | 'unsupported'
-    | 'unsupportedOption'
-    | 'untrustedConfig'
-    | 'ambiguousTarget'
-    | 'conditionalConfig'
-    | 'missingUser'
-    | 'invalidTarget'
-    | 'invalidPort'
-    | 'missingIdentity'
-    | 'multipleIdentities'
-    | 'unresolvedIdentity'
-    | 'identityNotAssigned'
-    | 'identityUnavailable'
-    | 'identityUnprotected'
-    | 'identityUnsupported'
-    | 'missingKnownHosts'
-    | 'unreachable'
-    | 'timeout'
-    | 'hostKey'
-    | 'authentication'
-    | 'failed'
-    | { unsupportedDirective: string };
 
 export type Target = { revision: string; row: number; path?: string } | { draft: BlockRequest };
 
@@ -38,7 +13,7 @@ export function useTestConnection(target: Target) {
             : ['test_connection', { revision: target.revision, row: target.row, path: target.path ?? null }];
 
     const key = JSON.stringify(input);
-    const [result, setResult] = useState<Result>();
+    const [result, setResult] = useState<Outcome>();
     const [pending, setPending] = useState(false);
     const [open, setOpen] = useState(false);
     const generation = useRef(0);
@@ -71,7 +46,7 @@ export function useTestConnection(target: Target) {
         setPending(true);
         setResult(undefined);
 
-        const [value] = await attempt(() => invoke<Result>(command, input));
+        const [value] = await attempt(() => invoke<Outcome>(command, input));
 
         if (current !== generation.current) return;
 

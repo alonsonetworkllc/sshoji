@@ -1,0 +1,32 @@
+import { formatDate, formatSize, modeOf } from '@/app/files/rules';
+import type { FileEntry } from '@/app/files/types';
+import { useLocalize } from '@/core/providers';
+
+interface Props {
+    selected: FileEntry[];
+}
+
+export function SelectionDetail({ selected }: Props) {
+    const { t, locale } = useLocalize();
+    const [entry, ...others] = selected;
+
+    if (!entry) return <small />;
+
+    if (others.length)
+        return (
+            <small role="status">
+                {t('app.selected')}: {selected.length}
+            </small>
+        );
+
+    const facts = [
+        modeOf(entry),
+        entry.folder ? '' : formatSize(entry.size, locale),
+        formatDate(entry.modified, locale),
+        entry.target ? `→ ${entry.target}` : '',
+    ];
+
+    const detail = facts.filter(Boolean).join(' · ');
+
+    return <small title={detail}>{detail}</small>;
+}

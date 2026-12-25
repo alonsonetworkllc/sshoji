@@ -38,3 +38,8 @@ Groups apply to both hosts and keys by default. Users can choose either scope, c
 
 
 A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. Run no remote command, local hooks or forwarding. Do not prompt for credentials or silently try other keys.
+
+## Files
+
+
+Users can browse the files on a host over SSH as an expandable tree, with the facts `ls -la` shows. Two panes sit side by side. Each shows a host or this Mac, never the same one on both sides. Dragging files or folders from one pane to the other copies them.

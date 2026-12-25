@@ -9,8 +9,8 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 ## Goals / Non-goals
 
 
-- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax.
-- **Non-goals:** Running terminal sessions, transferring files, installing remote keys, managing an agent, editing system configuration or syncing secrets.
+- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on hosts and copy them between places.
+- **Non-goals:** Running terminal sessions, syncing folders, installing remote keys, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
 
@@ -26,21 +26,26 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Choose **Hosts** or **Keys** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. SSHUI checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
+Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. SSHUI checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
+
+In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the **Copy to** button below it. Dropping on a folder copies into that folder.
 
 ## Business rules
 
 
 - [Hosts](../business/ssh-workspace.md#hosts): edit the original files and keep presentation data in a separate local database.
 - [Keys](../business/ssh-workspace.md#keys): resolve identity paths in both directions and separate key import from host assignment.
+- [Files](../business/ssh-workspace.md#files): show two different places and copy between them.
 
 ## Assumptions
 
 
 - The request to put a dropped key in `~/.ssh` does not say to delete the original. Copy rather than move. Moving would need explicit deletion consent and recovery behavior.
 - Groups can overlap. Restricting a machine to one group would prevent organizing by both client and environment.
+- Dragging copies and never moves, so the source stays as it was. When names are taken, ask once for the whole copy: replace, keep both or skip. Replacing a folder keeps the other files inside it.
+- The local pane shows everything the user's account can read. A smaller boundary would block ordinary copies from external drives or project folders.
 
 ## Design
 
@@ -48,7 +53,7 @@ In **Hosts**, choose a group in the sidebar or search for an alias, destination,
 ### Ownership
 
 
-React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL.
+React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL. Only the file commands accept paths, because browsing needs them.
 
 The two stores answer different questions. Neither replaces the other.
 
@@ -158,11 +163,20 @@ Use exclusive creation with user-only protection from the first byte. Reject uns
 
 Test the saved configuration, or the unsaved draft while a host is being edited. For a draft, Rust builds the text a save would write and reads the configuration with that text in memory, so the same checks apply and no file changes. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a channel. It does not prove shell or file access.
 
-Keep connection planning and establishing an authenticated session separate from the action that uses it. A future file-transfer action can reuse these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
+Keep connection planning and establishing an authenticated session separate from the action that uses it. Files reuses these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
 
 Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials or add a server to `known_hosts`.
 
 A test has a ten-second network deadline. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, unsupported trust markers and unprotected credentials stop the test before authentication.
+
+### Browse and copy files
+
+
+Use SFTP rather than running `ls` on the host. It returns the same facts, does not depend on the remote shell and is not confused by unusual file names. Connecting follows the same rules as a connection test, so a host with unsupported configuration cannot be browsed either. If several keys are assigned, the user picks one.
+
+The webview gets an identifier for each open place, never a session or a key. A command can list a folder, copy items between two open places, cancel a copy or close a place. No command deletes, renames or edits files.
+
+Copies between two hosts pass through this Mac, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
 
 ## Alternatives and tradeoffs
 

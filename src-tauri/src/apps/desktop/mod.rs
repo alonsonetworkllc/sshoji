@@ -1,9 +1,13 @@
 mod commands {
     pub mod connections;
+    pub mod files;
     pub mod hosts;
     pub mod keys;
     pub mod workspace;
 }
+
+use crate::domains::files::copies::Copies;
+use tauri::Manager;
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -11,11 +15,18 @@ pub fn run() -> tauri::Result<()> {
         .manage(commands::keys::Locations::default())
         .manage(crate::domains::keys::use_cases::import::Imports::default())
         .manage(crate::domains::keys::use_cases::trash::Reviews::default())
+        .manage(crate::domains::files::locations::Locations::default())
+        .manage(Copies::default())
         .on_window_event(commands::keys::drop_keys)
         .invoke_handler(tauri::generate_handler![
             commands::hosts::read_hosts,
             commands::connections::test_connection,
             commands::connections::test_host_draft,
+            commands::files::open_location,
+            commands::files::list_folder,
+            commands::files::copy_items,
+            commands::files::cancel_copy,
+            commands::files::close_location,
             commands::hosts::preview_delete_host,
             commands::keys::read_keys,
             commands::keys::choose_key_folder,
@@ -39,5 +50,12 @@ pub fn run() -> tauri::Result<()> {
             commands::workspace::delete_group,
             commands::workspace::reassign_machine
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                app.state::<Copies>()
+                    .stop(std::time::Duration::from_secs(3));
+            }
+        });
+    Ok(())
 }

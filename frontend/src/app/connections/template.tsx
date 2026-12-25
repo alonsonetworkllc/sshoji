@@ -3,6 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import * as m from 'motion/react-m';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import { useOutcomeMessage } from './use-outcome-message';
 import { useTestConnection, type Target } from './use-test-connection';
 import './style.scss';
 
@@ -37,6 +38,7 @@ const icons = {
 
 export function TestConnection(target: Target) {
     const { t } = useLocalize();
+    const describe = useOutcomeMessage();
     const { result, pending, open, setOpen, test } = useTestConnection(target);
     const inCard = 'path' in target && !!target.path;
     let state: keyof typeof icons = typeof result === 'object' ? 'unsupportedDirective' : (result ?? 'test');
@@ -45,11 +47,11 @@ export function TestConnection(target: Target) {
 
     const Icon = icons[state];
     const label = t('draft' in target ? 'connections.testDraft' : 'connections.test');
-    let message = state === 'test' ? label : t(`connections.${state}`);
+    let message = result ? describe(result) : label;
+
+    if (pending) message = t('connections.pending');
 
     if (state === 'multipleIdentities' && 'draft' in target) message = t('connections.multipleIdentitiesDraft');
-
-    if (typeof result === 'object') message += ` ${result.unsupportedDirective}`;
 
     return (
         <Tooltip open={open} onOpenChange={setOpen} container={document.body} closeOnPress={false}>

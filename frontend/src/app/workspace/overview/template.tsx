@@ -1,5 +1,6 @@
-import { KeyRound, PanelLeft, Server } from 'lucide-react';
+import { Folder, KeyRound, PanelLeft, Server } from 'lucide-react';
 import { useState } from 'react';
+import { Files } from '@/app/files/template';
 import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
@@ -24,6 +25,7 @@ export function Workspace() {
         setEditingKey,
         refreshKeys,
         section,
+        filesOpened,
         navigate,
         openKey,
         openHost,
@@ -106,6 +108,15 @@ export function Workspace() {
                                 editing={!!hosts.session || hosts.organization.editing}
                                 onEditingChange={setEditingKey}
                             />
+                        ),
+                        keepMounted: true,
+                    },
+                    {
+                        value: 'files',
+                        label: t('files.title'),
+                        icon: <Folder aria-hidden="true" />,
+                        content: filesOpened && (
+                            <Files report={hosts.report} mappings={mappings} workspace={hosts.organization.workspace} />
                         ),
                         keepMounted: true,
                     },

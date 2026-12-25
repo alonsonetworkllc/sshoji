@@ -36,6 +36,7 @@ export function useWorkspace() {
     const hosts = useHostList(editingKey);
     const { report, loading } = hosts;
     const [section, setSection] = useState('hosts');
+    const [filesOpened, setFilesOpened] = useState(false);
     const [selectedPath, setSelectedPath] = useState<string>();
     const [selectedBlock, setSelectedBlock] = useState<HostBlock>();
     const [keyGroup, setKeyGroup] = useState('');
@@ -57,6 +58,7 @@ export function useWorkspace() {
 
     function navigate(next: string) {
         setSection(next);
+        setFilesOpened(filesOpened || next === 'files');
         setSelectedPath(undefined);
         setSelectedBlock(undefined);
     }
@@ -115,6 +117,7 @@ export function useWorkspace() {
         setEditingKey,
         refreshKeys,
         section,
+        filesOpened,
         navigate,
         openKey,
         openHost,

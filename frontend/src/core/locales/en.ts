@@ -4,11 +4,13 @@ import { en as organize } from '@/app/workspace/organize/locales/en';
 import { en as keys } from '@/app/keys/locales/en';
 import { en as keyList } from '@/app/keys/list/locales/en';
 import { en as connections } from '@/app/connections/locales/en';
+import { en as files } from '@/app/files/locales/en';
 
 export const en = {
     directives,
     keyList,
     connections,
+    files,
     organize,
     editor,
     validation: { invalid: 'Check this value.' },
@@ -37,7 +39,7 @@ export const en = {
                 'Groups, icons, colors and notes are saved separately on this device. They never change your SSH settings.',
             privacy: 'Your privacy',
             privacyHelp:
-                'No account and no analytics. SSHUI uses your SSH settings to connect only when you test a host.',
+                'No account and no analytics. SSHUI uses your SSH settings to connect only when you test a host or open its files.',
             close: 'Close',
         },
     },

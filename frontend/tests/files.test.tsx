@@ -1,0 +1,351 @@
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { formatSize, outermost, pathSteps } from '@/app/files/rules';
+import { Files } from '@/app/files/template';
+import type { FileEntry } from '@/app/files/types';
+import type { HostReport } from '@/app/hosts/types';
+import { Providers } from '@/core/providers';
+
+afterEach(() => {
+    cleanup();
+    clearMocks();
+});
+
+const file = '~/.ssh/config';
+
+const host = (alias: string, line: number) => ({
+    kind: 'host' as const,
+    file,
+    line,
+    aliases: [alias],
+    settings: [],
+    conditions: [],
+    readOnly: null,
+});
+
+const report: HostReport = {
+    revision: 'rev',
+    status: 'ready',
+    diagnostics: [],
+    createReason: null,
+    blocks: [host('*', 1), host('web', 3), host('db', 5)],
+};
+
+const entry = (name: string, folder = false): FileEntry => ({
+    name,
+    kind: folder ? 'folder' : 'file',
+    folder,
+    size: 1200,
+    modified: 1_700_000_000,
+    permissions: 'rw-r--r--',
+    target: null,
+});
+
+const listings: Record<string, FileEntry[]> = {
+    'mac:/Users/me': [entry('Documents', true), entry('notes.txt'), entry('photo.png')],
+    'mac:/Users/me/Documents': [entry('report.csv')],
+    'web:/home/web': [entry('site', true), entry('notes.txt')],
+    'web:/home/web/site': [],
+};
+
+type Handler = (args: Record<string, unknown>) => unknown;
+
+function openFiles(handlers: Record<string, Handler> = {}) {
+    const calls: [string, Record<string, unknown>][] = [];
+
+    const defaults: Record<string, Handler> = {
+        open_location: ({ place }) =>
+            JSON.stringify(place).includes('local')
+                ? { id: 'mac', home: '/Users/me' }
+                : { id: 'web', home: '/home/web' },
+        list_folder: ({ id, path }) => ({ path, entries: listings[`${String(id)}:${String(path)}`] ?? [] }),
+        copy_items: () => ({ status: 'done', copied: 1, skipped: 0 }),
+        ...handlers,
+    };
+
+    mockIPC((command, args) => {
+        const input = JSON.parse(JSON.stringify(args ?? {}));
+
+        calls.push([command, input]);
+
+        return defaults[command]?.(input);
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={new Map()} workspace={null} />
+        </Providers>,
+    );
+
+    return { user: userEvent.setup(), sent: (command: string) => calls.filter(([name]) => name === command) };
+}
+
+async function connect(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'web' }));
+
+    return screen.findByRole('tree', { name: 'Files on web' });
+}
+
+it('never offers the place that the other side already shows', async () => {
+    const { user } = openFiles();
+
+    await screen.findByRole('treeitem', { name: 'notes.txt' });
+    await user.click(screen.getByRole('button', { name: 'Choose a host' }));
+
+    const choices = () =>
+        within(screen.getByRole('dialog'))
+            .getAllByRole('button')
+            .map((button) => button.textContent);
+
+    expect(choices()).toEqual(expect.arrayContaining(['web', 'db']));
+    expect(choices()).not.toContain('This Mac');
+    expect(choices()).not.toContain('*');
+
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await screen.findByRole('tree', { name: 'Files on web' });
+    await user.click(screen.getByRole('button', { name: /Showing This Mac/ }));
+    expect(choices()).toEqual(expect.arrayContaining(['This Mac', 'db']));
+    expect(choices()).not.toContain('web');
+});
+
+it('reads a folder when it is opened, in place or as the new top', async () => {
+    const { user, sent } = openFiles();
+    const folder = await screen.findByRole('treeitem', { name: 'Documents' });
+
+    expect(sent('list_folder')).toHaveLength(1);
+    act(() => folder.focus());
+    await user.keyboard('{ArrowRight}');
+    expect((await screen.findByRole('treeitem', { name: 'report.csv' })).getAttribute('aria-level')).toBe('2');
+
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.queryByRole('treeitem', { name: 'report.csv' })).toBeNull();
+
+    await user.dblClick(screen.getByRole('treeitem', { name: 'Documents' }));
+    expect((await screen.findByRole('treeitem', { name: 'report.csv' })).getAttribute('aria-level')).toBe('1');
+
+    await user.click(screen.getByRole('button', { name: 'me' }));
+    expect(await screen.findByRole('treeitem', { name: 'photo.png' })).toBeDefined();
+});
+
+it('copies dragged files into the folder they are dropped on', async () => {
+    const { user, sent } = openFiles();
+    const remote = await connect(user);
+    const site = await within(remote).findByRole('treeitem', { name: 'site' });
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+    const notes = within(local).getByRole('treeitem', { name: 'notes.txt' });
+    const photo = within(local).getByRole('treeitem', { name: 'photo.png' });
+    const under = vi.fn<() => Element>(() => local);
+
+    document.elementFromPoint = under;
+
+    async function drag() {
+        fireEvent.pointerDown(photo, { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
+        fireEvent.pointerMove(photo, { pointerId: 1, clientX: 50, clientY: 50 });
+        await act(async () => {
+            fireEvent.pointerUp(photo, { pointerId: 1, clientX: 50, clientY: 50 });
+        });
+    }
+
+    await user.click(notes);
+    await user.keyboard('{Shift>}');
+    await user.click(photo);
+    await user.keyboard('{/Shift}');
+
+    await drag();
+    expect(sent('copy_items')).toEqual([]);
+
+    under.mockReturnValue(site);
+    await drag();
+    expect(sent('copy_items')[0][1]).toMatchObject({
+        from: 'mac',
+        paths: ['/Users/me/notes.txt', '/Users/me/photo.png'],
+        to: 'web',
+        folder: '/home/web/site',
+        existing: 'ask',
+    });
+    expect(await screen.findByText('Items copied: 1')).toBeDefined();
+});
+
+it('asks before touching existing files, and repeats the copy with the answer', async () => {
+    const { user, sent } = openFiles({
+        copy_items: ({ existing }) =>
+            existing === 'ask' ? { status: 'exists', names: ['notes.txt'] } : { status: 'done', copied: 1, skipped: 0 },
+    });
+
+    await connect(user);
+
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+
+    await user.click(within(local).getByRole('treeitem', { name: 'notes.txt' }));
+    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Some items already exist' });
+
+    expect(within(dialog).getByText('notes.txt')).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Keep both' }));
+    expect(await screen.findByText('Items copied: 1')).toBeDefined();
+    expect(sent('copy_items').map(([, { existing }]) => existing)).toEqual(['ask', 'keepBoth']);
+});
+
+it('stops a running copy and waits for the native side to finish', async () => {
+    let finish = (_: unknown) => {};
+    const { user, sent } = openFiles({ copy_items: () => new Promise((resolve) => (finish = resolve)) });
+
+    await connect(user);
+
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+
+    await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
+    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel copy' }));
+    expect(sent('cancel_copy')[0][1].id).toBe(sent('copy_items')[0][1].id);
+    expect(screen.getByRole('button', { name: 'Cancel copy' }).hasAttribute('disabled')).toBe(true);
+
+    await act(async () => finish({ status: 'cancelled' }));
+    expect(await screen.findByText(/Copy cancelled/)).toBeDefined();
+});
+
+it('keeps a pane that moved to another host during a copy', async () => {
+    let finish = (_: unknown) => {};
+
+    const { user, sent } = openFiles({
+        open_location: ({ place }) => {
+            const target = JSON.stringify(place);
+
+            if (target.includes('local')) return { id: 'mac', home: '/Users/me' };
+
+            return target.includes('"row":2') ? { id: 'db', home: '/home/db' } : { id: 'web', home: '/home/web' };
+        },
+        list_folder: ({ id, path }) =>
+            sent('close_location').some(([, args]) => args.id === id)
+                ? Promise.reject('closed')
+                : { path, entries: listings[`${String(id)}:${String(path)}`] ?? [] },
+        copy_items: () => new Promise((resolve) => (finish = resolve)),
+    });
+
+    await connect(user);
+
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+
+    await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
+    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(screen.getByRole('button', { name: /Showing web/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'db' }));
+    await screen.findByRole('tree', { name: 'Files on db' });
+    await act(async () => finish({ status: 'done', copied: 1, skipped: 0 }));
+    expect(await screen.findByText('Items copied: 1')).toBeDefined();
+    expect(screen.getByRole('tree', { name: 'Files on db' })).toBeDefined();
+    expect(screen.queryByText(/was lost/)).toBeNull();
+});
+
+it('shows the copied file in a folder opened while the copy ran', async () => {
+    let finish = (_: unknown) => {};
+    let copied = false;
+
+    const { user } = openFiles({
+        list_folder: ({ id, path }) =>
+            copied && path === '/home/web/site'
+                ? { path, entries: [entry('photo.png')] }
+                : { path, entries: listings[`${String(id)}:${String(path)}`] ?? [] },
+        copy_items: () => new Promise((resolve) => (finish = resolve)),
+    });
+
+    const remote = await connect(user);
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+    const site = await within(remote).findByRole('treeitem', { name: 'site' });
+
+    await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
+    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    act(() => site.focus());
+    await user.keyboard('{ArrowRight}');
+    await screen.findByText('This folder is empty.');
+    copied = true;
+    await act(async () => finish({ status: 'done', copied: 1, skipped: 0 }));
+    expect(await within(remote).findByRole('treeitem', { name: 'photo.png' })).toBeDefined();
+});
+
+it('offers to reconnect when a connection drops, back in the same folder', async () => {
+    let lost = false;
+
+    const { user } = openFiles({
+        list_folder: ({ id, path }) => {
+            if (lost && id === 'web') return Promise.reject('closed');
+
+            return { path, entries: listings[`${String(id)}:${String(path)}`] ?? [] };
+        },
+    });
+
+    const remote = await connect(user);
+
+    await user.dblClick(await within(remote).findByRole('treeitem', { name: 'site' }));
+    expect(await screen.findByText('This folder is empty.')).toBeDefined();
+    lost = true;
+    await user.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('The connection to web was lost.')).toBeDefined();
+    lost = false;
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    expect(await screen.findByText('This folder is empty.')).toBeDefined();
+});
+
+it('lets the user choose which of several keys to connect with', async () => {
+    const block = report.blocks[1];
+    const link = { row: 1, alias: 'web', origin: 'explicit' as const };
+
+    const mappings = new Map([
+        [
+            block,
+            ['~/.ssh/one', '~/.ssh/two'].map((path) => ({
+                key: {
+                    path,
+                    status: 'available' as const,
+                    kind: 'private' as const,
+                    algorithm: null,
+                    fingerprint: null,
+                    links: [],
+                },
+                link: { ...link, declared: path },
+            })),
+        ],
+    ]);
+
+    const opened: unknown[] = [];
+
+    mockIPC((command, args) => {
+        const { place, path } = JSON.parse(JSON.stringify(args ?? {}));
+
+        if (command === 'list_folder') return { path, entries: [] };
+
+        if (place?.kind === 'local') return { id: 'mac', home: '/Users/me' };
+
+        opened.push(place);
+
+        return place?.path ? { id: 'web', home: '/home/web' } : Promise.reject('multipleIdentities');
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={mappings} workspace={null} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await user.click(await screen.findByRole('button', { name: 'two' }));
+    expect(await screen.findByRole('tree', { name: 'Files on web' })).toBeDefined();
+    expect(opened).toEqual([
+        { kind: 'host', revision: 'rev', row: 1, path: null },
+        { kind: 'host', revision: 'rev', row: 1, path: '~/.ssh/two' },
+    ]);
+});
+
+it('leaves out items inside a chosen folder, and formats paths and sizes', () => {
+    expect(outermost(['/a', '/a/b', '/ab'])).toEqual(['/a', '/ab']);
+    expect(pathSteps('/home/web').map(({ path }) => path)).toEqual(['/', '/home', '/home/web']);
+    expect(formatSize(0, 'en')).toBe('0 bytes');
+    expect(formatSize(1_500_000, 'en')).toBe('1.5 MB');
+});

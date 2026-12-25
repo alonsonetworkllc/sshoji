@@ -7,7 +7,8 @@ import { GroupIcon } from './group-icon';
 import './style.scss';
 
 interface GroupedItem extends PickerItem {
-    groups: string[];
+    /** Leave out to list the item first, outside every group. */
+    groups?: string[];
 }
 
 interface Props extends Omit<PickerProps<GroupedItem>, 'children'> {
@@ -22,15 +23,20 @@ export function GroupedPicker({ groups, ...picker }: Props) {
         <PickerDialog {...picker}>
             {(visible, choice) => {
                 const sections = groups
-                    .map((group) => ({ group, members: visible.filter((item) => item.groups.includes(group.id)) }))
+                    .map((group) => ({ group, members: visible.filter((item) => item.groups?.includes(group.id)) }))
                     .filter(({ members }) => members.length);
 
                 if (!sections.length) return visible.map(choice);
 
-                const ungrouped = visible.filter((item) => !sections.some(({ members }) => members.includes(item)));
+                const first = visible.filter((item) => !item.groups);
+
+                const ungrouped = visible.filter(
+                    (item) => item.groups && !sections.some(({ members }) => members.includes(item)),
+                );
 
                 return (
                     <>
+                        {first.map(choice)}
                         {sections.map(({ group: { id, name, color, icon }, members }) => (
                             <section key={id} role="group" aria-label={name} className={`choice-group ${color ?? ''}`}>
                                 <h3>

@@ -9,16 +9,22 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 const TIMEOUT: Duration = Duration::from_secs(10);
-// The authenticated session is the only boundary a future transfer operation needs.
-pub(crate) fn authenticated_session(home: &Path, plan: &Plan) -> Result<Session, Outcome> {
+
+/// The stream shares the session's socket, so its owner can end a session that stopped answering.
+pub(crate) struct Connection {
+    pub(crate) session: Session,
+    pub(crate) stream: TcpStream,
+}
+
+pub(crate) fn authenticated_session(home: &Path, plan: &Plan) -> Result<Connection, Outcome> {
     session_with_timeout(home, plan, TIMEOUT)
 }
 
-pub(super) fn session_with_timeout(
+pub(crate) fn session_with_timeout(
     home: &Path,
     plan: &Plan,
     timeout: Duration,
-) -> Result<Session, Outcome> {
+) -> Result<Connection, Outcome> {
     let (file, key) = probe::load(&plan.key).map_err(|_| Outcome::IdentityUnavailable)?;
     if !protected(&file, 0o077) {
         return Err(Outcome::IdentityUnprotected);
@@ -59,6 +65,7 @@ pub(super) fn session_with_timeout(
                 }
             })?;
     let watchdog = stream.try_clone().map_err(|_| Outcome::Unreachable)?;
+    let shared = stream.try_clone().map_err(|_| Outcome::Unreachable)?;
     let (done, wait) = mpsc::channel::<()>();
     std::thread::spawn(move || {
         if wait
@@ -107,7 +114,10 @@ pub(super) fn session_with_timeout(
         if !session.authenticated() {
             return Err(Outcome::Authentication);
         }
-        Ok(session)
+        Ok(Connection {
+            session,
+            stream: shared,
+        })
     })();
     let _ = done.send(());
     if Instant::now() >= deadline {
