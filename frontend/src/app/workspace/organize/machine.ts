@@ -1,3 +1,4 @@
+import { attempt } from '@logosdx/utils';
 import { assertEvent, assign, fromPromise, setup } from 'xstate';
 import { changeWorkspace } from '@/app/workspace/api';
 import { en } from '@/app/workspace/organize/locales/en';
@@ -8,6 +9,8 @@ interface Save {
     revision: string;
     action: WorkspaceAction;
     committed: (workspace: Workspace) => void;
+    /** Handles a rejection in place of the shared error. */
+    refused?: (error: unknown) => void;
 }
 
 interface Context {
@@ -36,9 +39,14 @@ export const organization = setup({
 
     actors: {
         save: fromPromise<() => void, Save>(async ({ input }) => {
-            const result = await changeWorkspace(input.revision, input.action);
+            const { revision, action, committed, refused } = input;
+            const [result, error] = await attempt(() => changeWorkspace(revision, action));
 
-            return () => input.committed(result);
+            if (error === null) return () => committed(result);
+
+            if (!refused) throw error;
+
+            return () => refused(error);
         }),
     },
 }).createMachine({

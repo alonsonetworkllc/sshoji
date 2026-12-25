@@ -9,6 +9,7 @@ import { ImportResults } from '@/app/keys/import/template';
 import { useImports } from '@/app/keys/import/use-imports';
 import { KeyList } from '@/app/keys/list/template';
 import { About } from '@/app/workspace/overview/components/about';
+import { SettingsButton } from '@/app/workspace/settings/template';
 import { useWorkspace } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
@@ -60,7 +61,12 @@ export function Workspace() {
                     </Hint>
                 }
                 label={t('app.workspace')}
-                footer={<About version={version} />}
+                footer={
+                    <div className="sidebar-footer">
+                        <About version={version} />
+                        <SettingsButton settings={hosts.settings} />
+                    </div>
+                }
                 sections={[
                     {
                         value: 'hosts',

@@ -5,12 +5,16 @@ import { es as keys } from '@/app/keys/locales/es';
 import { es as keyList } from '@/app/keys/list/locales/es';
 import { es as connections } from '@/app/connections/locales/es';
 import { es as files } from '@/app/files/locales/es';
+import { es as forwards } from '@/app/connections/forwards/locales/es';
+import { es as settings } from '@/app/workspace/settings/locales/es';
 import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
     directives,
     keyList,
     connections,
+    forwards,
+    settings,
     files,
     organize,
     editor,
@@ -38,16 +42,25 @@ export const es: Strings = {
                 'SSHUI trabaja directamente con tus archivos de OpenSSH, así que ssh y Git usan la misma configuración. Revisas cada cambio de un host antes de guardarlo.',
             organization: 'Tu organización',
             organizationHelp:
-                'Los grupos, iconos, colores y notas se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
+                'Los favoritos, grupos, iconos, colores, notas y reenvíos de puertos se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
             privacy: 'Tu privacidad',
             privacyHelp:
-                'Sin cuentas ni analíticas. SSHUI usa tu configuración SSH para conectarse solo cuando pruebas un host o abres sus archivos.',
+                'Sin cuentas ni analíticas. SSHUI contacta con un servidor solo cuando te conectas a él, le haces ping, lo pruebas, reenvías un puerto o abres sus archivos.',
             close: 'Cerrar',
         },
     },
     hosts: {
         connection: 'Conexión',
         details: 'Detalles y notas',
+        favorite: 'Favorito',
+        sort: 'Ordenar',
+        sortHint: 'Cambiar el orden de esta lista',
+        sorts: {
+            config: 'Orden de la configuración',
+            name: 'Nombre',
+            lastConnected: 'Última conexión',
+        },
+        reverse: 'Invertir',
         setAt: 'Definido en {location}',
         openHost: 'Abrir {alias} en Equipos',
         allHosts: 'Todos los equipos',

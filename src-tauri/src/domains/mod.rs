@@ -1,7 +1,9 @@
 pub mod connections;
 pub mod files;
+pub mod forwards;
 pub mod hosts;
 pub mod keys;
+pub mod terminals;
 pub mod workspace;
 
 use std::{

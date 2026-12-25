@@ -1,0 +1,78 @@
+use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use super::super::types::{HostSort, Preferences, Terminal, WorkspaceError};
+
+impl ToSql for Terminal {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(match self {
+            Self::Warp => "warp",
+            Self::Iterm => "iterm",
+            Self::Apple => "terminal",
+        }
+        .into())
+    }
+}
+
+impl FromSql for Terminal {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        match value.as_str()? {
+            "warp" => Ok(Self::Warp),
+            "iterm" => Ok(Self::Iterm),
+            "terminal" => Ok(Self::Apple),
+            _ => Err(FromSqlError::InvalidType),
+        }
+    }
+}
+
+impl ToSql for HostSort {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(match self {
+            Self::Config => "config",
+            Self::Name => "name",
+            Self::LastConnected => "lastConnected",
+        }
+        .into())
+    }
+}
+
+impl FromSql for HostSort {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        match value.as_str()? {
+            "config" => Ok(Self::Config),
+            "name" => Ok(Self::Name),
+            "lastConnected" => Ok(Self::LastConnected),
+            _ => Err(FromSqlError::InvalidType),
+        }
+    }
+}
+
+pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
+    Ok(tx
+        .query_row(
+            "SELECT terminal, host_sort, sort_reversed FROM settings WHERE id = 1",
+            [],
+            |row| {
+                Ok(Preferences {
+                    terminal: row.get(0)?,
+                    host_sort: row.get(1)?,
+                    sort_reversed: row.get(2)?,
+                })
+            },
+        )
+        .optional()?
+        .unwrap_or_default())
+}
+
+pub fn save(preferences: &Preferences, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    tx.execute(
+        "INSERT OR REPLACE INTO settings(id, terminal, host_sort, sort_reversed)
+         VALUES (1, ?, ?, ?)",
+        params![
+            preferences.terminal,
+            preferences.host_sort,
+            preferences.sort_reversed
+        ],
+    )?;
+    Ok(())
+}

@@ -10,7 +10,7 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 
 
 - **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on hosts and copy them between places.
-- **Non-goals:** Running terminal sessions, syncing folders, installing remote keys, managing an agent, editing system configuration or syncing secrets.
+- **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, installing remote keys, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
 
@@ -38,6 +38,8 @@ In **Files**, the left pane starts in the home folder on this Mac and the right 
 - [Hosts](../business/ssh-workspace.md#hosts): edit the original files and keep presentation data in a separate local database.
 - [Keys](../business/ssh-workspace.md#keys): resolve identity paths in both directions and separate key import from host assignment.
 - [Files](../business/ssh-workspace.md#files): show two different places and copy between them.
+- [Connect](../business/ssh-workspace.md#connect): hand the session to the user's own terminal app.
+- [Port forwards](../business/ssh-workspace.md#port-forwards): save them locally and run them only when switched on.
 
 ## Assumptions
 
@@ -61,7 +63,7 @@ The two stores answer different questions. Neither replaces the other.
 |---|---|---|
 | What settings were declared? | User config and permitted includes | Blocks, ordered directives, locations and diagnostics |
 | Which keys are referenced or available? | Identity directives and user-approved local files | Paths, public fingerprints where available and status |
-| How did I organize this machine? | App-local SQLite | Description, icon, color, annotations and group memberships |
+| How did I organize this machine? | App-local SQLite | Description, icon, color, annotations, group memberships, favorites, last connection and port forwards |
 
 ### Inspect and edit hosts
 
@@ -121,6 +123,7 @@ erDiagram
     MACHINE ||--o{ ANNOTATION : receives
     MACHINE ||--o| PENDING_RENAME : awaits
     MACHINE ||--o{ MEMBERSHIP : participates_in
+    MACHINE ||--o{ PORT_FORWARD : is_reached_through
     GROUP_NAME ||--o{ MEMBERSHIP : includes
     GROUP_NAME ||--o{ KEY_MEMBERSHIP : includes
     KEY_METADATA ||--o{ KEY_MEMBERSHIP : participates_in
@@ -168,6 +171,27 @@ Keep connection planning and establishing an authenticated session separate from
 Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials or add a server to `known_hosts`.
 
 A test has a ten-second network deadline. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, unsupported trust markers and unprotected credentials stop the test before authentication.
+
+### Ping a host
+
+
+Open one TCP connection to the effective destination and port, then close it. Allow three seconds, including the name lookup. This needs no key, user or known server, so it works where a test cannot. It shows that something answers on the port, not that it is the right server. A host behind `ProxyJump` or `ProxyCommand` cannot be pinged directly, so say that instead of reporting it as down.
+
+### Connect in a terminal
+
+
+Connect runs `ssh <alias>` in Warp, iTerm or Terminal, so the user's own SSH setup handles jump hosts, agents and passphrases. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. SSHUI does not follow the session. It records when Connect was last used, for sorting.
+
+Terminal and sort choices live in the single row of the `settings` table.
+
+### Forward ports
+
+
+Run the system `ssh` for each forward rather than the connection used for tests. A forward then works for every host the user can reach from a terminal, including those with proxies. This runs the hooks and proxy commands in the user's configuration, as `ssh` in a terminal would. Never prompt: an unknown server or a locked key fails with a reason.
+
+Listen on `127.0.0.1` only. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when SSHUI quits. Tie each `ssh` to a pipe that SSHUI holds, so it also ends when SSHUI crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
+
+Saving forwards as `LocalForward` lines was rejected. Every connection to the host would then start all of them, and a second connection would find the ports taken.
 
 ### Browse and copy files
 

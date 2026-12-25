@@ -23,6 +23,9 @@ export interface HostRow {
     identities?: MappedKey[];
     block: HostBlock;
     organization: OrganizationIndex;
+    favorite: boolean;
+    lastConnected: number | null;
+    forwarding: boolean;
 }
 
 interface ScopeProps {
@@ -36,7 +39,7 @@ interface ScopeProps {
     loading: boolean;
     onOpenKey?: (path: string) => void;
     inventory?: Inventory;
-    testConnection?: ReactNode;
+    actions?: ReactNode;
 }
 
 export function Scope({
@@ -50,7 +53,7 @@ export function Scope({
     symbol,
     onOpenKey,
     inventory,
-    testConnection,
+    actions,
 }: ScopeProps) {
     const { t } = useLocalize();
     const icon = organization?.aliases.get(aliases[0])?.icon;
@@ -89,7 +92,7 @@ export function Scope({
                         {block && `${block.file}:${block.line}`}
                     </small>
                 </div>
-                {!pattern && !loading && testConnection}
+                {!pattern && !loading && actions}
                 {!pattern && aliases.length <= 1 && editor?.dirty && !editor.needsReload && !editor.inspecting && (
                     <TestDraft editor={editor} />
                 )}

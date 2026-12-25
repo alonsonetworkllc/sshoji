@@ -20,6 +20,34 @@ pub(crate) fn authenticated_session(home: &Path, plan: &Plan) -> Result<Connecti
     session_with_timeout(home, plan, TIMEOUT)
 }
 
+/// Resolves the name and opens one connection, trying its addresses in order.
+pub(super) fn dial(host: &str, port: u16, deadline: Instant) -> Result<TcpStream, Outcome> {
+    let remaining = || deadline.saturating_duration_since(Instant::now());
+    let (tx, rx) = mpsc::sync_channel(1);
+    let address = (host.to_owned(), port);
+    std::thread::spawn(move || {
+        let _ = tx.send(address.to_socket_addrs());
+    });
+    let addresses = rx
+        .recv_timeout(remaining())
+        .map_err(|_| Outcome::Timeout)?
+        .map_err(|_| Outcome::Unreachable)?;
+    for address in addresses {
+        let remaining = remaining();
+        if remaining.is_zero() {
+            return Err(Outcome::Timeout);
+        }
+        match TcpStream::connect_timeout(&address, remaining) {
+            Ok(stream) => return Ok(stream),
+            Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
+                return Err(Outcome::Timeout);
+            }
+            Err(_) => {}
+        }
+    }
+    Err(Outcome::Unreachable)
+}
+
 pub(crate) fn session_with_timeout(
     home: &Path,
     plan: &Plan,
@@ -41,29 +69,7 @@ pub(crate) fn session_with_timeout(
         return Err(Outcome::HostKey);
     }
     let deadline = Instant::now() + timeout;
-    let (tx, rx) = mpsc::sync_channel(1);
-    let address = (plan.host.clone(), plan.port);
-    std::thread::spawn(move || {
-        let _ = tx.send(
-            address
-                .to_socket_addrs()
-                .ok()
-                .and_then(|mut addresses| addresses.next()),
-        );
-    });
-    let address = rx
-        .recv_timeout(timeout)
-        .map_err(|_| Outcome::Timeout)?
-        .ok_or(Outcome::Unreachable)?;
-    let stream =
-        TcpStream::connect_timeout(&address, deadline.saturating_duration_since(Instant::now()))
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::TimedOut {
-                    Outcome::Timeout
-                } else {
-                    Outcome::Unreachable
-                }
-            })?;
+    let stream = dial(&plan.host, plan.port, deadline)?;
     let watchdog = stream.try_clone().map_err(|_| Outcome::Unreachable)?;
     let shared = stream.try_clone().map_err(|_| Outcome::Unreachable)?;
     let (done, wait) = mpsc::channel::<()>();

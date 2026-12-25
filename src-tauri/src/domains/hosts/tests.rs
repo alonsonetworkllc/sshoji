@@ -110,7 +110,7 @@ fn expands_in_place_preserving_nested_conditions_and_restoring_the_caller() {
 
 #[test]
 fn shows_declared_options_in_order_but_only_discloses_recognized_scalar_values() {
-    let home = home(b"Host demo\n  Compression YES # internal\n  ServerAliveInterval=5m\n  ServerAliveInterval 30\n  ProxyCommand secret\n  ForwardAgent /secret\n  Vendor secret\n  BatchMode secret\n");
+    let home = home(b"Host demo\n  Compression YES # internal\n  ServerAliveInterval=5m\n  ServerAliveInterval 30\n  ProxyCommand secret\n  ProxyJump None\n  ForwardAgent /secret\n  Vendor secret\n  BatchMode secret\n");
     let report = execute(home.path());
     let directives = &report.blocks[0].directives;
     assert_eq!(
@@ -123,6 +123,7 @@ fn shows_declared_options_in_order_but_only_discloses_recognized_scalar_values()
             ("ServerAliveInterval", Some("5m")),
             ("ServerAliveInterval", Some("30")),
             ("ProxyCommand", None),
+            ("ProxyJump", Some("None")),
             ("ForwardAgent", None),
             ("Vendor", None),
             ("BatchMode", None)

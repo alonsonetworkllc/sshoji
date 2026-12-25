@@ -1,13 +1,17 @@
 mod commands {
     pub mod connections;
     pub mod files;
+    pub mod forwards;
     pub mod hosts;
     pub mod keys;
+    pub mod terminals;
     pub mod workspace;
 }
 
-use crate::domains::files::copies::Copies;
-use tauri::Manager;
+use std::sync::Arc;
+
+use crate::domains::{files::copies::Copies, forwards::running::Forwards};
+use tauri::{Emitter, Manager};
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -17,11 +21,27 @@ pub fn run() -> tauri::Result<()> {
         .manage(crate::domains::keys::use_cases::trash::Reviews::default())
         .manage(crate::domains::files::locations::Locations::default())
         .manage(Copies::default())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            app.manage(Arc::new(Forwards::new("ssh", move |statuses| {
+                let _ = handle.emit_to("main", "forwards-changed", statuses);
+            })));
+            Ok(())
+        })
         .on_window_event(commands::keys::drop_keys)
         .invoke_handler(tauri::generate_handler![
             commands::hosts::read_hosts,
+            commands::connections::ping_host,
             commands::connections::test_connection,
             commands::connections::test_host_draft,
+            commands::forwards::save_forward,
+            commands::forwards::delete_forward,
+            commands::forwards::start_forward,
+            commands::forwards::stop_forward,
+            commands::forwards::read_forwards,
+            commands::terminals::connect_host,
+            commands::terminals::read_settings,
+            commands::terminals::save_settings,
             commands::files::open_location,
             commands::files::list_folder,
             commands::files::reveal_item,
@@ -43,6 +63,7 @@ pub fn run() -> tauri::Result<()> {
             commands::hosts::save_host,
             commands::workspace::read_workspace,
             commands::workspace::update_machine,
+            commands::workspace::set_favorite,
             commands::workspace::update_key,
             commands::workspace::add_group_items,
             commands::workspace::save_annotation,
@@ -54,6 +75,7 @@ pub fn run() -> tauri::Result<()> {
         .build(tauri::generate_context!())?
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                app.state::<Arc<Forwards>>().close();
                 app.state::<Copies>()
                     .stop(std::time::Duration::from_secs(3));
             }

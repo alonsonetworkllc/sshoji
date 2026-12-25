@@ -48,3 +48,46 @@ pub enum Outcome {
     HostKey,
     Authentication,
 }
+
+/// Reasons to leave a saved host alone that hold whatever the connection is for.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Refusal {
+    Stale,
+    UntrustedConfig,
+    AmbiguousTarget,
+    ConditionalConfig,
+    InvalidTarget,
+    InvalidPort,
+}
+
+impl From<Refusal> for Outcome {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Stale => Self::Stale,
+            Refusal::UntrustedConfig => Self::UntrustedConfig,
+            Refusal::AmbiguousTarget => Self::AmbiguousTarget,
+            Refusal::ConditionalConfig => Self::ConditionalConfig,
+            Refusal::InvalidTarget => Self::InvalidTarget,
+            Refusal::InvalidPort => Self::InvalidPort,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PingOutcome {
+    /// Whole milliseconds, at least 1.
+    Reachable(u64),
+    Unreachable,
+    Timeout,
+    Proxied,
+    #[serde(untagged)]
+    Refused(Refusal),
+}
+
+impl From<Refusal> for PingOutcome {
+    fn from(refusal: Refusal) -> Self {
+        Self::Refused(refusal)
+    }
+}

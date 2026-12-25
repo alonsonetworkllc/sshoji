@@ -1,3 +1,4 @@
+use super::use_cases::ping;
 use super::*;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -247,4 +248,57 @@ fn rejects_hooks_conditional_and_ambiguous_target() {
             Err(Outcome::AmbiguousTarget | Outcome::ConditionalConfig)
         ));
     }
+}
+
+fn ping_config(text: &str) -> (tempfile::TempDir, String) {
+    let home = fixture(text);
+    let revision = read::execute(home.path()).revision;
+    (home, revision)
+}
+
+#[test]
+fn pings_the_effective_host_and_port_without_a_user_or_key() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (home, revision) = ping_config(&format!(
+        "Host work\n Port {port}\n Port 1\n ProxyJump none\nHost *\n HostName localhost\n Compression yes\n ProxyCommand secret\n"
+    ));
+    let result = ping::execute(home.path(), &revision, 0);
+    assert!(
+        matches!(result, PingOutcome::Reachable(1..=3000)),
+        "{result:?}"
+    );
+    assert!(listener.accept().is_ok());
+
+    drop(listener);
+    assert_eq!(
+        ping::execute(home.path(), &revision, 0),
+        PingOutcome::Unreachable
+    );
+}
+
+#[test]
+fn refuses_to_ping_a_host_behind_a_proxy_or_an_unclear_target() {
+    for (config, expected) in [
+        ("Host work\nHost *\n ProxyJump gate\n", "proxied"),
+        ("Host work\n ProxyCommand nc %h %p\n", "proxied"),
+        ("Host work\n Port 0\n", "untrustedConfig"),
+        ("Host work\n HostName %h.example\n", "invalidTarget"),
+        ("Host work other\n", "ambiguousTarget"),
+        (
+            "Host work\nMatch exec evil\n User bob\n",
+            "conditionalConfig",
+        ),
+        ("Host work\nInclude /etc/ssh/other\n", "untrustedConfig"),
+    ] {
+        let (home, revision) = ping_config(config);
+        let result = ping::execute(home.path(), &revision, 0);
+        assert_eq!(serde_json::to_value(result).unwrap(), expected, "{config}");
+        let result = ping::execute(home.path(), "old", 0);
+        assert_eq!(serde_json::to_value(result).unwrap(), "stale");
+    }
+    assert_eq!(
+        serde_json::to_value(PingOutcome::Reachable(23)).unwrap(),
+        serde_json::json!({ "reachable": 23 })
+    );
 }

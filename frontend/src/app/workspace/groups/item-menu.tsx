@@ -1,10 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import { attempt } from '@logosdx/utils';
 import { MenuSeparator } from '@ui-sdk/react/menu';
-import { Check, CircleOff, Copy, Fingerprint, Folder, FolderMinus, KeyRound, Palette, Trash2 } from 'lucide-react';
+import {
+    Check,
+    CircleOff,
+    Copy,
+    Fingerprint,
+    Folder,
+    FolderMinus,
+    KeyRound,
+    Palette,
+    SquareTerminal,
+    Star,
+    StarOff,
+    Trash2,
+} from 'lucide-react';
 import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organize/components/icon';
 import { groupsFor, toggled } from '@/app/workspace/rules';
-import type { Workspace, WorkspaceAction } from '@/app/workspace/types';
+import type { Machine, Workspace, WorkspaceAction } from '@/app/workspace/types';
 import { ContextMenu } from '@/components/ui/menu/context-menu';
 import { ContextMenuItem } from '@/components/ui/menu/context-menu-item';
 import { ContextSubmenu } from '@/components/ui/menu/context-submenu';
@@ -19,6 +32,7 @@ interface Props {
     groups: string[];
     workspace: Workspace | null | undefined;
     onChange: (action: WorkspaceAction) => void;
+    onConnect?: (machine: Machine) => void;
     onDelete?: () => void;
     onTrash?: () => void;
     onAssign?: () => void;
@@ -36,6 +50,7 @@ export function ItemMenu({
     groups,
     workspace,
     onChange,
+    onConnect,
     onDelete,
     onTrash,
     onAssign,
@@ -76,6 +91,24 @@ export function ItemMenu({
 
     const items = (
         <>
+            {machine && (
+                <>
+                    {onConnect && (
+                        <ContextMenuItem
+                            icon={<SquareTerminal aria-hidden="true" />}
+                            onSelect={() => onConnect(machine)}
+                        >
+                            {t('connections.connect')}
+                        </ContextMenuItem>
+                    )}
+                    <ContextMenuItem
+                        icon={machine.favorite ? <StarOff aria-hidden="true" /> : <Star aria-hidden="true" />}
+                        onSelect={() => onChange({ type: 'set_favorite', id, favorite: !machine.favorite })}
+                    >
+                        {t(machine.favorite ? 'organize.unfavorite' : 'organize.favorite')}
+                    </ContextMenuItem>
+                </>
+            )}
             {copyValue && (
                 <ContextMenuItem icon={<Copy aria-hidden="true" />} onSelect={() => void copy(copyValue)}>
                     {t(kind === 'key' ? 'organize.copyPath' : 'organize.copyAlias')}

@@ -29,7 +29,7 @@ export interface Organization {
     index: OrganizationIndex;
     blocks: HostReport['blocks'];
     setFilter: (filter: string) => void;
-    change: (action: WorkspaceAction, committed?: () => void) => void;
+    change: (action: WorkspaceAction, committed?: () => void, refused?: (error: unknown) => void) => void;
     saving: boolean;
     error: WorkspaceError | null;
 }
@@ -105,7 +105,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
               }
             : null;
 
-    function change(action: WorkspaceAction, committed?: () => void) {
+    function change(action: WorkspaceAction, committed?: () => void, refused?: (error: unknown) => void) {
         if (!report || saving) return;
 
         send({
@@ -116,6 +116,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
                 setSnapshot((current) => (current?.report === report ? { report, workspace: next } : current));
                 committed?.();
             },
+            refused,
         });
     }
 

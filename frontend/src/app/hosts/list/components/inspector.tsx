@@ -18,10 +18,10 @@ interface Props {
     hosts: ReturnType<typeof useHostList>;
     onOpenKey?: (path: string) => void;
     inventory?: Inventory;
-    testConnection?: ReactNode;
+    actions?: ReactNode;
 }
 
-export function Inspector({ row, organization, symbol, report, hosts, onOpenKey, inventory, testConnection }: Props) {
+export function Inspector({ row, organization, symbol, report, hosts, onOpenKey, inventory, actions }: Props) {
     const editor = useInspector(report, row?.block, hosts);
     const { form, preview, panel, dialog, dirty, needsReload, previewing, opening, reloading } = editor;
 
@@ -43,11 +43,11 @@ export function Inspector({ row, organization, symbol, report, hosts, onOpenKey,
                                 identities={row?.identities}
                                 organization={row?.organization ?? organization}
                                 symbol={symbol}
-                                loading={dirty || needsReload || hosts.organization.saving}
+                                loading={dirty || needsReload}
                                 editor={editor}
                                 onOpenKey={onOpenKey}
                                 inventory={inventory?.revision === report.revision ? inventory : undefined}
-                                testConnection={testConnection}
+                                actions={actions}
                             />
                         </fieldset>
                     </form.Form>

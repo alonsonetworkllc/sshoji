@@ -5,11 +5,16 @@ import { en as keys } from '@/app/keys/locales/en';
 import { en as keyList } from '@/app/keys/list/locales/en';
 import { en as connections } from '@/app/connections/locales/en';
 import { en as files } from '@/app/files/locales/en';
+import { en as forwards } from '@/app/connections/forwards/locales/en';
+import { en as settings } from '@/app/workspace/settings/locales/en';
+import type { HostSort } from '@/app/workspace/types';
 
 export const en = {
     directives,
     keyList,
     connections,
+    forwards,
+    settings,
     files,
     organize,
     editor,
@@ -37,10 +42,10 @@ export const en = {
                 'SSHUI works directly with your OpenSSH files, so ssh and Git use the same settings. You review each host change before it is saved.',
             organization: 'Your organization',
             organizationHelp:
-                'Groups, icons, colors and notes are saved separately on this device. They never change your SSH settings.',
+                'Favorites, groups, icons, colors, notes and port forwards are saved separately on this device. They never change your SSH settings.',
             privacy: 'Your privacy',
             privacyHelp:
-                'No account and no analytics. SSHUI uses your SSH settings to connect only when you test a host or open its files.',
+                'No account and no analytics. SSHUI contacts a server only when you connect to it, ping or test it, forward a port or open its files.',
             close: 'Close',
         },
     },
@@ -96,6 +101,15 @@ export const en = {
         },
         search: 'Search hosts',
         placeholder: 'Search hosts',
+        favorite: 'Favorite',
+        sort: 'Sort',
+        sortHint: 'Change the order of this list',
+        sorts: {
+            config: 'Config order',
+            name: 'Name',
+            lastConnected: 'Last connected',
+        } satisfies Record<HostSort, string>,
+        reverse: 'Reverse',
         noResults: 'No matching blocks',
         host: 'Host',
         destination: 'Destination',

@@ -31,6 +31,9 @@
             }
             .search-bar {
                 top: 0;
+                grid-template-columns: minmax(0, 1fr);
+                grid-auto-flow: column;
+                gap: var(--space-1);
                 height: var(--search-bar);
                 padding-inline: var(--space-3);
             }
@@ -96,7 +99,7 @@
                 > svg:first-child {
                     color: var(--accent);
                 }
-                > svg:last-child {
+                > svg:not(:first-child) {
                     color: var(--muted);
                     width: var(--space-3);
                 }

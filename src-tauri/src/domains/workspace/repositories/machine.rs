@@ -3,7 +3,13 @@ use std::collections::HashMap;
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
-use super::super::types::{Annotation, Group, Key, Machine, Workspace, WorkspaceError};
+use super::super::types::{Annotation, Forward, Group, Key, Machine, Workspace, WorkspaceError};
+
+/// Holds for a machine with nothing to move to another host. A star or last connection alone does not count.
+const EMPTY: &str = "description = '' AND icon = '' AND color = ''
+    AND NOT EXISTS (SELECT 1 FROM annotation WHERE machine_id = machine.id)
+    AND NOT EXISTS (SELECT 1 FROM membership WHERE machine_id = machine.id)
+    AND NOT EXISTS (SELECT 1 FROM port_forward WHERE machine_id = machine.id)";
 
 pub struct Binding {
     pub id: String,
@@ -92,29 +98,32 @@ pub fn detach(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
 
 pub fn discard_empty(tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
     tx.execute(
-        "DELETE FROM machine WHERE attached = 0 AND description = '' AND icon = '' AND color = ''
-         AND NOT EXISTS (SELECT 1 FROM annotation WHERE machine_id = machine.id)
-         AND NOT EXISTS (SELECT 1 FROM membership WHERE machine_id = machine.id)",
+        &format!("DELETE FROM machine WHERE attached = 0 AND {EMPTY}"),
         [],
     )?;
     Ok(())
 }
 
 pub fn reassign(id: &str, target: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
-    let (file, alias): (String, String) = tx
+    let (file, alias, connected): (String, String, Option<i64>) = tx
         .query_row(
-            "DELETE FROM machine WHERE id = ? AND attached = 1
-         AND description = '' AND icon = '' AND color = ''
-         AND NOT EXISTS (SELECT 1 FROM annotation WHERE machine_id = machine.id)
-         AND NOT EXISTS (SELECT 1 FROM membership WHERE machine_id = machine.id)
-         AND EXISTS (SELECT 1 FROM machine WHERE id = ? AND attached = 0)
-         RETURNING file, alias",
+            &format!(
+                "DELETE FROM machine WHERE id = ? AND attached = 1 AND favorite = 0 AND {EMPTY}
+                 AND EXISTS (SELECT 1 FROM machine WHERE id = ? AND attached = 0)
+                 RETURNING file, alias, last_connected"
+            ),
             [target, id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?
         .ok_or(WorkspaceError::Conflict)?;
-    attach(&file, &alias, id, tx)
+    attach(&file, &alias, id, tx)?;
+    tx.execute(
+        "UPDATE machine SET last_connected = ?1
+         WHERE id = ?2 AND (last_connected IS NULL OR last_connected < ?1)",
+        params![connected, id],
+    )?;
+    Ok(())
 }
 
 fn changed(count: usize) -> Result<(), WorkspaceError> {
@@ -147,6 +156,59 @@ pub fn update(
         insert.execute([id, group])?;
     }
     Ok(())
+}
+
+pub fn set_favorite(id: &str, favorite: bool, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "UPDATE machine SET favorite = ? WHERE id = ? AND attached = 1",
+        params![favorite, id],
+    )?)
+}
+
+pub fn record_connection(id: &str, at: i64, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "UPDATE machine SET last_connected = ? WHERE id = ? AND attached = 1",
+        params![at, id],
+    )?)
+}
+
+pub fn save_forward(
+    id: &str,
+    previous: Option<u16>,
+    forward: &Forward,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    let Forward {
+        listen_port,
+        target_host,
+        target_port,
+        label,
+    } = forward;
+    let count = match previous {
+        Some(previous) => tx.execute(
+            "UPDATE port_forward SET listen_port = ?, target_host = ?, target_port = ?, label = ?
+             WHERE listen_port = ? AND machine_id = ?
+             AND EXISTS (SELECT 1 FROM machine WHERE id = machine_id AND attached = 1)",
+            params![listen_port, target_host, target_port, label, previous, id],
+        ),
+        None => tx.execute(
+            "INSERT INTO port_forward(listen_port, machine_id, target_host, target_port, label)
+             SELECT ?1, id, ?2, ?3, ?4 FROM machine WHERE id = ?5 AND attached = 1",
+            params![listen_port, target_host, target_port, label, id],
+        ),
+    }?;
+    changed(count)
+}
+
+pub fn delete_forward(
+    id: &str,
+    listen_port: u16,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "DELETE FROM port_forward WHERE machine_id = ? AND listen_port = ?",
+        params![id, listen_port],
+    )?)
 }
 
 pub fn add_group_items(
@@ -315,7 +377,8 @@ pub fn delete_group(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError
 
 pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
     let mut query = tx.prepare(
-        "SELECT id, file, alias, attached, description, icon, color FROM machine ORDER BY alias, id",
+        "SELECT id, file, alias, attached, description, icon, color, favorite, last_connected
+         FROM machine ORDER BY alias, id",
     )?;
     let mut machines: Vec<_> = query
         .query_map([], |row| {
@@ -327,14 +390,22 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
                 description: row.get(4)?,
                 icon: row.get(5)?,
                 color: row.get(6)?,
+                favorite: row.get(7)?,
+                last_connected: row.get(8)?,
                 annotations: Vec::new(),
                 groups: Vec::new(),
+                forwards: Vec::new(),
             })
         })?
         .collect::<rusqlite::Result<_>>()?;
     let mut index: HashMap<_, _> = machines
         .iter_mut()
-        .map(|m| (m.id.as_str(), (&mut m.annotations, &mut m.groups)))
+        .map(|m| {
+            (
+                m.id.as_str(),
+                (&mut m.annotations, &mut m.groups, &mut m.forwards),
+            )
+        })
         .collect();
     let mut notes =
         tx.prepare("SELECT machine_id, number, text FROM annotation ORDER BY machine_id, number")?;
@@ -344,7 +415,7 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
             .get_ref(0)?
             .as_str()
             .map_err(|_| WorkspaceError::Failed)?;
-        let (annotations, _) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
+        let (annotations, ..) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
         annotations.push(Annotation {
             number: row.get(1)?,
             text: row.get(2)?,
@@ -358,8 +429,26 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
             .get_ref(0)?
             .as_str()
             .map_err(|_| WorkspaceError::Failed)?;
-        let (_, groups) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
+        let (_, groups, _) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
         groups.push(row.get(1)?);
+    }
+    let mut saved = tx.prepare(
+        "SELECT machine_id, listen_port, target_host, target_port, label
+         FROM port_forward ORDER BY listen_port",
+    )?;
+    let mut rows = saved.query([])?;
+    while let Some(row) = rows.next()? {
+        let id = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|_| WorkspaceError::Failed)?;
+        let (.., forwards) = index.get_mut(id).ok_or(WorkspaceError::Failed)?;
+        forwards.push(Forward {
+            listen_port: row.get(1)?,
+            target_host: row.get(2)?,
+            target_port: row.get(3)?,
+            label: row.get(4)?,
+        });
     }
     let mut query =
         tx.prepare("SELECT id, name, color, icon, hosts, keys FROM group_name ORDER BY name")?;

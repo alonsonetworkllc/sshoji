@@ -21,7 +21,9 @@ function canReceiveNotes(machine: Machine) {
         !machine.icon &&
         !machine.color &&
         !machine.annotations.length &&
-        !machine.groups.length
+        !machine.groups.length &&
+        !machine.favorite &&
+        !machine.forwards.length
     );
 }
 

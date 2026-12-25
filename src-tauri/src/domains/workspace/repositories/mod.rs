@@ -6,6 +6,7 @@ use super::types::WorkspaceError;
 use crate::clients::sqlite;
 
 pub mod machine;
+pub mod settings;
 
 impl From<Error> for WorkspaceError {
     fn from(error: Error) -> Self {
@@ -28,6 +29,12 @@ pub fn transaction<T>(
         .map_err(|_| WorkspaceError::Unavailable)?;
     for (table, name, definition) in [
         ("machine", "color", "TEXT NOT NULL DEFAULT ''"),
+        (
+            "machine",
+            "favorite",
+            "INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1))",
+        ),
+        ("machine", "last_connected", "INTEGER"),
         ("key_metadata", "color", "TEXT NOT NULL DEFAULT ''"),
         ("group_name", "color", "TEXT NOT NULL DEFAULT ''"),
         ("group_name", "icon", "TEXT NOT NULL DEFAULT ''"),

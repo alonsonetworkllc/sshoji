@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::super::repositories::{machine, transaction};
-use super::super::types::{Action, Workspace, WorkspaceError};
+use super::super::types::{Action, Forward, Workspace, WorkspaceError};
 use super::rename;
 use crate::domains::hosts::types::HostReport;
 
@@ -11,6 +11,25 @@ fn field(value: &str, max: usize, required: bool) -> Result<&str, WorkspaceError
         return Err(WorkspaceError::Invalid);
     }
     Ok(value)
+}
+
+fn port(value: i64, lowest: u16) -> Result<u16, WorkspaceError> {
+    u16::try_from(value)
+        .ok()
+        .filter(|port| *port >= lowest)
+        .ok_or(WorkspaceError::Invalid)
+}
+
+fn target_host(value: &str) -> Result<&str, WorkspaceError> {
+    let host = field(value, 253, true)?;
+    if host.starts_with('-')
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':'))
+    {
+        return Err(WorkspaceError::Invalid);
+    }
+    Ok(host)
 }
 
 /// Reconcile identities and return the complete post-action workspace in one transaction.
@@ -23,6 +42,30 @@ pub fn execute(
         rename::sync(report, tx)?;
         match action {
             Action::Read => {}
+            Action::SetFavorite { id, favorite } => machine::set_favorite(&id, favorite, tx)?,
+            Action::RecordConnection { id, at } => machine::record_connection(&id, at, tx)?,
+            Action::SaveForward {
+                id,
+                previous,
+                listen_port,
+                target_host: host,
+                target_port,
+                label,
+            } => machine::save_forward(
+                &id,
+                previous,
+                &Forward {
+                    listen_port: port(listen_port, 1024)?,
+                    target_host: target_host(&host)?.into(),
+                    target_port: port(target_port, 1)?,
+                    label: field(&label, 80, false)?.into(),
+                },
+                tx,
+            )?,
+            Action::DeleteForward { id, listen_port } => {
+                machine::delete_forward(&id, listen_port, tx)?;
+                machine::discard_empty(tx)?;
+            }
             Action::UpdateMachine {
                 id,
                 description,

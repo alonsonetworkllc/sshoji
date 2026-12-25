@@ -1,0 +1,19 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import type { ForwardStatus } from '@/app/connections/types';
+
+export function startForward(revision: string, listenPort: number) {
+    return invoke<null>('start_forward', { revision, listenPort });
+}
+
+export function stopForward(listenPort: number) {
+    return invoke<null>('stop_forward', { listenPort });
+}
+
+export function readForwards() {
+    return invoke<ForwardStatus[]>('read_forwards');
+}
+
+export function listenForForwards(receive: (statuses: ForwardStatus[]) => void) {
+    return listen<ForwardStatus[]>('forwards-changed', ({ payload }) => receive(payload));
+}

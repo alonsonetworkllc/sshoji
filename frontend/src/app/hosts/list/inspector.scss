@@ -1,3 +1,20 @@
+.hosts .inspector .host-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    // Matches the bordered Ping and Test buttons beside it.
+    .connect {
+        border: var(--divider);
+        background: var(--card);
+        box-shadow: var(--shadow);
+
+        &:enabled:hover {
+            background: var(--hover);
+        }
+    }
+}
+
 .hosts .inspector .live {
     // These wrappers end above the details, so their boxes would unpin the header.
     &,

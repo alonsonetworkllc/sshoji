@@ -1,5 +1,8 @@
-use super::types::{Action::*, Workspace, WorkspaceError};
-use super::use_cases::{organize, rename};
+use super::types::{
+    Action::{self, *},
+    Preferences, Settings, Terminal, Workspace, WorkspaceError,
+};
+use super::use_cases::{organize, rename, settings};
 use crate::domains::hosts::types::HostReport;
 use crate::domains::hosts::use_cases::read;
 use std::path::Path;
@@ -800,5 +803,323 @@ fn groups_and_numbered_notes_survive_restart_without_changing_config() {
     assert_eq!(
         std::fs::read_to_string(home.join(".ssh/config")).unwrap(),
         BEFORE
+    );
+}
+
+fn forward(id: &str, previous: Option<u16>, listen_port: i64) -> Action {
+    SaveForward {
+        id: id.into(),
+        previous,
+        listen_port,
+        target_host: " db.internal ".into(),
+        target_port: 5432,
+        label: " Database ".into(),
+    }
+}
+
+type ActionFor = fn(&str) -> Action;
+
+#[test]
+fn a_removed_host_with_only_a_star_or_a_last_connection_leaves_nothing_behind() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, "Host one two\n");
+    let one = id(&workspace(home, &report), "one");
+    let star = SetFavorite {
+        id: one.clone(),
+        favorite: true,
+    };
+    organize::execute(home, &report, star).unwrap();
+    organize::execute(home, &report, RecordConnection { id: one, at: 1 }).unwrap();
+
+    let view = workspace(home, &config(home, "Host two\n"));
+    assert_eq!(view.machines.len(), 1);
+    assert_eq!(view.machines[0].alias, "two");
+}
+
+#[test]
+fn connection_facts_upgrade_and_survive_detachment_and_reassignment() {
+    let facts: [(&str, ActionFor); 3] = [
+        ("favorite", |id| SetFavorite {
+            id: id.into(),
+            favorite: true,
+        }),
+        ("lastConnected", |id| RecordConnection {
+            id: id.into(),
+            at: 1_700_000_000,
+        }),
+        ("forwards", |id| forward(id, None, 15432)),
+    ];
+    for (name, set) in facts {
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path();
+        let report = config(home, BEFORE);
+        let db = crate::clients::sqlite::open(home).unwrap();
+        db.execute_batch(
+            "CREATE TABLE machine (
+                id TEXT PRIMARY KEY NOT NULL, file TEXT NOT NULL,
+                alias TEXT NOT NULL COLLATE NOCASE,
+                attached INTEGER NOT NULL DEFAULT 1,
+                description TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '',
+                color TEXT NOT NULL DEFAULT '', next_number INTEGER NOT NULL DEFAULT 1
+            );
+            INSERT INTO machine(id, file, alias, icon)
+            VALUES ('legacy', '~/.ssh/config', 'one', 'server');",
+        )
+        .unwrap();
+        drop(db);
+        let fact = |view: &Workspace| {
+            let machine = view.machines.iter().find(|m| m.id == "legacy").unwrap();
+            serde_json::to_value(machine).unwrap()[name].clone()
+        };
+
+        let view = workspace(home, &report);
+        let machine = view.machines.iter().find(|m| m.id == "legacy").unwrap();
+        assert_eq!(machine.icon, "server");
+        assert!(!machine.favorite && machine.last_connected.is_none());
+        assert!(machine.forwards.is_empty());
+
+        organize::execute(
+            home,
+            &report,
+            UpdateMachine {
+                id: "legacy".into(),
+                description: "Kept".into(),
+                icon: String::new(),
+                color: None,
+                groups: vec![],
+            },
+        )
+        .unwrap();
+        let expected = fact(&organize::execute(home, &report, set("legacy")).unwrap());
+
+        let report = config(home, "Host two spare\n");
+        let view = workspace(home, &report);
+        assert!(
+            !view
+                .machines
+                .iter()
+                .find(|m| m.id == "legacy")
+                .unwrap()
+                .attached
+        );
+        assert_eq!(fact(&view), expected, "{name}");
+        assert!(matches!(
+            organize::execute(home, &report, set("legacy")),
+            Err(WorkspaceError::Stale)
+        ));
+
+        let (two, spare) = (id(&view, "two"), id(&view, "spare"));
+        let assign = |target| {
+            let id = "legacy".into();
+            organize::execute(home, &report, ReassignMachine { id, target })
+        };
+        let occupied = match set(&two) {
+            SaveForward { .. } => Some(forward(&two, None, 15433)),
+            RecordConnection { .. } => None,
+            action => Some(action),
+        };
+        if let Some(action) = occupied {
+            organize::execute(home, &report, action).unwrap();
+            assert!(matches!(assign(two), Err(WorkspaceError::Conflict)));
+        }
+        let view = assign(spare).unwrap();
+        assert_eq!(id(&view, "spare"), "legacy");
+        assert_eq!(fact(&view), expected, "{name}");
+    }
+}
+
+#[test]
+fn reassignment_keeps_the_newer_connection() {
+    for (old, new, expected) in [
+        (Some(100), Some(200), 200),
+        (Some(200), Some(100), 200),
+        (None, Some(100), 100),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path();
+        let report = config(home, "Host one\n");
+        let one = id(&workspace(home, &report), "one");
+        let connect = |report: &HostReport, id: &str, at| {
+            let id = id.into();
+            organize::execute(home, report, RecordConnection { id, at }).unwrap()
+        };
+        organize::execute(home, &report, forward(&one, None, 15432)).unwrap();
+        if let Some(at) = old {
+            connect(&report, &one, at);
+        }
+        let report = config(home, "Host two\n");
+        let two = id(&workspace(home, &report), "two");
+        if let Some(at) = new {
+            connect(&report, &two, at);
+        }
+        let reassign = ReassignMachine {
+            id: one.clone(),
+            target: two,
+        };
+        let view = organize::execute(home, &report, reassign).unwrap();
+        assert_eq!(view.machines.len(), 1);
+        assert_eq!(view.machines[0].id, one);
+        assert_eq!(view.machines[0].last_connected, Some(expected));
+    }
+}
+
+#[test]
+fn an_unlinked_host_can_give_up_its_port() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, "Host one\n");
+    let one = id(&workspace(home, &report), "one");
+    organize::execute(home, &report, forward(&one, None, 15432)).unwrap();
+
+    let report = config(home, "Host two\n");
+    let run = |action| organize::execute(home, &report, action);
+    let two = id(&workspace(home, &report), "two");
+    assert!(matches!(
+        run(forward(&two, None, 15432)),
+        Err(WorkspaceError::Conflict)
+    ));
+    assert!(matches!(
+        run(forward(&one, Some(15432), 15440)),
+        Err(WorkspaceError::Stale)
+    ));
+    let view = run(DeleteForward {
+        id: one,
+        listen_port: 15432,
+    })
+    .unwrap();
+    assert_eq!(view.machines.len(), 1);
+    let view = run(forward(&two, None, 15432)).unwrap();
+    assert_eq!(view.machines[0].forwards[0].listen_port, 15432);
+}
+
+#[test]
+fn one_port_belongs_to_one_forward_across_hosts() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    let view = workspace(home, &report);
+    let (one, two) = (id(&view, "one"), id(&view, "two"));
+    let ports = |view: &Workspace, id: &str| -> Vec<u16> {
+        let machine = view.machines.iter().find(|m| m.id == id).unwrap();
+        machine.forwards.iter().map(|f| f.listen_port).collect()
+    };
+    run(forward(&one, None, 15433)).unwrap();
+    let view = run(forward(&one, None, 15432)).unwrap();
+    assert_eq!(ports(&view, &one), [15432, 15433]);
+    let machine = view.machines.iter().find(|m| m.id == one).unwrap();
+    assert_eq!(
+        serde_json::to_value(&machine.forwards[0]).unwrap(),
+        serde_json::json!({
+            "listenPort": 15432, "targetHost": "db.internal",
+            "targetPort": 5432, "label": "Database"
+        })
+    );
+
+    for taken in [
+        forward(&two, None, 15432),
+        forward(&one, None, 15432),
+        forward(&one, Some(15433), 15432),
+    ] {
+        assert!(matches!(run(taken), Err(WorkspaceError::Conflict)));
+    }
+    for missing in [
+        forward(&two, Some(15432), 15440),
+        forward("missing", None, 15440),
+        DeleteForward {
+            id: two.clone(),
+            listen_port: 15432,
+        },
+    ] {
+        assert!(matches!(run(missing), Err(WorkspaceError::Stale)));
+    }
+    run(forward(&one, Some(15432), 15432)).unwrap();
+    let view = run(forward(&one, Some(15432), 15440)).unwrap();
+    assert_eq!(ports(&view, &one), [15433, 15440]);
+    let view = run(DeleteForward {
+        id: one.clone(),
+        listen_port: 15440,
+    })
+    .unwrap();
+    assert_eq!(ports(&view, &one), [15433]);
+    let view = run(forward(&two, None, 15440)).unwrap();
+    assert_eq!(ports(&view, &two), [15440]);
+}
+
+#[test]
+fn rejects_forwards_that_ssh_could_misread() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    let save = |listen_port, host: &str, target_port, label: &str| {
+        organize::execute(
+            home,
+            &report,
+            SaveForward {
+                id: one.clone(),
+                previous: None,
+                listen_port,
+                target_host: host.into(),
+                target_port,
+                label: label.into(),
+            },
+        )
+        .map(|_| ())
+    };
+    let long = "a".repeat(254);
+    for (listen, host, target, label) in [
+        (1023, "localhost", 80, ""),
+        (65536, "localhost", 80, ""),
+        (-1, "localhost", 80, ""),
+        (15432, "localhost", 0, ""),
+        (15432, "localhost", 65536, ""),
+        (15432, "  ", 80, ""),
+        (15432, "-oProxyCommand", 80, ""),
+        (15432, "a b", 80, ""),
+        (15432, "[::1]", 80, ""),
+        (15432, "/tmp/socket", 80, ""),
+        (15432, "é", 80, ""),
+        (15432, &long, 80, ""),
+        (15432, "localhost", 80, &long[..81]),
+    ] {
+        assert_eq!(
+            save(listen, host, target, label),
+            Err(WorkspaceError::Invalid),
+            "{listen} {host} {target}"
+        );
+    }
+    save(1024, &long[..253], 1, &long[..80]).unwrap();
+    save(65535, "fe80::1", 65535, "").unwrap();
+}
+
+#[test]
+fn settings_default_and_keep_the_last_choice() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    assert_eq!(settings::read(home).unwrap(), Preferences::default());
+    for (terminal, name) in [
+        (Some(Terminal::Warp), "config"),
+        (Some(Terminal::Iterm), "name"),
+        (Some(Terminal::Apple), "lastConnected"),
+        (None, "config"),
+    ] {
+        let preferences: Preferences = serde_json::from_value(serde_json::json!({
+            "terminal": terminal, "hostSort": name, "sortReversed": true
+        }))
+        .unwrap();
+        settings::save(home, &preferences).unwrap();
+        assert_eq!(settings::read(home).unwrap(), preferences);
+    }
+    let view = Settings {
+        preferences: Preferences::default(),
+        terminals: vec![Terminal::Iterm, Terminal::Apple],
+    };
+    assert_eq!(
+        serde_json::to_value(view).unwrap(),
+        serde_json::json!({
+            "terminal": null, "hostSort": "config", "sortReversed": false, "terminals": ["iterm", "terminal"]
+        })
     );
 }

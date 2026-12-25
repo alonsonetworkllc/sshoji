@@ -1,0 +1,35 @@
+.hosts .inspector .forwards {
+    header,
+    .forward {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    header {
+        margin-block: var(--space-3) var(--space-1);
+
+        h3 {
+            margin: 0;
+        }
+
+        > button {
+            margin-inline-start: auto;
+        }
+    }
+
+    .forward {
+        > .toggle {
+            flex: none;
+        }
+
+        > div:not(.icon-actions) {
+            flex: 1;
+            min-width: 0;
+        }
+
+        small {
+            display: block;
+        }
+    }
+}

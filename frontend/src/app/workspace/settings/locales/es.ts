@@ -1,0 +1,11 @@
+import type { en } from './en';
+
+export const es: typeof en = {
+    title: 'Ajustes',
+    hint: 'Elegir la terminal que abre Conectar',
+    terminal: 'Terminal',
+    terminalHelp: 'Conectar abre tus hosts en esta aplicación.',
+    noTerminals: 'No se encontró ninguna terminal compatible. Instala Warp o iTerm y vuelve a abrir Ajustes.',
+    failed: 'No se pudieron leer o guardar tus ajustes. Inténtalo de nuevo.',
+    terminals: { warp: 'Warp', iterm: 'iTerm', terminal: 'Terminal' },
+};

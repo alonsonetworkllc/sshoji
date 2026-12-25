@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +18,7 @@ pub struct Workspace {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Machine {
     pub id: String,
     pub file: String,
@@ -26,8 +27,20 @@ pub struct Machine {
     pub description: String,
     pub icon: String,
     pub color: String,
+    pub favorite: bool,
+    pub last_connected: Option<i64>,
     pub annotations: Vec<Annotation>,
     pub groups: Vec<String>,
+    pub forwards: Vec<Forward>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Forward {
+    pub listen_port: u16,
+    pub target_host: String,
+    pub target_port: u16,
+    pub label: String,
 }
 
 #[derive(Serialize)]
@@ -54,8 +67,62 @@ pub struct Key {
     pub groups: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Terminal {
+    Warp,
+    Iterm,
+    #[serde(rename = "terminal")]
+    Apple,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HostSort {
+    #[default]
+    Config,
+    Name,
+    LastConnected,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preferences {
+    pub terminal: Option<Terminal>,
+    pub host_sort: HostSort,
+    pub sort_reversed: bool,
+}
+
+#[derive(Serialize)]
+pub struct Settings {
+    #[serde(flatten)]
+    pub preferences: Preferences,
+    /// The terminals installed on this computer.
+    pub terminals: Vec<Terminal>,
+}
+
 pub enum Action {
     Read,
+    SetFavorite {
+        id: String,
+        favorite: bool,
+    },
+    RecordConnection {
+        id: String,
+        at: i64,
+    },
+    SaveForward {
+        id: String,
+        previous: Option<u16>,
+        listen_port: i64,
+        target_host: String,
+        target_port: i64,
+        label: String,
+    },
+    DeleteForward {
+        id: String,
+        listen_port: u16,
+    },
     UpdateMachine {
         id: String,
         description: String,

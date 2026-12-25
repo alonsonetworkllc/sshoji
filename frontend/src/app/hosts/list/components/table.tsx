@@ -5,15 +5,18 @@ import { HostSymbol } from './host-symbol';
 import { isConcrete } from '@/app/hosts/rules';
 import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
-import { TestConnection } from '@/app/connections/template';
+import { Forwards } from '@/app/connections/forwards/template';
 import { ItemMenu } from '@/app/workspace/groups/item-menu';
 import { Organize } from '@/app/workspace/organize/template';
 import { DataTable } from '@/components/templates/data-table/data-table';
 import { useLocalize } from '@/core/providers';
 import { columns } from '../columns';
+import { sortHosts } from '../sort';
 import type { OrganizationIndex } from '../use-organization';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
+import { HostActions } from './host-actions';
 import { Scope, type HostRow } from './scope';
+import { SortMenu } from './sort-menu';
 import '../style.scss';
 
 interface Props {
@@ -39,13 +42,20 @@ export function HostTable({
     selectedBlock,
     onDelete,
 }: Props) {
-    const { report, session, reset } = hosts;
+    const { report, session, reset, forwards } = hosts;
+    const { settings } = hosts.settings;
     const { local, editing, saving } = hosts.organization;
     const selected = session?.row;
     const { t } = useLocalize();
 
+    const { hostSort, sortReversed } = settings ?? { hostSort: 'config', sortReversed: false };
+
     const rows = useMemo(() => {
         const visible: HostRow[] = [];
+
+        const running = new Set(
+            forwards.filter(({ state }) => state === 'running').map(({ listenPort }) => listenPort),
+        );
 
         const occurrences = new Map<string, number>();
 
@@ -74,11 +84,26 @@ export function HostTable({
                     ({ link }) => link.origin === 'explicit' || organization.aliases.has(link.alias),
                 );
 
-            visible.push({ id, name, aliases, block, organization, identities });
+            const machines = aliases.flatMap((alias) => organization.aliases.get(alias) ?? []);
+            const connections = machines.flatMap((machine) => machine.lastConnected ?? []);
+
+            visible.push({
+                id,
+                name,
+                aliases,
+                block,
+                organization,
+                identities,
+                favorite: machines.some((machine) => machine.favorite),
+                lastConnected: connections.length ? Math.max(...connections) : null,
+                forwarding: machines.some((machine) =>
+                    machine.forwards.some(({ listenPort }) => running.has(listenPort)),
+                ),
+            });
         }
 
-        return visible;
-    }, [blocks, organization, mappings, t]);
+        return sortHosts(visible, { hostSort, sortReversed });
+    }, [blocks, organization, mappings, t, forwards, hostSort, sortReversed]);
 
     // A details save can remove the search or group match while a note is still unsaved.
     const [pinned, setPinned] = useState<HostRow[]>();
@@ -93,11 +118,16 @@ export function HostTable({
             columns={columns}
             search={t('hosts.search')}
             placeholder={t('hosts.placeholder')}
+            searchActions={<SortMenu settings={hosts.settings} />}
             empty={t('hosts.noResults')}
             of={t('hosts.of')}
             selectedLabel={t('hosts.selected')}
             identify={(row) => row.id}
-            describe={({ block }) => `${block.file}:${block.line}`}
+            describe={({ block, favorite, forwarding }) =>
+                [`${block.file}:${block.line}`, favorite && t('hosts.favorite'), forwarding && t('forwards.running')]
+                    .filter(Boolean)
+                    .join(', ')
+            }
             name={(row) => row.name}
             editingId={selected != null ? rows.find((row) => row.block === report?.blocks[selected])?.id : undefined}
             selectedId={selectedBlock && rows.find((row) => row.block === selectedBlock)?.id}
@@ -126,7 +156,8 @@ export function HostTable({
                         icon={machine?.icon ?? ''}
                         groups={machine?.groups ?? []}
                         workspace={workspace}
-                        onChange={hosts.organization.change}
+                        onChange={(action) => hosts.organization.change(action)}
+                        onConnect={hosts.connect}
                         activeGroup={organization.group}
                         disabled={loading || !!session || editing || saving}
                         onDelete={
@@ -156,15 +187,20 @@ export function HostTable({
                     />
                 ) : undefined;
 
+                const actions = report && (
+                    <HostActions
+                        report={report}
+                        block={row.block}
+                        machine={row.aliases.length === 1 ? machines[0] : undefined}
+                        hosts={hosts}
+                        disabled={loading || !!session || editing}
+                    />
+                );
+
                 return (
                     <>
                         {row.block.readOnly || !report || loading ? (
-                            <Scope
-                                {...row}
-                                symbol={symbol}
-                                loading={loading || hosts.organization.saving}
-                                onOpenKey={onOpenKey}
-                            />
+                            <Scope {...row} symbol={symbol} loading={loading} onOpenKey={onOpenKey} actions={actions} />
                         ) : (
                             <Inspector
                                 key={`${report.revision}:${reset}`}
@@ -174,16 +210,20 @@ export function HostTable({
                                 hosts={hosts}
                                 inventory={inventory ?? undefined}
                                 onOpenKey={onOpenKey}
-                                testConnection={
-                                    isConcrete(row.block) ? (
-                                        <TestConnection
-                                            revision={report.revision}
-                                            row={report.blocks.indexOf(row.block)}
-                                        />
-                                    ) : undefined
-                                }
+                                actions={actions}
                             />
                         )}
+                        {local &&
+                            machines.map((machine) => (
+                                <Forwards
+                                    key={machine.id}
+                                    {...local}
+                                    machine={machine}
+                                    statuses={forwards}
+                                    showAlias={row.block.aliases.length > 1}
+                                    disabled={loading || !!session || saving}
+                                />
+                            ))}
                         {local &&
                             machines.map((machine) => {
                                 return (

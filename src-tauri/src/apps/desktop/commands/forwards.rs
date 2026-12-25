@@ -1,0 +1,79 @@
+use std::sync::Arc;
+
+use tauri::{AppHandle, Manager, async_runtime::spawn_blocking};
+
+use super::workspace::with_report;
+use crate::domains::{
+    forwards::{
+        running::Forwards,
+        types::ForwardStatus,
+        use_cases::{edit, start},
+    },
+    workspace::types::{Action, Workspace, WorkspaceError},
+};
+
+#[tauri::command]
+#[expect(clippy::too_many_arguments, reason = "the webview names each argument")]
+pub async fn save_forward(
+    app: AppHandle,
+    revision: String,
+    id: String,
+    previous_port: Option<u16>,
+    listen_port: i64,
+    target_host: String,
+    target_port: i64,
+    label: String,
+) -> Result<Workspace, WorkspaceError> {
+    let action = Action::SaveForward {
+        id,
+        previous: previous_port,
+        listen_port,
+        target_host,
+        target_port,
+        label,
+    };
+    with_report(app, revision, move |app, data, report| {
+        let forwards = app.state::<Arc<Forwards>>();
+        edit::execute(data, report, &forwards, previous_port, action)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_forward(
+    app: AppHandle,
+    revision: String,
+    id: String,
+    listen_port: u16,
+) -> Result<Workspace, WorkspaceError> {
+    let action = Action::DeleteForward { id, listen_port };
+    with_report(app, revision, move |app, data, report| {
+        let forwards = app.state::<Arc<Forwards>>();
+        edit::execute(data, report, &forwards, Some(listen_port), action)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn start_forward(
+    app: AppHandle,
+    revision: String,
+    listen_port: u16,
+) -> Result<(), WorkspaceError> {
+    with_report(app, revision, move |app, data, report| {
+        start::execute(data, report, &app.state::<Arc<Forwards>>(), listen_port)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn stop_forward(app: AppHandle, listen_port: u16) {
+    let _ = spawn_blocking(move || app.state::<Arc<Forwards>>().stop(listen_port)).await;
+}
+
+#[tauri::command]
+pub async fn read_forwards(app: AppHandle) -> Vec<ForwardStatus> {
+    spawn_blocking(move || app.state::<Arc<Forwards>>().statuses())
+        .await
+        .unwrap_or_default()
+}

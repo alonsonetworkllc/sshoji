@@ -39,6 +39,20 @@ Groups apply to both hosts and keys by default. Users can choose either scope, c
 
 A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. Run no remote command, local hooks or forwarding. Do not prompt for credentials or silently try other keys.
 
+A user can also ping a host without a key. It only checks that the host's port answers.
+
+## Connect
+
+
+Connect opens the host in the terminal app the user chose in **Settings**. Users can mark hosts as favorites and sort the list by name or by last connection.
+
+## Port forwards
+
+
+Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in SSHUI, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on.
+
+The port on this Mac identifies a forward, because the Mac cannot open the same port twice. Two hosts cannot save the same one. Forwards open a port on this Mac only, not on the host.
+
 ## Files
 
 

@@ -1,4 +1,22 @@
+import type { ConnectError } from '@/app/connections/types';
+
 export const en = {
+    connect: 'Connect',
+    connectHint: 'Open {alias} in your terminal',
+    connectFailed: 'Could not connect to {alias}.',
+    ping: 'Ping',
+    pingHint: 'Check if the server answers, without signing in',
+    pinging: 'Checking the server…',
+    reachable: 'Reachable in {ms} ms',
+    proxied: 'This host connects through another server, so it cannot be pinged directly. Use Connect instead.',
+    errors: {
+        terminalMissing: 'The chosen terminal is not installed. Choose another one in Settings.',
+        unavailable: 'Local storage is unavailable. Check permissions and try again.',
+        stale: 'The host configuration changed. Reload and try again.',
+        invalid: 'This host cannot be used here. Check its alias.',
+        conflict: 'This was changed somewhere else. Reload and try again.',
+        failed: 'Something went wrong. Try again.',
+    } satisfies Record<Exclude<ConnectError, 'noTerminal'>, string>,
     test: 'Test connection',
     testDraft: 'Test unsaved changes',
     pending: 'Testing connection…',

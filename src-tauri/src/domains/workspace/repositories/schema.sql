@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS machine (
     description TEXT NOT NULL DEFAULT '',
     icon TEXT NOT NULL DEFAULT '',
     color TEXT NOT NULL DEFAULT '',
+    favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+    last_connected INTEGER,
     next_number INTEGER NOT NULL DEFAULT 1
 );
 CREATE UNIQUE INDEX IF NOT EXISTS attached_alias ON machine(alias) WHERE attached = 1;
@@ -48,3 +50,19 @@ CREATE TABLE IF NOT EXISTS key_membership (
     PRIMARY KEY (path, group_id)
 );
 CREATE INDEX IF NOT EXISTS key_group_members ON key_membership(group_id);
+
+CREATE TABLE IF NOT EXISTS port_forward (
+    listen_port INTEGER PRIMARY KEY NOT NULL CHECK (listen_port BETWEEN 1024 AND 65535),
+    machine_id TEXT NOT NULL REFERENCES machine(id),
+    target_host TEXT NOT NULL DEFAULT 'localhost',
+    target_port INTEGER NOT NULL CHECK (target_port BETWEEN 1 AND 65535),
+    label TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS machine_forwards ON port_forward(machine_id);
+
+CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    terminal TEXT CHECK (terminal IN ('warp', 'iterm', 'terminal')),
+    host_sort TEXT NOT NULL DEFAULT 'config' CHECK (host_sort IN ('config', 'name', 'lastConnected')),
+    sort_reversed INTEGER NOT NULL DEFAULT 0 CHECK (sort_reversed IN (0, 1))
+);

@@ -26,6 +26,8 @@ interface DataTableProps<Data extends RowData> {
     columns: readonly ColumnDef<typeof dataTableFeatures, Data>[];
     search: string;
     placeholder: string;
+    /** Buttons beside the search field. */
+    searchActions?: ReactNode;
     empty: string;
     of: string;
     selectedLabel: string;
@@ -46,6 +48,7 @@ export function DataTable<Data extends RowData>({
     columns,
     search,
     placeholder,
+    searchActions,
     empty,
     of,
     selectedLabel,
@@ -170,7 +173,14 @@ export function DataTable<Data extends RowData>({
 
     if (active && !detailOverride) {
         inspector = (
-            <section className="inspector" tabIndex={0} key={active.id} aria-label={name(active.original)}>
+            <section
+                className="inspector"
+                tabIndex={0}
+                key={active.id}
+                aria-label={name(active.original)}
+                // Rows can move while the default first row is in use, for example when a favorite changes.
+                onFocusCapture={() => setActiveId(active.id)}
+            >
                 {detail(active.original)}
             </section>
         );
@@ -203,6 +213,7 @@ export function DataTable<Data extends RowData>({
                                     ?.focus();
                         }}
                     />
+                    {searchActions}
                 </div>
                 <div className="results" ref={results}>
                     {active && (

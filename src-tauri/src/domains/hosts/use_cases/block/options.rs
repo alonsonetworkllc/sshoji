@@ -52,6 +52,10 @@ pub(in crate::domains::hosts::use_cases) fn summary(
     if name == "forwardagent" && !matches!(normalized.as_str(), "yes" | "no" | "true" | "false") {
         return None;
     }
+    // Turning a proxy off is not a command, and tells it apart from a hidden one.
+    if matches!(name, "proxyjump" | "proxycommand") {
+        return (normalized == "none").then_some(value);
+    }
     (scalar(name, &normalized) == Some(true)).then_some(value)
 }
 

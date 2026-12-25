@@ -1,4 +1,22 @@
-export const es = {
+import type { en } from './en';
+
+export const es: typeof en = {
+    connect: 'Conectar',
+    connectHint: 'Abrir {alias} en tu terminal',
+    connectFailed: 'No se pudo conectar con {alias}.',
+    ping: 'Ping',
+    pingHint: 'Comprobar si el servidor responde, sin iniciar sesión',
+    pinging: 'Comprobando el servidor…',
+    reachable: 'Accesible en {ms} ms',
+    proxied: 'Este servidor se conecta a través de otro, así que no se puede hacer ping directamente. Usa Conectar.',
+    errors: {
+        terminalMissing: 'La terminal elegida no está instalada. Elige otra en Ajustes.',
+        unavailable: 'El almacenamiento local no está disponible. Revisa los permisos e inténtalo de nuevo.',
+        stale: 'La configuración del servidor cambió. Recarga e inténtalo de nuevo.',
+        invalid: 'Este servidor no se puede usar aquí. Revisa su alias.',
+        conflict: 'Esto cambió en otro lugar. Recarga e inténtalo de nuevo.',
+        failed: 'Algo salió mal. Inténtalo de nuevo.',
+    },
     test: 'Probar conexión',
     testDraft: 'Probar cambios sin guardar',
     pending: 'Probando conexión…',

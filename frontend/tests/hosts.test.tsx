@@ -1,8 +1,9 @@
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks } from '@tauri-apps/api/mocks';
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
+import { mockIPC, unused } from './ipc';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { useHostList } from '@/app/hosts/list/use-host-list';
 import type { HostReport } from '@/app/hosts/types';
@@ -36,7 +37,7 @@ const report: HostReport = {
 const emptyWorkspace = { machines: [], groups: [] };
 
 it('filters by individual alias membership without changing the shared edit target', async () => {
-    const base = { file, attached: true, icon: '', annotations: [], description: '', groups: [] };
+    const base = { ...unused, file, attached: true, icon: '', annotations: [], description: '', groups: [] };
     mockIPC((command) =>
         command === 'read_hosts'
             ? {
@@ -91,6 +92,7 @@ it('edits local details in the host inspector without opening a page or saving t
         attached: true,
         icon: '',
         annotations: [],
+        ...unused,
         description: 'Initial',
         groups: [],
     };
@@ -140,6 +142,7 @@ it('keeps an unsaved annotation visible when saving details removes the current 
         attached: true,
         icon: '',
         annotations: [],
+        ...unused,
         description: 'Metrics',
         groups: ['g'],
     };
@@ -275,8 +278,10 @@ function openHosts() {
     return userEvent.setup();
 }
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
+    // Listening stops asynchronously, and needs the mocks until then.
+    await act(async () => {});
     clearMocks();
 });
 
@@ -1136,9 +1141,10 @@ it('keeps a new host draft across a stale preview and reviews against the refres
 
 it('keeps the filtered selection while a new host draft is cancelled', async () => {
     const blocks = report.blocks.map((block) => ({ ...block, readOnly: null }));
+    const base = { ...unused, file, attached: true, icon: '', annotations: [], description: '', groups: ['g'] };
     const machines = [
-        { id: 'a', alias: 'other', file, attached: true, icon: '', annotations: [], description: '', groups: ['g'] },
-        { id: 'b', alias: 'reports', file, attached: true, icon: '', annotations: [], description: '', groups: ['g'] },
+        { ...base, id: 'a', alias: 'other' },
+        { ...base, id: 'b', alias: 'reports' },
     ];
 
     mockIPC((command) => {

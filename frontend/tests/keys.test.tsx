@@ -7,6 +7,7 @@ import { AssignDialog } from '@/app/keys/list/components/assign-dialog';
 import { KeyList } from '@/app/keys/list/template';
 import type { Inventory, KeyEntry } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
+import { unused } from './ipc';
 
 const file = '~/.ssh/config';
 const report: HostReport = {
@@ -405,7 +406,7 @@ it('removes only the selected declaration through review and approval', async ()
 
 it('groups assignable hosts and selects a host once when it is in two groups', async () => {
     const block = report.blocks[0]!;
-    const machine = { file, attached: true, icon: '', annotations: [], description: '' };
+    const machine = { ...unused, file, attached: true, icon: '', annotations: [], description: '' };
     const assign = vi.fn();
 
     render(

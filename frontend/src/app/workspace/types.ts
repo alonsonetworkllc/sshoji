@@ -1,3 +1,10 @@
+export interface Forward {
+    listenPort: number;
+    targetHost: string;
+    targetPort: number;
+    label: string;
+}
+
 export interface Machine {
     id: string;
     file: string;
@@ -8,6 +15,10 @@ export interface Machine {
     color?: string;
     annotations: { number: number; text: string }[];
     groups: string[];
+    favorite: boolean;
+    /** Unix seconds of the last Connect. */
+    lastConnected: number | null;
+    forwards: Forward[];
 }
 
 export interface Group {
@@ -32,6 +43,21 @@ export interface Workspace {
     keys?: KeyMetadata[];
 }
 
+export type Terminal = 'warp' | 'iterm' | 'terminal';
+
+export type HostSort = 'config' | 'name' | 'lastConnected';
+
+export interface Preferences {
+    terminal: Terminal | null;
+    hostSort: HostSort;
+    sortReversed: boolean;
+}
+
+export interface Settings extends Preferences {
+    /** The installed terminals SSHUI can open. */
+    terminals: Terminal[];
+}
+
 export type WorkspaceError = 'unavailable' | 'invalid' | 'conflict' | 'stale' | 'failed';
 
 export type WorkspaceAction =
@@ -42,4 +68,8 @@ export type WorkspaceAction =
     | ({ type: 'update_key' } & KeyMetadata)
     | { type: 'add_group_items'; group: string; kind: 'host' | 'key'; ids: string[] }
     | { type: 'delete_group'; id: string }
-    | { type: 'reassign_machine'; id: string; target: string };
+    | { type: 'reassign_machine'; id: string; target: string }
+    | { type: 'set_favorite'; id: string; favorite: boolean }
+    | { type: 'connect_host'; id: string }
+    | ({ type: 'save_forward'; id: string; previousPort: number | null } & Forward)
+    | { type: 'delete_forward'; id: string; listenPort: number };

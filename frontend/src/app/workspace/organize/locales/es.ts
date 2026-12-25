@@ -15,6 +15,8 @@ export const es: typeof en = {
     saveGroup: 'Guardar grupo',
     deleteHost: 'Eliminar host',
     removeFrom: 'Quitar de',
+    favorite: 'Añadir a favoritos',
+    unfavorite: 'Quitar de favoritos',
     copyAlias: 'Copiar alias',
     copyPath: 'Copiar ruta',
     copyFailed: 'No se pudo copiar. Revisa el acceso al portapapeles.',

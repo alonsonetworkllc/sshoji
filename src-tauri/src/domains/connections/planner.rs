@@ -1,6 +1,6 @@
-use super::Outcome;
+use super::{Outcome, PingOutcome, Refusal};
 use crate::domains::hosts::selection::{applies, literal_path};
-use crate::domains::hosts::types::{HostReport, Kind, Name, Status};
+use crate::domains::hosts::types::{DeclaredOption, HostBlock, HostReport, Kind, Name, Status};
 use std::path::{Path, PathBuf};
 #[derive(Debug)]
 pub(crate) struct Plan {
@@ -8,6 +8,97 @@ pub(crate) struct Plan {
     pub(super) user: String,
     pub(super) port: u16,
     pub(super) key: PathBuf,
+}
+
+/// One literal alias and the blocks that apply to it, in source order.
+struct Target<'a> {
+    alias: &'a str,
+    blocks: Vec<&'a HostBlock>,
+}
+
+impl<'a> Target<'a> {
+    fn select(report: &'a HostReport, revision: &str, row: usize) -> Result<Self, Refusal> {
+        if report.revision != revision {
+            return Err(Refusal::Stale);
+        }
+        if report.status != Status::Ready
+            || !report.trusted_sources
+            || !report.diagnostics.is_empty()
+        {
+            return Err(Refusal::UntrustedConfig);
+        }
+        let target = report.blocks.get(row).ok_or(Refusal::Stale)?;
+        if target.kind != Kind::Host || target.aliases.len() != 1 || !target.conditions.is_empty() {
+            return Err(Refusal::AmbiguousTarget);
+        }
+        let alias = &target.aliases[0];
+        if alias.is_empty() || alias.contains(['*', '?', '!']) {
+            return Err(Refusal::AmbiguousTarget);
+        }
+        if report
+            .blocks
+            .iter()
+            .any(|block| block.kind == Kind::Match || !block.conditions.is_empty())
+        {
+            return Err(Refusal::ConditionalConfig);
+        }
+        let blocks = report
+            .blocks
+            .iter()
+            .filter(|block| applies(block, alias))
+            .collect();
+        Ok(Self { alias, blocks })
+    }
+
+    fn directives(&self) -> impl Iterator<Item = &'a DeclaredOption> {
+        self.blocks.iter().flat_map(|block| &block.directives)
+    }
+
+    fn first(&self, name: Name) -> Option<&'a str> {
+        self.blocks
+            .iter()
+            .flat_map(|block| &block.settings)
+            .find(|setting| setting.name == name)
+            .map(|setting| setting.value.as_str())
+    }
+
+    fn address(&self) -> Result<(&'a str, u16), Refusal> {
+        let port = match self.first(Name::Port) {
+            Some(value) => value
+                .parse::<u16>()
+                .ok()
+                .filter(|p| *p != 0)
+                .ok_or(Refusal::InvalidPort)?,
+            None => 22,
+        };
+        let host = self.first(Name::HostName).unwrap_or(self.alias);
+        if !literal(host) {
+            return Err(Refusal::InvalidTarget);
+        }
+        Ok((host, port))
+    }
+}
+
+fn literal(value: &str) -> bool {
+    !value.is_empty() && !value.contains(['%', ' ', '\n', '\r', '\0'])
+}
+
+/// The host and port to reach directly, whatever else the configuration asks for.
+pub(super) fn endpoint<'a>(
+    report: &'a HostReport,
+    revision: &str,
+    row: usize,
+) -> Result<(&'a str, u16), PingOutcome> {
+    let target = Target::select(report, revision, row)?;
+    // OpenSSH keeps the first of the two options and ignores later ones, even after `none`.
+    let proxy = target.directives().find(|directive| {
+        directive.name.eq_ignore_ascii_case("ProxyJump")
+            || directive.name.eq_ignore_ascii_case("ProxyCommand")
+    });
+    if proxy.is_some_and(|directive| directive.value.is_none()) {
+        return Err(PingOutcome::Proxied);
+    }
+    Ok(target.address()?)
 }
 
 // Fail closed when the static report cannot establish a single target and key.
@@ -18,41 +109,11 @@ pub(crate) fn plan(
     row: usize,
     selected: Option<&str>,
 ) -> Result<Plan, Outcome> {
-    if report.revision != revision {
-        return Err(Outcome::Stale);
-    }
-    if report.status != Status::Ready || !report.trusted_sources || !report.diagnostics.is_empty() {
-        return Err(Outcome::UntrustedConfig);
-    }
-    let target = report.blocks.get(row).ok_or(Outcome::Stale)?;
-    if target.kind != Kind::Host || target.aliases.len() != 1 || !target.conditions.is_empty() {
-        return Err(Outcome::AmbiguousTarget);
-    }
-    let alias = &target.aliases[0];
-    if alias.is_empty() || alias.contains(['*', '?', '!']) {
-        return Err(Outcome::AmbiguousTarget);
-    }
-    if report
-        .blocks
-        .iter()
-        .any(|block| block.kind == Kind::Match || !block.conditions.is_empty())
-    {
-        return Err(Outcome::ConditionalConfig);
-    }
-    let applicable: Vec<_> = report
-        .blocks
-        .iter()
-        .filter(|block| applies(block, alias))
-        .collect();
-    if let Some(directive) =
-        applicable
-            .iter()
-            .flat_map(|block| &block.directives)
-            .find(|directive| {
-                !directive.name.eq_ignore_ascii_case("ServerAliveInterval")
-                    && !directive.name.eq_ignore_ascii_case("ServerAliveCountMax")
-            })
-    {
+    let target = Target::select(report, revision, row)?;
+    if let Some(directive) = target.directives().find(|directive| {
+        !directive.name.eq_ignore_ascii_case("ServerAliveInterval")
+            && !directive.name.eq_ignore_ascii_case("ServerAliveCountMax")
+    }) {
         // Only return known option names, never arbitrary configuration text.
         let name = [
             "ProxyCommand",
@@ -81,31 +142,13 @@ pub(crate) fn plan(
             None => Outcome::UnsupportedOption,
         });
     }
-    let first = |name| {
-        applicable
-            .iter()
-            .flat_map(|block| &block.settings)
-            .find(|setting| setting.name == name)
-            .map(|setting| setting.value.as_str())
-    };
-    let host = first(Name::HostName).unwrap_or(alias);
-    let user = first(Name::User).ok_or(Outcome::MissingUser)?;
-    let port = match first(Name::Port) {
-        Some(value) => value
-            .parse::<u16>()
-            .ok()
-            .filter(|p| *p != 0)
-            .ok_or(Outcome::InvalidPort)?,
-        None => 22,
-    };
-    if host.is_empty()
-        || user.is_empty()
-        || host.contains(['%', ' ', '\n', '\r', '\0'])
-        || user.contains(['%', ' ', '\n', '\r', '\0'])
-    {
+    let user = target.first(Name::User).ok_or(Outcome::MissingUser)?;
+    let (host, port) = target.address()?;
+    if !literal(user) {
         return Err(Outcome::InvalidTarget);
     }
-    let identities: Vec<_> = applicable
+    let identities: Vec<_> = target
+        .blocks
         .iter()
         .flat_map(|block| &block.settings)
         .filter(|s| s.name == Name::IdentityFile)

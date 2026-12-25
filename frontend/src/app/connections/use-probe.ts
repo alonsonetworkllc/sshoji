@@ -1,19 +1,11 @@
 import { attempt } from '@logosdx/utils';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { useEffect, useRef, useState } from 'react';
-import type { Outcome } from '@/app/connections/types';
-import type { BlockRequest } from '@/app/hosts/types';
 
-export type Target = { revision: string; row: number; path?: string } | { draft: BlockRequest };
-
-export function useTestConnection(target: Target) {
-    const [command, input] =
-        'draft' in target
-            ? ['test_host_draft', { session: target.draft }]
-            : ['test_connection', { revision: target.revision, row: target.row, path: target.path ?? null }];
-
+/** Runs one connection check and drops its result when the target changes. */
+export function useProbe<Result>(command: string, input: InvokeArgs) {
     const key = JSON.stringify(input);
-    const [result, setResult] = useState<Outcome>();
+    const [result, setResult] = useState<Result | 'failed'>();
     const [pending, setPending] = useState(false);
     const [open, setOpen] = useState(false);
     const generation = useRef(0);
@@ -37,7 +29,7 @@ export function useTestConnection(target: Target) {
         };
     }, [command, key]);
 
-    async function test() {
+    async function run() {
         if (pending) return;
 
         const current = ++generation.current;
@@ -46,7 +38,7 @@ export function useTestConnection(target: Target) {
         setPending(true);
         setResult(undefined);
 
-        const [value] = await attempt(() => invoke<Outcome>(command, input));
+        const [value] = await attempt(() => invoke<Result>(command, input));
 
         if (current !== generation.current) return;
 
@@ -55,5 +47,7 @@ export function useTestConnection(target: Target) {
         setPending(false);
     }
 
-    return { result, pending, open, setOpen, test };
+    return { result, pending, open, setOpen, run };
 }
+
+export type Probe = Omit<ReturnType<typeof useProbe>, 'result'>;

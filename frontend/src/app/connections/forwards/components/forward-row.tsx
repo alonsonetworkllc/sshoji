@@ -1,0 +1,54 @@
+import { Pencil } from 'lucide-react';
+import { RemoveForward } from '@/app/connections/forwards/components/remove-forward';
+import { forwardRoute } from '@/app/connections/forwards/rules';
+import { useToggle } from '@/app/connections/forwards/use-toggle';
+import type { ForwardStatus } from '@/app/connections/types';
+import type { Controls } from '@/app/workspace/organize/use-organize';
+import type { Forward } from '@/app/workspace/types';
+import { IconButton } from '@/components/ui/button/icon-button';
+import { Toggle } from '@/components/ui/field/toggle';
+import { Hint } from '@/components/ui/tooltip/hint';
+import { useLocalize } from '@/core/providers';
+
+interface Props {
+    id: string;
+    forward: Forward;
+    status?: ForwardStatus;
+    revision: string;
+    edit: () => void;
+    save: Controls['save'];
+}
+
+export function ForwardRow({ id, forward, status, revision, edit, save }: Props) {
+    const { t } = useLocalize();
+    const { error, toggle } = useToggle(revision, forward.listenPort);
+    const starting = status?.state === 'starting';
+    const on = starting || status?.state === 'running';
+    const port = forward.listenPort;
+
+    return (
+        <div className="forward">
+            <Hint text={t(on ? 'forwards.stop' : 'forwards.start')}>
+                <Toggle
+                    checked={on}
+                    aria-label={t('forwards.toggle', { port })}
+                    aria-busy={starting}
+                    onCheckedChange={(next) => void toggle(next)}
+                />
+            </Hint>
+            <div>
+                <code dir="ltr">{forwardRoute(forward)}</code>
+                {forward.label && <small>{forward.label}</small>}
+                {starting && <small role="status">{t('forwards.starting')}</small>}
+                {status?.reason && <small role="alert">{t(`forwards.failures.${status.reason}`)}</small>}
+                {error && <small role="alert">{t(`connections.errors.${error}`)}</small>}
+            </div>
+            <div className="icon-actions">
+                <IconButton label={t('forwards.edit', { port })} aria-haspopup="dialog" onClick={edit}>
+                    <Pencil aria-hidden="true" />
+                </IconButton>
+                <RemoveForward id={id} listenPort={port} save={save} />
+            </div>
+        </div>
+    );
+}

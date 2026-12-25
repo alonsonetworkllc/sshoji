@@ -1,12 +1,13 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { emit, TauriEvent } from '@tauri-apps/api/event';
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks } from '@tauri-apps/api/mocks';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ImportResult } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
+import { mockIPC, unused } from './ipc';
 
 afterEach(async () => {
     cleanup();
@@ -20,6 +21,7 @@ it.each([['alpha'], ['beta', 'alpha', '!excluded']])(
     async (...aliases) => {
         const file = '~/.ssh/config';
         const machine = {
+            ...unused,
             file,
             attached: true,
             id: 'm',
@@ -302,6 +304,7 @@ it('retains the selected source block and only its visible aliases’ inherited 
         { ...block, line: 3, aliases: ['reports', 'finance', '!legacy'] },
     ];
     const machines = aliases.map((alias) => ({
+        ...unused,
         id: alias,
         alias,
         description: '',
@@ -350,7 +353,7 @@ it('retains the selected source block and only its visible aliases’ inherited 
 it('opens the exact host from a key, past an active search and group filter', async () => {
     const block = { kind: 'host', file: '~/.ssh/config', readOnly: null, conditions: [], settings: [] };
     const blocks = ['alpha', 'work', 'work'].map((alias, index) => ({ ...block, line: index + 1, aliases: [alias] }));
-    const machine = { description: '', attached: true, icon: '', annotations: [] };
+    const machine = { ...unused, description: '', attached: true, icon: '', annotations: [] };
     mockIPC((command) => {
         if (command === 'read_keys')
             return {

@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Asterisk, Server, StickyNote, LockKeyhole } from 'lucide-react';
+import { Asterisk, Cable, Server, Star, StickyNote, LockKeyhole } from 'lucide-react';
 import type { HostRow } from './components/scope';
 import { isPattern } from '@/app/hosts/rules';
 import { ItemRow } from '@/app/workspace/groups/item-row';
@@ -33,7 +33,7 @@ function searchText({ block, aliases, organization, identities }: HostRow) {
 }
 
 function HostCell({ row }: { row: HostRow }) {
-    const { block, aliases, organization, name } = row;
+    const { block, aliases, organization, name, favorite, forwarding } = row;
     const machine = organization.aliases.get(aliases[0]);
     const location = `${block.file}:${block.line}`;
     const destination = block.settings.find((setting) => setting.name === 'HostName')?.value;
@@ -53,6 +53,8 @@ function HostCell({ row }: { row: HostRow }) {
         >
             {block.readOnly && <LockKeyhole aria-hidden="true" />}
             {!!machine?.annotations.length && <StickyNote aria-hidden="true" />}
+            {forwarding && <Cable aria-hidden="true" />}
+            {favorite && <Star aria-hidden="true" fill="currentColor" />}
         </ItemRow>
     );
 }

@@ -35,7 +35,7 @@ impl Loopback {
         drop(listener);
         let user = std::env::var("USER").unwrap();
         let config = home.join("sshd_config");
-        fs::write(&config, format!("Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nDisableForwarding yes\nLogLevel ERROR\n", host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
+        fs::write(&config, format!("Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nAllowTcpForwarding local\nAllowAgentForwarding no\nAllowStreamLocalForwarding no\nLogLevel ERROR\n", host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
         let server = Command::new("/usr/sbin/sshd")
             .args(["-D", "-e", "-f"])
             .arg(config)

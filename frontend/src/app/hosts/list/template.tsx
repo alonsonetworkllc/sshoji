@@ -41,6 +41,8 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
         session,
         saved,
         backup,
+        settings,
+        connectFailure,
     } = hosts;
 
     const browser = useBrowserFocus(!!session || editing, loading);
@@ -84,6 +86,13 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
                     <p role="alert">{t('hosts.pending')}</p>
                 ) : (
                     workspace === null && <p role="status">{t('hosts.unavailable')}</p>
+                )}
+                {settings.failed && !settings.opened && <p role="alert">{t('settings.failed')}</p>}
+                {connectFailure && (
+                    <p role="alert">
+                        {t('connections.connectFailed', { alias: connectFailure.alias })}{' '}
+                        {t(`connections.errors.${connectFailure.error}`)}
+                    </p>
                 )}
                 {createReason && <p>{t(`hosts.reasons.${createReason}`)}</p>}
                 {status === 'loading' && <p role="status">{t('hosts.loading')}</p>}

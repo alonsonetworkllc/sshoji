@@ -12,6 +12,7 @@
     }
     &[data-result='timeout'],
     &[data-result='unsupported'],
+    &[data-result='proxied'],
     &[data-result='stale'] {
         color: var(--warning);
     }

@@ -15,6 +15,8 @@ export const en = {
     saveGroup: 'Save group',
     deleteHost: 'Delete host',
     removeFrom: 'Remove from',
+    favorite: 'Add to favorites',
+    unfavorite: 'Remove from favorites',
     copyAlias: 'Copy alias',
     copyPath: 'Copy path',
     copyFailed: 'Could not copy. Check clipboard access.',

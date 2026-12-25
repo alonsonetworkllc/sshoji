@@ -1,15 +1,22 @@
+use std::{path::Path, sync::Arc};
+
 use tauri::{AppHandle, Manager};
 
-use crate::domains::hosts::use_cases::read;
+use crate::domains::forwards::{running::Forwards, use_cases::follow};
+use crate::domains::hosts::{types::HostReport, use_cases::read};
 use crate::domains::workspace::types::{Action, Workspace, WorkspaceError};
-use crate::domains::workspace::use_cases::organize;
 use crate::domains::workspace_guard;
 
-async fn run(
+/// Runs `action` against the report the caller has seen, while no other edit can start.
+pub(super) async fn with_report<T, E>(
     app: AppHandle,
     revision: String,
-    action: Action,
-) -> Result<Workspace, WorkspaceError> {
+    action: impl FnOnce(&AppHandle, &Path, &HostReport) -> Result<T, E> + Send + 'static,
+) -> Result<T, E>
+where
+    T: Send + 'static,
+    E: From<WorkspaceError> + Send + 'static,
+{
     let data = app
         .path()
         .app_data_dir()
@@ -21,12 +28,23 @@ async fn run(
         let _guard = workspace_guard(&data).map_err(|_| WorkspaceError::Unavailable)?;
         let report = read::execute(&home);
         if report.revision != revision {
-            return Err(WorkspaceError::Stale);
+            return Err(WorkspaceError::Stale.into());
         }
-        organize::execute(&data, &report, action)
+        action(&app, &data, &report)
     })
     .await
     .map_err(|_| WorkspaceError::Failed)?
+}
+
+async fn run(
+    app: AppHandle,
+    revision: String,
+    action: Action,
+) -> Result<Workspace, WorkspaceError> {
+    with_report(app, revision, move |app, data, report| {
+        follow::execute(data, report, &app.state::<Arc<Forwards>>(), action)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -56,6 +74,16 @@ pub async fn update_machine(
         },
     )
     .await
+}
+
+#[tauri::command]
+pub async fn set_favorite(
+    app: AppHandle,
+    revision: String,
+    id: String,
+    favorite: bool,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::SetFavorite { id, favorite }).await
 }
 
 #[tauri::command]

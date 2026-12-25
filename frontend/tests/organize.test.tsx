@@ -11,8 +11,10 @@ import type { Machine, Workspace } from '@/app/workspace/types';
 import { Providers } from '@/core/providers';
 import { DataTable } from '@/components/templates/data-table/data-table';
 import { RowSelection } from '@/components/templates/data-table/selection';
+import { unused } from './ipc';
 
 const host: Machine = {
+    ...unused,
     id: 'm',
     alias: 'reports',
     file: 'config',
@@ -448,6 +450,46 @@ it('offers only empty targets and keeps detached notes visible on failure', asyn
     expect((await screen.findByRole('alert')).textContent).toMatch(/reload/i);
     expect(screen.getByText('Keep me')).toBeTruthy();
     expect(invoke).toHaveBeenCalledWith('reassign_machine', { revision: 'rev', id: 'old', target: 'm' });
+});
+
+it('moves notes to a host that was only connected to, not to one with a star or a port forward', () => {
+    const forwards = [{ listenPort: 5432, targetHost: 'localhost', targetPort: 5432, label: '' }];
+
+    open(
+        {
+            machines: [
+                { ...host, id: 'c', alias: 'connected', lastConnected: 1 },
+                { ...host, id: 's', alias: 'starred', favorite: true },
+                { ...host, id: 'f', alias: 'forwarded', forwards },
+                { ...host, id: 'old', attached: false, alias: 'before', description: 'Payroll' },
+            ],
+            groups: [],
+        },
+        true,
+    );
+    expect(screen.getByRole('option', { name: /connected/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /starred|forwarded/ })).toBeNull();
+});
+
+it('removes one port forward of an unlinked host to free its port', async () => {
+    const [first, second] = [5432, 6379].map((port) => ({
+        listenPort: port,
+        targetHost: 'localhost',
+        targetPort: port,
+        label: '',
+    }));
+    const old = { ...host, id: 'old', attached: false, alias: 'before', forwards: [first!, second!] };
+    const invoke = vi.fn().mockResolvedValue({ machines: [host, { ...old, forwards: [second!] }], groups: [] });
+
+    mockIPC(invoke);
+
+    const user = open({ machines: [host, old], groups: [] }, true);
+
+    await user.click(screen.getByRole('button', { name: 'Remove port forward 5432' }));
+    await screen.findByText('Saved');
+    expect(invoke).toHaveBeenCalledWith('delete_forward', { revision: 'rev', id: 'old', listenPort: 5432 });
+    expect(screen.queryByText(/localhost:5432/)).toBeNull();
+    expect(screen.getByText('localhost:6379 → localhost:6379')).toBeTruthy();
 });
 
 it('requires a destination before moving detached data and retires the old entry on success', async () => {
