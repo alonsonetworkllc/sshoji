@@ -1,6 +1,6 @@
 ---
 type: Domain
-description: How the desktop window connects host and key lists to native SSH actions and local storage.
+description: How the desktop window connects the React interface to native SSH actions, file copies and local storage.
 tags: [desktop, frontend, tauri]
 ---
 
@@ -8,13 +8,17 @@ tags: [desktop, frontend, tauri]
 
 ## What it does
 
-The desktop window lets users inspect hosts and keys, test a connection and organize machines. React handles navigation, selection and forms. Rust reads SSH files, runs connection tests and stores organization details in SQLite.
+The desktop window lets users inspect hosts and keys, test a connection, organize machines and copy files between computers. React handles navigation, selection and forms. Rust reads SSH files, runs connection tests and copies, and stores organization details in SQLite.
 
 ## How it works
 
-The `/` route opens `Workspace`. Both lists share search and selection controls. With focus inside a list and no editor open, Command+F or Ctrl+F selects the search text. When an editor closes and loading finishes, the list leaves focus alone if it’s already inside the list. Otherwise, it focuses the active row or, if that row is gone, the first search field or enabled button.
+The `/` route opens `Workspace`. The host and key lists share search and selection controls. With focus inside a list and no editor open, Command+F or Ctrl+F selects the search text. When an editor closes and loading finishes, the list leaves focus alone if it’s already inside the list. Otherwise, it focuses the active row or, if that row is gone, the first search field or enabled button.
 
-Tauri registers each native action by name. Rust keeps host reviews, key removal reviews, pending imports and extra key search locations in memory for the session.
+Command+S or Ctrl+S presses the enabled save or confirm button, and Escape presses **Cancel**. In a dialog, Command+S or Ctrl+S confirms the edit, except when deleting, generating or importing. Only buttons in the open dialog can answer. A shortcut acts on the form that has focus. Without a focused form, it acts only if one button can answer, so with two edits open it does nothing. Escape closes an open dialog or menu, or stays with a search field, before it can cancel an edit.
+
+Tauri registers each native action by name. Rust keeps host reviews, key removal reviews, pending imports, extra key search locations, open file locations and running copies in memory for the session.
+
+Drags inside the window use pointer events, because the web view passes native drags to the key importer. Each use of `createPointerDrag` has its own drop targets, so a file cannot land on a group.
 
 The file picker and window drop use the same importer but return results to the window differently.
 
@@ -38,19 +42,24 @@ flowchart LR
 |---|---|
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx), [`frontend/src/pages/index.tsx`](../../frontend/src/pages/index.tsx) | Mount the router and open the workspace. |
 | [`frontend/src/core/`](../../frontend/src/core) | Share form bindings, motion preferences and labels. Spanish locales select Spanish. English is the fallback. |
+| [`frontend/src/core/shortcuts.tsx`](../../frontend/src/core/shortcuts.tsx) | Decide which button a keyboard shortcut presses. |
 | [`frontend/src/components/templates/data-table/`](../../frontend/src/components/templates/data-table) | Coordinate search, row selection and focus across lists. |
+| [`frontend/src/components/ui/drag/pointer-drag.ts`](../../frontend/src/components/ui/drag/pointer-drag.ts) | Move selected items between places in the window. |
+| [`frontend/src/components/`](../../frontend/src/components) | Hold the other shared controls, such as dialogs, pickers, tables and tooltips. |
 | [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs), [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Register commands and window events, resolve local paths and dispatch work to domain use cases. |
+| [`src-tauri/src/domains/mod.rs`](../../src-tauri/src/domains/mod.rs) | Declare the domains and provide `workspace_guard`, the lock shared by host saves, key removal and workspace commands. |
 | [`src-tauri/src/clients/sqlite.rs`](../../src-tauri/src/clients/sqlite.rs) | Open `workspace.sqlite3` with foreign keys enabled on each connection. |
 
 ## Constraints
 
-- The [main window capability](../../src-tauri/capabilities/key-import.json) allows version lookup, window dragging and event subscription or removal. It grants no direct filesystem, shell or SQL access.
+- The main window capability ([`src-tauri/capabilities/key-import.json`](../../src-tauri/capabilities/key-import.json)) allows version lookup, window dragging and event subscription or removal. It grants no direct filesystem, shell or SQL access. The Files commands do accept paths the user browses to, and Rust reads and writes there with the user's own permissions.
 - `read_keys` reads the host configuration again. Its row numbers can refer to different hosts if the file changed since `read_hosts`. Compare revisions before linking keys to host rows.
-- Workspace commands reread the configuration under `workspace_guard`. A revision mismatch returns `WorkspaceError::Stale` before the organization action runs.
+- Host saves, key removal and workspace commands share `workspace_guard`, because SQLite transactions can't protect SSH file changes. It doesn't wait: if the lock is held, the action fails and the user must retry. Workspace commands then reread the configuration, and a revision mismatch returns `WorkspaceError::Stale` before the organization action runs.
 
 ## Coupling
 
 - [Hosts](hosts.md) supplies the review ID that `save_host` accepts instead of replacement file contents.
 - [Keys](keys.md) defines `ImportResult` for both import paths. `trash_key` takes a review ID and removes the moved path from the session’s search locations.
 - [Connections](connections.md) receives the saved revision, host row and optional key path through `test_connection`, or the unsaved editor session through `test_host_draft`, and returns an `Outcome`.
+- [Files](files.md) identifies open places by ID. `copy_items` reports progress over a Tauri channel, and running copies are stopped when the app exits.
 - [Workspace](workspace.md) owns machine, key and group metadata. Its commands take the host revision and return the updated workspace.

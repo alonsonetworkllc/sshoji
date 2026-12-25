@@ -26,6 +26,7 @@ Designs:
 Related:
   - docs/wiki/connections.md
   - docs/wiki/desktop.md
+  - docs/wiki/files.md
   - docs/wiki/keys.md
   - docs/wiki/workspace.md
 

@@ -20,7 +20,10 @@ Designs:
   - docs/design/ssh-workspace.md
 
 Related:
+  - docs/wiki/connections.md
   - docs/wiki/desktop.md
+  - docs/wiki/files.md
   - docs/wiki/hosts.md
+  - docs/wiki/workspace.md
 
 Consult the map before changing behavior here. Behavior changes stale the pages above. Renames or removals stale mentions beyond them: grep the old name across docs/ before shipping.

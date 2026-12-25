@@ -12,9 +12,9 @@ Users can group hosts and keys, give them icons and keep notes on individual SSH
 
 ## How it works
 
-Double-click or right-click the icon beside a host or key name to change its icon and color. From the keyboard, focus the icon and press Enter. Switch between **Pastel**, **Bright** and **Dark** to see more colors. Select **Done** to save. Key colors follow the file path and don’t change the key file.
+In the inspector, double-click or right-click the icon beside the host or key name to change its icon and color. From the keyboard, focus the icon and press Enter. If a host has several aliases, choose the alias first. Switch between **Pastel**, **Bright** and **Dark** to see more colors. Select **Done** to save. Right-click a list row to change its icon or groups immediately. Key colors follow the file path and don’t change the key file.
 
-In **Details & notes**, save a machine’s description, icon, color and groups together. Each annotation saves separately. Deleting one leaves the other note numbers unchanged.
+In **Details & notes**, **Done** in the icon or group picker updates the draft. **Save details** saves the description, icon, color and groups together. Each annotation saves separately. Deleting one leaves the other note numbers unchanged.
 
 The local SQLite database links notes to machine IDs and lets machines and key files share groups.
 
@@ -33,7 +33,7 @@ erDiagram
 
 Use **+** beside Groups to create a group. Right-click a group to change its name, icon, color or scope. New groups appear in both Hosts and Keys by default. At least one scope must stay enabled. Hiding a group in one tab preserves its memberships there.
 
-Shift-click to select a range of visible rows, then drag the selection onto a group. The translucent preview follows the pointer from its top-left corner as a stack of up to four cards, with the item count when there is more than one. The drop adds memberships without replacing existing ones. Right-click an item to remove it from the active group. Deleting a group removes its memberships, not hosts or key files.
+Shift-click to select a range of visible rows, then drag the selection onto a group. The translucent preview follows the pointer from its top-left corner as a stack of up to four cards, with the item count when there is more than one. Groups accept drops but cannot be reordered by dragging. Key rows can be dragged or organized from the row menu. A host row can be only when it shows one literal alias. A range drag skips shared and pattern host rows. Use **Details & notes** for each alias on a shared `Host` line. The drop adds memberships without replacing existing ones. Right-click an item to remove it from the active group. Deleting a group removes its memberships, not hosts or key files.
 
 ### Keeping notes through a rename
 
@@ -53,16 +53,17 @@ With no pending rename, Rust looks for the stored alias. In every case, the alia
 
 | Path | Responsibility |
 |---|---|
-| [Overview](../../frontend/src/app/workspace/overview/) | Coordinate Hosts and Keys, preserve drafts across tabs and match key links to host blocks. |
-| [Groups](../../frontend/src/app/workspace/groups/) | Filter by scope, edit groups and handle selection drops and context menus. |
-| [Organizer](../../frontend/src/app/workspace/organize/) | Edit machine details and individual notes, and reassign detached records. |
-| [Workspace API](../../frontend/src/app/workspace/api.ts) | Send the host revision with each desktop request. |
-| [Organize use case](../../src-tauri/src/domains/workspace/use_cases/organize.rs) | Validate changes and return the updated snapshot. |
-| [Rename use case](../../src-tauri/src/domains/workspace/use_cases/rename.rs) | Match aliases and recover interrupted renames. |
-| [Repositories](../../src-tauri/src/domains/workspace/repositories/) | Maintain the SQLite schema, machine identities, memberships and note numbers. |
-| [Native tests](../../src-tauri/src/domains/workspace/tests.rs) | Cover persistence, rollback and alias recovery. |
-| [Organizer tests](../../frontend/tests/organize.test.tsx) | Cover separate note drafts, group selection and reassignment. |
-| [Overview tests](../../frontend/tests/workspace.test.tsx) | Cover tab changes, filtered key links and import refreshes. |
+| [`frontend/src/app/workspace/overview/`](../../frontend/src/app/workspace/overview) | Coordinate Hosts, Keys and Files, preserve drafts across tabs and match key links to host blocks. |
+| [`frontend/src/app/workspace/groups/`](../../frontend/src/app/workspace/groups) | Filter by scope, edit groups and handle selection drops and context menus. |
+| [`frontend/src/app/workspace/organize/`](../../frontend/src/app/workspace/organize) | Edit machine details and individual notes, and reassign detached records. |
+| [`frontend/src/app/workspace/api.ts`](../../frontend/src/app/workspace/api.ts) | Send the host revision with each desktop request. |
+| [`src-tauri/src/domains/workspace/use_cases/organize.rs`](../../src-tauri/src/domains/workspace/use_cases/organize.rs) | Validate changes and return the updated snapshot. |
+| [`src-tauri/src/domains/workspace/use_cases/rename.rs`](../../src-tauri/src/domains/workspace/use_cases/rename.rs) | Match aliases and recover interrupted renames. |
+| [`src-tauri/src/domains/workspace/repositories/`](../../src-tauri/src/domains/workspace/repositories) | Maintain the SQLite schema, machine identities, memberships and note numbers. |
+| [`src-tauri/src/domains/workspace/tests.rs`](../../src-tauri/src/domains/workspace/tests.rs) | Cover persistence, rollback and alias recovery. |
+| [`frontend/tests/organize.test.tsx`](../../frontend/tests/organize.test.tsx) | Cover separate note drafts, group selection and reassignment. |
+| [`frontend/tests/workspace.test.tsx`](../../frontend/tests/workspace.test.tsx) | Cover tab changes, filtered key links and import refreshes. |
+| [`frontend/tests/item-menu.test.tsx`](../../frontend/tests/item-menu.test.tsx) | Cover copy actions, key actions and icon choices in the item menu. |
 
 ## Constraints
 
@@ -72,8 +73,9 @@ With no pending rename, Rust looks for the stored alias. In every case, the alia
 
 ## Coupling
 
-- [Hosts](hosts.md) supplies the report, source labels and file text used for rename recovery. A group filter narrows the list, but an SSH edit still affects every alias on the shared block.
+- [Hosts](hosts.md) supplies the report, source labels and file text used for rename recovery. [`frontend/src/app/hosts/list/use-organization.ts`](../../frontend/src/app/hosts/list/use-organization.ts) loads the workspace and holds the state shared by the Hosts and Keys tabs. A group filter narrows the list, but an SSH edit still affects every alias on the shared block.
 - [Keys](keys.md) supplies inventory links by row in the unfiltered host report. The overview maps links only when revisions match. Importing keys refreshes the inventory without discarding a host draft.
+- [Files](files.md) is a tab of the overview. It has no group filter, but its place picker lists hosts under their groups. The place picker, host identity picker and key assignment dialog share [`frontend/src/app/workspace/groups/grouped-picker.tsx`](../../frontend/src/app/workspace/groups/grouped-picker.tsx).
 - [Desktop](desktop.md) exposes the revision-bound workspace commands. Keep their arguments and errors aligned with the frontend API.
 
 See the [business rules](../business/ssh-workspace.md) and [workspace design](../design/ssh-workspace.md) for the distinction between SSH settings and local organization.

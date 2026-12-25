@@ -10,6 +10,7 @@ globs:
   - "frontend/src/pages/**"
   - "frontend/src/router.ts"
   - "frontend/tests/setup.ts"
+  - "frontend/tests/shortcuts.test.tsx"
   - "frontend/tsconfig.json"
   - "frontend/vite.config.ts"
   - "frontend/vitest.config.ts"
@@ -18,7 +19,12 @@ globs:
   - "src-tauri/Cargo.toml"
   - "src-tauri/build.rs"
   - "src-tauri/capabilities/**"
-  - "src-tauri/src/apps/**"
+  - "src-tauri/src/apps/desktop/commands/connections.rs"
+  - "src-tauri/src/apps/desktop/commands/hosts.rs"
+  - "src-tauri/src/apps/desktop/commands/keys.rs"
+  - "src-tauri/src/apps/desktop/commands/workspace.rs"
+  - "src-tauri/src/apps/desktop/mod.rs"
+  - "src-tauri/src/apps/mod.rs"
   - "src-tauri/src/clients/**"
   - "src-tauri/src/domains/mod.rs"
   - "src-tauri/src/main.rs"
@@ -32,6 +38,7 @@ paths:
   - "frontend/src/pages/**"
   - "frontend/src/router.ts"
   - "frontend/tests/setup.ts"
+  - "frontend/tests/shortcuts.test.tsx"
   - "frontend/tsconfig.json"
   - "frontend/vite.config.ts"
   - "frontend/vitest.config.ts"
@@ -40,7 +47,12 @@ paths:
   - "src-tauri/Cargo.toml"
   - "src-tauri/build.rs"
   - "src-tauri/capabilities/**"
-  - "src-tauri/src/apps/**"
+  - "src-tauri/src/apps/desktop/commands/connections.rs"
+  - "src-tauri/src/apps/desktop/commands/hosts.rs"
+  - "src-tauri/src/apps/desktop/commands/keys.rs"
+  - "src-tauri/src/apps/desktop/commands/workspace.rs"
+  - "src-tauri/src/apps/desktop/mod.rs"
+  - "src-tauri/src/apps/mod.rs"
   - "src-tauri/src/clients/**"
   - "src-tauri/src/domains/mod.rs"
   - "src-tauri/src/main.rs"
@@ -57,6 +69,7 @@ Designs:
 
 Related:
   - docs/wiki/connections.md
+  - docs/wiki/files.md
   - docs/wiki/hosts.md
   - docs/wiki/keys.md
   - docs/wiki/workspace.md

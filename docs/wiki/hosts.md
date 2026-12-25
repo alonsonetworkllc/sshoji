@@ -9,11 +9,9 @@ tags: [ssh, hosts, configuration]
 
 ## What it does
 
-
 Hosts shows where SSH settings come from and lets users edit the declaration that owns them. A row shows declared settings, not the final settings OpenSSH would use. For example, `Host work staging` gives `work` and `staging` separate notes and groups, but changing `User` affects both. **All Hosts** represents `Host *`, a rule rather than a machine.
 
 ## How it works
-
 
 **Save** opens a review over the draft. Only **Save changes** authorizes Rust to write the reviewed contents.
 
@@ -47,33 +45,38 @@ flowchart TD
 
 Rust retains the proposed contents behind a preview ID. Starting another preview invalidates the previous ID. After a conflict, reload can follow a moved block only if its alias list identifies a unique writable match in the original file. Otherwise, reopen the declaration from the list.
 
+The draft survives the reload. If additional settings were edited after the full block loaded, or directives were applied, the draft keeps its whole block text. Saving it replaces outside changes to that block, which the review diff shows. Edits made before the full block loaded are matched to the fresh block by name, then by value or position. The inspector lists any it could not keep.
+
+SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and updates the list only if the report revision or read status changed. The revision covers the included files, their contents and identity, and whether each is safe to edit. Reading pauses during a reload, while a new host or unsaved host changes are open, while any dialog is open, while local details or notes are being edited, managed or saved, and while a key is being chosen or assigned.
+
 **Delete host** uses `preview_delete_host` for a writable block with a single literal alias. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
 
 ## Where it lives
 
-
 | Path | Responsibility |
 |---|---|
 | [`frontend/src/app/hosts/list/`](../../frontend/src/app/hosts/list) | Show declarations, match aliases to local details and retain the original row. |
+| [`frontend/src/app/hosts/list/use-config-polling.ts`](../../frontend/src/app/hosts/list/use-config-polling.ts) | Pick up changes made outside the app and decide when to pause. |
 | [`frontend/src/app/hosts/edit/machine.ts`](../../frontend/src/app/hosts/edit/machine.ts) | Manage the draft, review, approval and conflict recovery. |
 | [`frontend/src/app/hosts/directives/`](../../frontend/src/app/hosts/directives) | Keep directive controls and block text in sync. |
 | [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts) | Invoke desktop commands and locate a stale target in a fresh report. |
 | [`src-tauri/src/domains/hosts/use_cases/read.rs`](../../src-tauri/src/domains/hosts/use_cases/read.rs) | Expand includes, record diagnostics and determine edit restrictions and revision. |
 | [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain proposed file contents for approval. `draft` builds the same contents in memory for a connection test. |
+| [`src-tauri/src/domains/hosts/use_cases/block.rs`](../../src-tauri/src/domains/hosts/use_cases/block.rs), [`src-tauri/src/domains/hosts/use_cases/patch.rs`](../../src-tauri/src/domains/hosts/use_cases/patch.rs) | Validate edits, check alias collisions and build the replacement text and diff. |
 | [`src-tauri/src/domains/hosts/use_cases/save.rs`](../../src-tauri/src/domains/hosts/use_cases/save.rs) | Recheck sources and coordinate replacement with alias changes. |
 | [`src-tauri/src/domains/hosts/repositories/config/`](../../src-tauri/src/domains/hosts/repositories/config) | Check file safety, back up originals and install staged files. |
 
 ## Constraints
 
-
 - An incomplete read leaves readable rows visible but blocks writes. A missing main config can become a private file on first approval. An inaccessible or malformed config is not empty.
 - Global and conditional sections, blocks containing `Include` and files included repeatedly are read-only. Block text cannot introduce another `Host`, `Match` or `Include`.
 - A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshui/backups/work/3.conf`. Each copy holds the whole file as it was before the save.
+- On other platforms, including Windows, hosts can be viewed but not created, edited or deleted.
 
 ## Coupling
 
-
 - [Desktop](desktop.md) exposes the host commands. `save_host` accepts the preview ID, not a path or replacement text.
 - [Connections](connections.md) receives the report revision and original row from the inspector for a single literal alias, not a shared header or pattern. For unsaved edits, it receives the edit session and reads the result through `preview::draft`.
-- [Keys](keys.md) supplies the inventory for opening or replacing an identity in the inspector. Removing an assignment does not delete the key.
+- [Files](files.md) sends the report revision and original row to open a host. It offers the same single literal aliases.
+- [Keys](keys.md) supplies the inventory for opening or replacing an identity in the inspector. Removing an assignment does not delete the key. Keys reuses the host editor, review and save result to assign or remove a key, and links keys to hosts by report revision and row.
 - [Workspace](workspace.md) owns local details per alias. Hosts remain visible without workspace storage, but saving requires workspace access. `workspacePending` means the file was saved but the alias rename still needs reconciliation.

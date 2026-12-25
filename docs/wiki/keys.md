@@ -26,6 +26,10 @@ Changing a host assignment and moving a key file are separate actions.
 
 The inventory keeps separate rows for different paths, even when fingerprints match. Select a host under a key to open it in **Hosts**.
 
+When the SSH configuration changes outside the app, the last inventory stays listed while Rust scans again, so the search and selection survive. Actions that edit hosts wait until the inventory and host report have the same revision. **Reload** hides the list while the SSH configuration is read, which resets the selection. The last inventory then returns until the key scan finishes.
+
+To import, use the file picker or drop files anywhere on the window. A drop imports keys whichever tab is showing, including Files.
+
 ```mermaid
 flowchart TD
     %% source: docs/design/ssh-workspace.md, src-tauri/src/domains/keys/use_cases/inventory.rs, src-tauri/src/domains/keys/use_cases/inventory/mappings.rs
@@ -45,12 +49,12 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 | Path | Responsibility |
 |---|---|
-| [Key list](../../frontend/src/app/keys/list/) | Search paths, inspect warnings, select hosts and review file removal. |
-| [Import](../../frontend/src/app/keys/import/) and [Generate](../../frontend/src/app/keys/generate/) | Collect a destination name and generation options. |
-| [Key probe](../../src-tauri/src/domains/keys/probe.rs) | Inspect files and classify key material in Rust. |
-| [Inventory](../../src-tauri/src/domains/keys/use_cases/inventory.rs) and [mappings](../../src-tauri/src/domains/keys/use_cases/inventory/mappings.rs) | Scan approved locations and match identities to host blocks. |
-| [Native actions](../../src-tauri/src/domains/keys/use_cases/) | Import, generate, repair permissions and review or move a file to Trash. |
-| [Keys tests](../../frontend/tests/keys.test.tsx) | Exercise assignment review, file actions and stale selections. |
+| [`frontend/src/app/keys/list/`](../../frontend/src/app/keys/list) | Search paths, inspect warnings, select hosts and review file removal. |
+| [`frontend/src/app/keys/import/`](../../frontend/src/app/keys/import) and [`frontend/src/app/keys/generate/`](../../frontend/src/app/keys/generate) | Collect a destination name and generation options. |
+| [`src-tauri/src/domains/keys/probe.rs`](../../src-tauri/src/domains/keys/probe.rs) | Inspect files and classify key material in Rust. |
+| [`src-tauri/src/domains/keys/use_cases/inventory.rs`](../../src-tauri/src/domains/keys/use_cases/inventory.rs) and [`src-tauri/src/domains/keys/use_cases/inventory/mappings.rs`](../../src-tauri/src/domains/keys/use_cases/inventory/mappings.rs) | Scan approved locations and match identities to host blocks. |
+| [`src-tauri/src/domains/keys/use_cases/`](../../src-tauri/src/domains/keys/use_cases) | Import, generate, repair permissions and review or move a file to Trash. |
+| [`frontend/tests/keys.test.tsx`](../../frontend/tests/keys.test.tsx) | Exercise assignment review, file actions and stale selections. |
 
 ## Constraints
 
@@ -60,4 +64,10 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 ## Coupling
 
-[Hosts](hosts.md) supplies the configuration revision and host blocks. Keys uses the same review and approval process for `IdentityFile` edits. If the remaining hosts change during a multi-host assignment, select them again. [Desktop](desktop.md) connects the [Keys interface](../../frontend/src/app/keys/api.ts) to native actions and location pickers.
+[Hosts](hosts.md) supplies the configuration revision and host blocks. Keys uses the same review and approval process for `IdentityFile` edits. If the remaining hosts change during a multi-host assignment, select them again. [Desktop](desktop.md) connects the Keys interface ([`frontend/src/app/keys/api.ts`](../../frontend/src/app/keys/api.ts)) to native actions and location pickers.
+
+[Workspace](workspace.md) loads the inventory in [`frontend/src/app/workspace/overview/use-workspace.ts`](../../frontend/src/app/workspace/overview/use-workspace.ts), keeps the last one during a rescan and matches key links to host blocks by revision and row. It also stores each key's groups, icon and color by file path. A move to Trash is refused while another workspace change is being saved.
+
+[Connections](connections.md) loads and classifies a key through the key probe before it authenticates. Keys shows its **Test connection** button beside hosts under a private key.
+
+[Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy or overwrite key files, in `~/.ssh` as elsewhere, without the checks described here.

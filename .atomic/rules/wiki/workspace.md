@@ -28,6 +28,7 @@ Designs:
 
 Related:
   - docs/wiki/desktop.md
+  - docs/wiki/files.md
   - docs/wiki/hosts.md
   - docs/wiki/keys.md
 
