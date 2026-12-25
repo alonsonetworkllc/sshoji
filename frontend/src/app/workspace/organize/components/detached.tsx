@@ -1,5 +1,5 @@
+import { ForwardRoute } from '@/app/connections/forwards/components/forward-route';
 import { RemoveForward } from '@/app/connections/forwards/components/remove-forward';
-import { forwardRoute } from '@/app/connections/forwards/rules';
 import { Entry } from '@/app/workspace/organize/components/entry';
 import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import type { Controls } from '@/app/workspace/organize/use-organize';
@@ -34,7 +34,7 @@ export function Detached({ machine, controls, groups, targets }: Props) {
             ))}
             {machine.forwards.map((forward) => (
                 <div key={forward.listenPort} className="forward">
-                    <code dir="ltr">{forwardRoute(forward)}</code>
+                    <ForwardRoute forward={forward} />
                     <RemoveForward id={machine.id} listenPort={forward.listenPort} save={controls.save} />
                 </div>
             ))}

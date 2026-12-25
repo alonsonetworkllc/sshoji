@@ -18,10 +18,10 @@ export const forwardSchema = Joi.object({
     label: limitedText(80, 'forwards.labelLimit'),
 }).prefs({ abortEarly: false });
 
-export function forwardRoute({ listenPort, targetHost, targetPort }: Forward) {
+export function forwardTarget({ targetHost, targetPort }: Forward) {
     const host = targetHost.includes(':') ? `[${targetHost}]` : targetHost;
 
-    return `localhost:${listenPort} → ${host}:${targetPort}`;
+    return `${host}:${targetPort}`;
 }
 
 export function portOwner(machines: Machine[], listenPort: number) {

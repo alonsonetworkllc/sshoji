@@ -1,3 +1,26 @@
+.forward-route {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    svg {
+        flex: none;
+        color: var(--muted);
+    }
+
+    code {
+        overflow-wrap: anywhere;
+    }
+}
+
 .hosts .inspector .forwards {
     header,
     .forward {

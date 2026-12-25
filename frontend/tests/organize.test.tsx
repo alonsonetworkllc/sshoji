@@ -489,7 +489,7 @@ it('removes one port forward of an unlinked host to free its port', async () => 
     await screen.findByText('Saved');
     expect(invoke).toHaveBeenCalledWith('delete_forward', { revision: 'rev', id: 'old', listenPort: 5432 });
     expect(screen.queryByText(/localhost:5432/)).toBeNull();
-    expect(screen.getByText('localhost:6379 → localhost:6379')).toBeTruthy();
+    expect(screen.getAllByText('localhost:6379')).toHaveLength(2);
 });
 
 it('requires a destination before moving detached data and retires the old entry on success', async () => {

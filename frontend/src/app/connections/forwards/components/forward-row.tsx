@@ -1,6 +1,8 @@
 import { Pencil } from 'lucide-react';
+import { ForwardRoute } from '@/app/connections/forwards/components/forward-route';
 import { RemoveForward } from '@/app/connections/forwards/components/remove-forward';
-import { forwardRoute } from '@/app/connections/forwards/rules';
+import { TestForward } from '@/app/connections/forwards/components/test-forward';
+import { forwardTarget } from '@/app/connections/forwards/rules';
 import { useToggle } from '@/app/connections/forwards/use-toggle';
 import type { ForwardStatus } from '@/app/connections/types';
 import type { Controls } from '@/app/workspace/organize/use-organize';
@@ -37,13 +39,14 @@ export function ForwardRow({ id, forward, status, revision, edit, save }: Props)
                 />
             </Hint>
             <div>
-                <code dir="ltr">{forwardRoute(forward)}</code>
-                {forward.label && <small>{forward.label}</small>}
+                {forward.label && <strong>{forward.label}</strong>}
+                <ForwardRoute forward={forward} />
                 {starting && <small role="status">{t('forwards.starting')}</small>}
                 {status?.reason && <small role="alert">{t(`forwards.failures.${status.reason}`)}</small>}
                 {error && <small role="alert">{t(`connections.errors.${error}`)}</small>}
             </div>
             <div className="icon-actions">
+                <TestForward key={forwardTarget(forward)} revision={revision} forward={forward} />
                 <IconButton label={t('forwards.edit', { port })} aria-haspopup="dialog" onClick={edit}>
                     <Pencil aria-hidden="true" />
                 </IconButton>

@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ForwardStatus, PingOutcome } from '@/app/connections/types';
+import type { ForwardStatus, ForwardTest, PingOutcome } from '@/app/connections/types';
 import { sortHosts } from '@/app/hosts/list/sort';
 import type { Forward, HostSort, Machine, Settings } from '@/app/workspace/types';
 import { Providers } from '@/core/providers';
@@ -271,8 +271,17 @@ it('adds a port forward and names the host that already has the port', async () 
     await user.clear(listen);
     await user.type(listen, '5433');
     await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
-    expect(await screen.findByText('localhost:5433 → localhost:5432')).toBeDefined();
+
+    const here = (await screen.findByText('localhost:5433')).parentElement!;
+    const there = screen.getByText('localhost:5432').parentElement!;
+
+    expect(within(here).getByRole('img', { name: 'On this Mac' })).toBeDefined();
+    expect(within(there).getByRole('img', { name: 'From the server' })).toBeDefined();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.hover(here);
+    expect(await screen.findByText('On this Mac')).toBeDefined();
+    await user.hover(there);
+    expect(await screen.findByText('From the server')).toBeDefined();
     expect(sent('save_forward')).toEqual([{ revision: 'rev', id: 'zeta', previousPort: null, ...added }]);
 });
 
@@ -325,6 +334,40 @@ it('follows a port forward from off to running, marks its host and shows why it 
     expect((await screen.findByRole('alert')).textContent).toMatch(/Another app/);
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(description()).not.toContain('Port forward on');
+});
+
+it('tests a private name from the server without turning the forward on, and forgets the result after an edit', async () => {
+    const machines = [machine('zeta', { forwards: [postgres] }), machine('alpha'), machine('mid')];
+    const moved = { ...postgres, targetHost: 'reports.internal' };
+    let outcome: ForwardTest = 'unknownName';
+
+    const { user, sent } = await openApp(machines, {
+        test_forward: () => outcome,
+        save_forward: () => ({ machines: [{ ...machines[0], forwards: [moved] }, ...machines.slice(1)], groups: [] }),
+    });
+
+    const button = () => screen.getByRole('button', { name: 'Test port forward 5432' });
+
+    await user.click(button());
+    expect(await screen.findByText(/The server cannot find the name db\.internal\./)).toBeDefined();
+
+    outcome = 'success';
+    await user.click(button());
+    expect(await screen.findByText('The server can reach db.internal:5432.')).toBeDefined();
+    expect(sent('test_forward')).toEqual(Array(2).fill({ revision: 'rev', listenPort: 5432 }));
+    expect(sent('start_forward')).toEqual([]);
+    expect(button().dataset.result).toBe('success');
+
+    await user.click(screen.getByRole('button', { name: 'Edit port forward 5432' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const host = within(dialog).getByLabelText('Host');
+
+    await user.clear(host);
+    await user.type(host, 'reports.internal');
+    await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
+    expect(await screen.findByText('reports.internal:5432')).toBeDefined();
+    expect(button().dataset.result).toBe('test');
 });
 
 it('stops a running port forward and shows a start that was refused', async () => {

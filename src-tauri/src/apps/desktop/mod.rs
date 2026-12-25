@@ -38,6 +38,7 @@ pub fn run() -> tauri::Result<()> {
             commands::forwards::delete_forward,
             commands::forwards::start_forward,
             commands::forwards::stop_forward,
+            commands::forwards::test_forward,
             commands::forwards::read_forwards,
             commands::terminals::connect_host,
             commands::terminals::read_settings,

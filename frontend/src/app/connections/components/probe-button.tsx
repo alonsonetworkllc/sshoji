@@ -30,6 +30,10 @@ const icons = {
     timeout: Clock3,
     hostKey: ShieldAlert,
     authentication: ShieldAlert,
+    refused: CircleX,
+    unknownName: CircleX,
+    noAnswer: Clock3,
+    forbidden: ShieldAlert,
     failed: CircleX,
 };
 
@@ -40,9 +44,11 @@ interface Props {
     label: string;
     message: string;
     side?: 'top' | 'bottom';
+    /** Borderless, to match the icon buttons beside it. */
+    plain?: boolean;
 }
 
-export function ProbeButton({ probe, state, idle, label, message, side }: Props) {
+export function ProbeButton({ probe, state, idle, label, message, side, plain }: Props) {
     const { pending, open, setOpen, run } = probe;
     let Icon = state === 'test' ? idle : icons[state];
 
@@ -52,7 +58,7 @@ export function ProbeButton({ probe, state, idle, label, message, side }: Props)
         <StatusHint text={message} open={open} onOpenChange={setOpen} side={side}>
             <m.button
                 type="button"
-                className="connection-test"
+                className={plain ? 'icon-button connection-test' : 'connection-test'}
                 data-result={pending ? 'pending' : state}
                 aria-busy={pending}
                 aria-label={label}

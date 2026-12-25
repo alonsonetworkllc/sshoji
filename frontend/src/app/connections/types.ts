@@ -16,6 +16,18 @@ export type ConnectError = WorkspaceError | 'noTerminal' | 'terminalMissing';
 
 export type ForwardFailure = 'portInUse' | 'authentication' | 'hostKey' | 'unreachable' | 'stopped' | 'failed';
 
+export type ForwardTest =
+    | 'success'
+    | 'refused'
+    | 'unknownName'
+    | 'noAnswer'
+    | 'forbidden'
+    | 'authentication'
+    | 'hostKey'
+    | 'unreachable'
+    | 'stale'
+    | 'failed';
+
 export interface ForwardStatus {
     listenPort: number;
     state: 'starting' | 'running' | 'failed';

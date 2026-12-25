@@ -51,7 +51,11 @@ Connect opens the host in the terminal app the user chose in **Settings**. Users
 
 Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in SSHUI, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on.
 
-The port on this Mac identifies a forward, because the Mac cannot open the same port twice. Two hosts cannot save the same one. Forwards open a port on this Mac only, not on the host.
+The port on this Mac identifies a forward, because the Mac cannot open the same port twice. Two hosts cannot save the same one. Forwards open a port on this Mac only, not on the host. Always show which port is on this Mac and which address is on the server's side.
+
+The target can be any name the server can look up, such as a private Route 53 entry. This Mac does not need to know the name.
+
+Users can test each forward, whether it is on or off. The test says whether the server can reach the target, and if not, why.
 
 ## Files
 

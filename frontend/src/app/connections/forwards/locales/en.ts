@@ -1,4 +1,4 @@
-import type { ForwardFailure } from '@/app/connections/types';
+import type { ForwardFailure, ForwardTest } from '@/app/connections/types';
 
 export const en = {
     title: 'Port forwards',
@@ -12,12 +12,30 @@ export const en = {
     stop: 'Close this port on this Mac',
     starting: 'Starting…',
     running: 'Port forward on',
+    here: 'On this Mac',
+    there: 'From the server',
     listenPort: 'Port on this Mac',
     targetHost: 'Host',
-    targetHostHelp: 'As seen from the server. localhost is the server itself.',
+    targetHostHelp:
+        'The server looks this name up, so private DNS names work, like db.internal. localhost is the server itself.',
     targetPort: 'Port there',
     label: 'Label',
     save: 'Save port forward',
+    test: 'Test port forward {port}',
+    tests: {
+        hint: 'Check if the server can reach {target}',
+        pending: 'Asking the server to reach {target}…',
+        success: 'The server can reach {target}.',
+        refused: '{target} refused the connection. Check the port and that the service is running.',
+        unknownName: 'The server cannot find the name {host}. Check the spelling and the server’s DNS.',
+        noAnswer: '{target} did not answer the server. A firewall may be blocking it.',
+        forbidden: 'The server does not allow port forwarding to {target}.',
+        authentication: 'The server did not accept your key.',
+        hostKey: 'The server key is not trusted yet. Connect once in your terminal to check it.',
+        unreachable: 'The server could not be reached.',
+        stale: 'The host configuration changed. Reload and try again.',
+        failed: 'Could not test this port forward.',
+    } satisfies Record<ForwardTest | 'hint' | 'pending', string>,
     listenPortLimit: 'Enter a port from 1024 to 65535.',
     targetPortLimit: 'Enter a port from 1 to 65535.',
     targetHostInvalid: 'Enter a host name or IP address.',

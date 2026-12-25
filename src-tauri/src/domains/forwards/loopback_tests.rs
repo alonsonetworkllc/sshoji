@@ -1,6 +1,6 @@
 use super::{
     tests::{Bench, eventually},
-    types::{ForwardFailure, ForwardState},
+    types::{ForwardFailure, ForwardState, ForwardTest},
 };
 use crate::domains::{connections::fixture::Loopback, workspace::types::Forward};
 use std::{
@@ -60,6 +60,35 @@ fn carries_traffic(port: u16) {
     let mut received = [0; 4];
     client.read_exact(&mut received).unwrap();
     assert_eq!(&received, b"ping");
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn tests_the_target_from_the_server_while_the_port_here_is_busy() {
+    let server = Loopback::start(0);
+    let bench = bench(&server, " LogLevel QUIET\n");
+    let busy = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = busy.local_addr().unwrap().port();
+    let closed = TcpListener::bind("127.0.0.1:0").unwrap();
+    let refused = closed.local_addr().unwrap().port();
+    drop(closed);
+    let open = echo();
+    for (host, target_port, expected) in [
+        ("127.0.0.1", open, ForwardTest::Success),
+        ("localhost", open, ForwardTest::Success),
+        ("127.0.0.1", refused, ForwardTest::Refused),
+        ("no-such-name.invalid", open, ForwardTest::UnknownName),
+    ] {
+        let forward = Forward {
+            target_host: host.into(),
+            ..forward(port, target_port)
+        };
+        let found = bench.forwards.test("fixture", &forward);
+        assert_eq!(found, expected, "{host}:{target_port}");
+    }
+    fs::write(server.home.join(".ssh/known_hosts"), "").unwrap();
+    let found = bench.forwards.test("fixture", &forward(port, open));
+    assert_eq!(found, ForwardTest::HostKey);
 }
 
 #[test]

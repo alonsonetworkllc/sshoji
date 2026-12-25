@@ -2,7 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsString,
     io::{self, BufRead, BufReader, PipeReader, Read},
-    process::{Child, Command, Stdio},
+    process::Child,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
         mpsc::{self, RecvTimeoutError},
@@ -11,7 +11,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::types::{ForwardFailure, ForwardState, ForwardStatus};
+use super::{
+    check,
+    ssh::{self, end},
+    types::{ForwardFailure, ForwardState, ForwardStatus, ForwardTest},
+};
 use crate::domains::workspace::types::Forward;
 
 const LINE_BYTES: u64 = 8 * 1024;
@@ -19,27 +23,15 @@ const TAIL_BYTES: usize = 8 * 1024;
 const POLL: Duration = Duration::from_millis(250);
 // Without ExitOnForwardFailure, the text on stderr is the only sign of a failed bind, so LogLevel
 // must not hide it. The empty line ends a banner that has no newline of its own.
-const OPTIONS: [&str; 14] = [
-    "BatchMode=yes",
+const OPTIONS: [&str; 7] = [
     "LogLevel=ERROR",
     "ExitOnForwardFailure=no",
     "ClearAllForwardings=no",
-    "ConnectTimeout=10",
     "ServerAliveInterval=15",
     "ServerAliveCountMax=3",
-    "ControlMaster=no",
-    "ControlPath=none",
-    "ForkAfterAuthentication=no",
-    "ForwardAgent=no",
-    "ForwardX11=no",
     "PermitLocalCommand=yes",
     "LocalCommand=echo; echo ready",
 ];
-
-/// Becomes ssh, next to a watcher that ends the process group when stdin closes. The system closes
-/// it even when the app is killed, so ssh cannot outlive the app and keep the port.
-const TIED_TO_APP: &str =
-    r#"exec 3<&0; { cat <&3; kill 0; } >/dev/null 2>&1 & exec "$@" </dev/null 3<&-"#;
 
 /// Owns the `ssh` process behind each forwarded port, and the last failure of the others.
 pub struct Forwards {
@@ -122,7 +114,9 @@ impl Forwards {
             reason: Some(ForwardFailure::Failed),
             child: None,
         };
-        if let Ok((child, output)) = spawn(&self.ssh, alias, forward) {
+        let route = format!("127.0.0.1:{port}:{}", ssh::target(forward));
+        let action = ["-N", "-T", "-L", &route];
+        if let Ok((child, output)) = ssh::spawn(&self.ssh, &OPTIONS, &action, alias) {
             let forwards = self.clone();
             thread::spawn(move || forwards.supervise(port, run, output));
             entry.state = ForwardState::Starting;
@@ -131,6 +125,10 @@ impl Forwards {
         }
         ports.entries.insert(port, entry);
         (self.changed)(ports.statuses());
+    }
+
+    pub fn test(&self, alias: &str, forward: &Forward) -> ForwardTest {
+        check::run(&self.ssh, self.limit, alias, forward)
     }
 
     /// Turns the port off. Its process is gone when this returns, so the port is free again.
@@ -226,48 +224,6 @@ impl Forwards {
     }
 }
 
-/// Starts ssh with its output and errors in one pipe, so their order is known.
-fn spawn(ssh: &OsString, alias: &str, forward: &Forward) -> io::Result<(Child, PipeReader)> {
-    let Forward {
-        listen_port,
-        target_host,
-        target_port,
-        ..
-    } = forward;
-    let target = if target_host.contains(':') {
-        format!("[{target_host}]")
-    } else {
-        target_host.clone()
-    };
-    let (output, writer) = io::pipe()?;
-    let mut command = Command::new("/bin/sh");
-    command
-        .args(["-c", TIED_TO_APP, "sh"])
-        .arg(ssh)
-        .args(["-N", "-T"])
-        .args(OPTIONS.iter().flat_map(|option| ["-o", option]))
-        .arg("-L")
-        .arg(format!("127.0.0.1:{listen_port}:{target}:{target_port}"))
-        .args(["--", alias])
-        .stdin(Stdio::piped())
-        .stdout(writer.try_clone()?)
-        .stderr(writer);
-    // Its own group lets `end` and the watcher reach the proxies that ssh starts.
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    Ok((command.spawn()?, output))
-}
-
-fn end(mut child: Child) {
-    #[cfg(unix)]
-    let _ = rustix::process::kill_process_group(
-        rustix::process::Pid::from_child(&child),
-        rustix::process::Signal::KILL,
-    );
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
 /// What ssh said before `ready`.
 #[derive(Default)]
 struct Heard {
@@ -298,29 +254,7 @@ impl Heard {
     }
 
     fn failure(&self) -> ForwardFailure {
-        if let Some(reason) = self.refused {
-            return reason;
-        }
-        let errors = String::from_utf8_lossy(&self.tail).to_ascii_lowercase();
-        let says = |texts: &[&str]| texts.iter().any(|text| errors.contains(text));
-        if says(&[
-            "host key verification failed",
-            "remote host identification has changed",
-        ]) {
-            ForwardFailure::HostKey
-        } else if says(&["permission denied"]) {
-            ForwardFailure::Authentication
-        } else if says(&[
-            "could not resolve",
-            "timed out",
-            "connection refused",
-            "no route to host",
-            "network is unreachable",
-        ]) {
-            ForwardFailure::Unreachable
-        } else {
-            ForwardFailure::Failed
-        }
+        self.refused.unwrap_or_else(|| ssh::failure(&self.tail))
     }
 }
 

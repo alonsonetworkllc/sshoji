@@ -1,6 +1,6 @@
 use super::{
     running::Forwards,
-    types::{ForwardFailure, ForwardState, ForwardStatus},
+    types::{ForwardFailure, ForwardState, ForwardStatus, ForwardTest},
     use_cases::{edit, follow, start},
 };
 use crate::domains::{
@@ -115,26 +115,28 @@ fn passes_the_forward_to_ssh_as_separate_arguments() {
         assert_eq!(bench.next(), Some(STARTING));
         assert_eq!(bench.next(), Some(RUNNING));
         let arguments = fs::read_to_string(bench.folder.path().join("arguments")).unwrap();
-        let mut wanted = vec!["-N".to_owned(), "-T".into()];
+        let mut wanted = Vec::new();
         for option in [
             "BatchMode=yes",
-            "LogLevel=ERROR",
-            "ExitOnForwardFailure=no",
-            "ClearAllForwardings=no",
             "ConnectTimeout=10",
-            "ServerAliveInterval=15",
-            "ServerAliveCountMax=3",
             "ControlMaster=no",
             "ControlPath=none",
             "ForkAfterAuthentication=no",
             "ForwardAgent=no",
             "ForwardX11=no",
+            "LogLevel=ERROR",
+            "ExitOnForwardFailure=no",
+            "ClearAllForwardings=no",
+            "ServerAliveInterval=15",
+            "ServerAliveCountMax=3",
             "PermitLocalCommand=yes",
             "LocalCommand=echo; echo ready",
         ] {
-            wanted.extend(["-o".into(), option.into()]);
+            wanted.extend(["-o".to_owned(), option.into()]);
         }
         wanted.extend([
+            "-N".into(),
+            "-T".into(),
             "-L".into(),
             format!("127.0.0.1:{PORT}:{expected}:5432"),
             "--".into(),
@@ -142,6 +144,69 @@ fn passes_the_forward_to_ssh_as_separate_arguments() {
         ]);
         assert_eq!(arguments.lines().collect::<Vec<_>>(), wanted);
     }
+}
+
+#[test]
+fn tests_a_forward_by_what_ssh_says_about_its_target() {
+    const SIGNED_IN: &str = "debug1: channel_connect_stdio_fwd: db.internal:5432";
+    let refused = |reason: &str| format!("{SIGNED_IN}\nchannel 0: open failed: {reason}");
+    for (text, expected) in [
+        (
+            format!("{SIGNED_IN}\ndebug2: channel 0: open confirm rwindow 2097152 rmax 32768"),
+            ForwardTest::Success,
+        ),
+        (
+            refused("connect failed: Connection refused"),
+            ForwardTest::Refused,
+        ),
+        (
+            refused("connect failed: Name or service not known"),
+            ForwardTest::UnknownName,
+        ),
+        (
+            refused("connect failed: Temporary failure in name resolution"),
+            ForwardTest::UnknownName,
+        ),
+        (
+            refused("connect failed: Connection timed out"),
+            ForwardTest::NoAnswer,
+        ),
+        (
+            refused("administratively prohibited: open failed"),
+            ForwardTest::Forbidden,
+        ),
+        (SIGNED_IN.into(), ForwardTest::Failed),
+        // A jump host that cannot reach the server says nothing about the target.
+        (
+            "channel 0: open failed: connect failed: Connection refused".into(),
+            ForwardTest::Unreachable,
+        ),
+        (
+            "debug1: Next authentication method: publickey\nme@work: Permission denied (publickey)."
+                .into(),
+            ForwardTest::Authentication,
+        ),
+        (
+            "Host key verification failed.".into(),
+            ForwardTest::HostKey,
+        ),
+    ] {
+        let bench = Bench::new(&format!("cat <<'END'\n{text}\nEND"));
+        let found = bench.forwards.test("work", &forward("db.internal"));
+        assert_eq!(found, expected, "{text}");
+        assert_eq!(bench.forwards.statuses(), []);
+    }
+}
+
+#[test]
+fn a_test_without_an_answer_ends_with_its_ssh() {
+    let bench = Bench::with_limit(
+        "echo $$ > pid; echo 'debug1: channel_connect_stdio_fwd: db:1'; exec sleep 60",
+        Duration::from_millis(500),
+    );
+    let found = bench.forwards.test("work", &forward("db"));
+    assert_eq!(found, ForwardTest::NoAnswer);
+    assert!(gone(bench.pid("pid")));
 }
 
 #[test]

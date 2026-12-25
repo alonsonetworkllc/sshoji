@@ -191,6 +191,8 @@ Run the system `ssh` for each forward rather than the connection used for tests.
 
 Listen on `127.0.0.1` only. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when SSHUI quits. Tie each `ssh` to a pipe that SSHUI holds, so it also ends when SSHUI crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
 
+Test a forward with a separate `ssh -W`, which asks the server to open one connection to the target and needs no port on this Mac. Connecting to the forwarded port proves nothing, because `ssh` accepts it before the server tries the target. Only the debug output of `ssh` says whether the target answered, so read it for that and never store, log or return it.
+
 Saving forwards as `LocalForward` lines was rejected. Every connection to the host would then start all of them, and a second connection would find the ports taken.
 
 ### Browse and copy files

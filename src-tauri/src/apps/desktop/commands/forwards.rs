@@ -6,8 +6,8 @@ use super::workspace::with_report;
 use crate::domains::{
     forwards::{
         running::Forwards,
-        types::ForwardStatus,
-        use_cases::{edit, start},
+        types::{ForwardStatus, ForwardTest},
+        use_cases::{edit, find, start},
     },
     workspace::types::{Action, Workspace, WorkspaceError},
 };
@@ -64,6 +64,22 @@ pub async fn start_forward(
         start::execute(data, report, &app.state::<Arc<Forwards>>(), listen_port)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn test_forward(app: AppHandle, revision: String, listen_port: u16) -> ForwardTest {
+    let saved = with_report(app.clone(), revision, move |_, data, report| {
+        find::execute(data, report, listen_port)
+    });
+    let (alias, forward) = match saved.await {
+        Ok(saved) => saved,
+        Err(WorkspaceError::Stale) => return ForwardTest::Stale,
+        Err(_) => return ForwardTest::Failed,
+    };
+    // Outside `with_report`, so a slow server does not hold up other changes.
+    spawn_blocking(move || app.state::<Arc<Forwards>>().test(&alias, &forward))
+        .await
+        .unwrap_or(ForwardTest::Failed)
 }
 
 #[tauri::command]
