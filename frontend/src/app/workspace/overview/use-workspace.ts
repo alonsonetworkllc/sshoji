@@ -102,12 +102,14 @@ export function useWorkspace() {
         };
     }, [report, loading, keyVersion]);
 
-    const inventory = snapshot?.report === report ? snapshot?.inventory : undefined;
+    // The last keys stay listed while the next ones load, so a search or selection survives.
+    const inventory = snapshot?.inventory;
     const mappings = useMemo(() => indexKeys(report, inventory), [report, inventory]);
 
     return {
         hosts,
         inventory: !report && !loading ? null : inventory,
+        refreshing: snapshot?.report !== report,
         mappings,
         editingKey,
         setEditingKey,

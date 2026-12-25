@@ -3,7 +3,7 @@ import { emit, TauriEvent } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { ImportResult } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
@@ -583,4 +583,53 @@ it('resolves only selected conflicts by ID and never sends a source path or retr
         { id: 'other', name: 'other-key' },
     ]);
     expect(screen.queryByLabelText('New file name')).toBeNull();
+});
+
+it('keeps the key search while an outside config change loads', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    let revision = 'one';
+    let release = () => {};
+
+    const keys = () => ({
+        revision,
+        partial: false,
+        keys: [{ path: '~/.ssh/build-key', status: 'available', kind: 'private', links: [] }],
+    });
+
+    mockIPC(
+        (command) => {
+            if (command === 'read_workspace') return { machines: [], groups: [], keys: [] };
+
+            if (command === 'read_keys' && revision === 'one') return keys();
+
+            if (command === 'read_keys') return new Promise((resolve) => (release = () => resolve(keys())));
+
+            return { revision, status: 'empty', diagnostics: [], blocks: [] };
+        },
+        { shouldMockEvents: true },
+    );
+
+    try {
+        render(
+            <Providers>
+                <RouterProvider router={createAppRouter(createMemoryHistory({ initialEntries: ['/'] }))} />
+            </Providers>,
+        );
+
+        fireEvent.click(await screen.findByRole('tab', { name: 'Keys' }));
+
+        const search = await screen.findByRole('searchbox', { name: 'Search keys' });
+
+        await userEvent.type(search, 'build');
+        revision = 'two';
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+
+        expect(search.isConnected).toBe(true);
+        expect(screen.queryByText(/out of sync/)).toBeNull();
+        await act(async () => release());
+        expect(screen.getByDisplayValue('build')).toBe(search);
+    } finally {
+        vi.useRealTimers();
+    }
 });

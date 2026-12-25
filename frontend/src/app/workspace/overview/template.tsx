@@ -18,6 +18,7 @@ export function Workspace() {
     const {
         hosts,
         inventory,
+        refreshing,
         mappings,
         editingKey,
         setEditingKey,
@@ -99,6 +100,7 @@ export function Workspace() {
                                 importing={imports.choosing}
                                 report={hosts.report}
                                 inventory={hosts.loading ? undefined : inventory}
+                                refreshing={refreshing}
                                 onReload={hosts.reload}
                                 onSaved={hosts.saved}
                                 editing={!!hosts.session || hosts.organization.editing}

@@ -7,6 +7,8 @@ import type { Organization } from '@/app/hosts/list/use-organization';
 
 export interface KeyListProps {
     inventory: Inventory | null | undefined;
+    /** Newer keys are on their way, so a mismatch with the hosts is expected. */
+    refreshing?: boolean;
     report: HostReport | undefined;
     editing: boolean;
     onSaved: (result: SaveResult) => void;
@@ -21,16 +23,17 @@ export interface KeyListProps {
     activeGroup?: string;
 }
 
-export function useKeyList({ inventory, report, editing, onSaved, onReload, onEditingChange }: KeyListProps) {
+export function useKeyList({ inventory, refreshing, report, editing, onSaved, onReload, onEditingChange }: KeyListProps) {
     const [session, setSession] = useState<EditorSession>();
     const [generation, setGeneration] = useState(false);
     const [picker, setPicker] = useState<'ready' | 'choosing' | 'failed'>('ready');
     const [queue, setQueue] = useState<{ row: number; file: string; aliases: string[]; path: string }[]>([]);
     const [interrupted, setInterrupted] = useState(false);
-    const stale = !!inventory && inventory.revision !== report?.revision;
+    const current = inventory?.revision === report?.revision;
+    const stale = !!inventory && !current && !refreshing;
     const loading = inventory === undefined || picker === 'choosing';
     const disabled = editing || loading;
-    const editable = inventory && !disabled && !stale ? report : undefined;
+    const editable = inventory && !disabled && current ? report : undefined;
 
     async function choose(pick: () => Promise<boolean>) {
         setPicker('choosing');
