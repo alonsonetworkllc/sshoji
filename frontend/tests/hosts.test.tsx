@@ -209,6 +209,46 @@ it('keeps the group draft after a name conflict and closes only on a successful 
     expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+it('shows outside config changes by itself, but not over an open draft', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    const poll = () => act(() => vi.advanceTimersByTimeAsync(5000));
+
+    const read = (revision: string, alias: string): HostReport => ({
+        ...report,
+        revision,
+        createReason: null,
+        diagnostics: [],
+        blocks: [{ ...report.blocks[0], readOnly: null, aliases: [alias] }],
+    });
+
+    let current = read('one', 'first');
+
+    try {
+        mockIPC((command) => (command === 'read_workspace' ? emptyWorkspace : current));
+        openHosts();
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(screen.getByRole('button', { name: 'first' })).toBeDefined();
+
+        current = read('two', 'second');
+        await poll();
+        expect(screen.getByRole('button', { name: 'second' })).toBeDefined();
+        expect(screen.queryByRole('button', { name: 'first' })).toBeNull();
+
+        act(() => screen.getByRole('button', { name: 'New host' }).click());
+        current = read('three', 'third');
+        await poll();
+        expect(screen.queryByRole('button', { name: 'third' })).toBeNull();
+        expect(screen.getByLabelText('Alias')).toBeDefined();
+
+        act(() => screen.getByRole('button', { name: 'Cancel' }).click());
+        await poll();
+        expect(screen.getByRole('button', { name: 'third' })).toBeDefined();
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
 it('keeps SSH hosts visible when workspace storage fails', async () => {
     mockIPC((command) => (command === 'read_hosts' ? { ...report, diagnostics: [] } : Promise.reject('unavailable')));
     openHosts();

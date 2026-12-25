@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { readHosts, type ReadFailure } from '@/app/hosts/api';
+import { useConfigPolling } from '@/app/hosts/list/use-config-polling';
 import { useOrganization } from '@/app/hosts/list/use-organization';
 import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
 import { editorSession } from '@/app/hosts/list/session';
 
 const NOTICE_MS = 8000;
 
-export function useHostList() {
+export function useHostList(paused = false) {
     const [result, setResult] = useState<HostReport | ReadFailure>();
     const [loading, setLoading] = useState(true);
     const [session, setSession] = useState<EditorSession>();
@@ -39,6 +40,11 @@ export function useHostList() {
     }, [backup, session]);
 
     const report = typeof result === 'string' ? undefined : result;
+
+    const organization = useOrganization(report, loading);
+    const idle = !paused && !loading && !session && !organization.editing && !organization.saving;
+
+    useConfigPolling(result, idle, setResult);
 
     const [reset, setReset] = useState(0);
 
@@ -92,7 +98,7 @@ export function useHostList() {
         createReason: report?.createReason,
         status: typeof result === 'string' ? result : displayStatus(result),
         pending,
-        organization: useOrganization(report, loading),
+        organization,
         diagnostics: report?.diagnostics ?? [],
     };
 }

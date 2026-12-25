@@ -32,9 +32,9 @@ function indexKeys(report?: HostReport, inventory?: Inventory | null) {
 }
 
 export function useWorkspace() {
-    const hosts = useHostList();
-    const { report, loading } = hosts;
     const [editingKey, setEditingKey] = useState(false);
+    const hosts = useHostList(editingKey);
+    const { report, loading } = hosts;
     const [section, setSection] = useState('hosts');
     const [selectedPath, setSelectedPath] = useState<string>();
     const [selectedBlock, setSelectedBlock] = useState<HostBlock>();
