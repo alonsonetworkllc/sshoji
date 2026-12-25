@@ -40,6 +40,10 @@ interface DataTableProps<Data extends RowData> {
     editingId?: string;
     locked?: boolean;
     selectedId?: string;
+    /** A new value reveals the selected row again, even when a search hides it. */
+    request?: object;
+    /** `passing` is set while the user moves through rows or extends a selection. */
+    onSelect?: (id: string, passing: boolean) => void;
     wrapRow?: (item: Data, button: ReactNode) => ReactNode;
 }
 
@@ -61,6 +65,8 @@ export function DataTable<Data extends RowData>({
     editingId,
     locked,
     selectedId,
+    request,
+    onSelect,
     wrapRow,
 }: DataTableProps<Data>) {
     const entries = useRef(new Map<string, { kind: 'host' | 'key'; id: string }>());
@@ -77,21 +83,37 @@ export function DataTable<Data extends RowData>({
         enableMultiRowSelection: true,
     });
 
-    const lastRequested = useRef<string | undefined>(undefined);
+    const chosen = useRef<string | undefined>(undefined);
+    const seen = useRef<{ id?: string; request?: object }>({});
 
     useLayoutEffect(() => {
-        if (lastRequested.current === selectedId) return;
+        const requested = request !== undefined && request !== seen.current.request;
+        const changed = selectedId !== seen.current.id;
 
-        lastRequested.current = selectedId;
+        // Returning to an answered request must not clear a search made since.
+        seen.current = { id: selectedId, request: request ?? seen.current.request };
 
-        if (selectedId === undefined) return;
+        // The caller repeats a row chosen here, which needs nothing more.
+        if (!requested && (!changed || selectedId === chosen.current)) return;
 
-        table.setGlobalFilter('');
-        table.setRowSelection({ [selectedId]: true });
-        setActiveId(selectedId);
+        chosen.current = selectedId;
         anchor.current = selectedId;
+        setActiveId(selectedId);
+        table.setRowSelection(selectedId === undefined ? {} : { [selectedId]: true });
+
+        if (selectedId === undefined) {
+            reveal.current = table.getRowModel().rows[0]?.id;
+
+            return;
+        }
+
+        // A row outside this group must not take the focus when it is listed again.
+        if (!table.getCoreRowModel().rowsById[selectedId]) return;
+
+        if (requested || !table.getRowModel().rowsById[selectedId]) table.setGlobalFilter('');
+
         reveal.current = selectedId;
-    }, [selectedId, table]);
+    }, [selectedId, request, table]);
 
     const query: string = table.state.globalFilter ?? '';
     const rows = table.getRowModel().rows;
@@ -124,7 +146,7 @@ export function DataTable<Data extends RowData>({
 
         button?.scrollIntoView?.({ block: 'nearest' });
         button?.focus({ preventScroll: true });
-    }, [active]);
+    });
 
     function rangeTo(id: string) {
         const visible = rows.map((row) => row.id);
@@ -135,7 +157,14 @@ export function DataTable<Data extends RowData>({
         return visible.slice(Math.min(start, end), Math.max(start, end) + 1);
     }
 
-    function select(id: string, shift = false, toggle = false) {
+    function activate(id: string, passing: boolean) {
+        setActiveId(id);
+        chosen.current = id;
+        reveal.current = undefined;
+        onSelect?.(id, passing);
+    }
+
+    function select(id: string, shift = false, toggle = false, browsing = false) {
         if (shift) {
             anchor.current ??= active?.id;
             table.setRowSelection(Object.fromEntries(rangeTo(id).map((key) => [key, true])));
@@ -147,11 +176,11 @@ export function DataTable<Data extends RowData>({
             if (selected[id] && Object.keys(selected).length > 1) {
                 delete selected[id];
 
-                const next = id === active?.id ? Object.keys(selected)[0] : active?.id;
+                const next = id === active?.id || !active ? Object.keys(selected)[0] : active.id;
 
                 table.setRowSelection(selected);
                 anchor.current = next;
-                setActiveId(next);
+                activate(next, true);
 
                 return;
             }
@@ -164,7 +193,7 @@ export function DataTable<Data extends RowData>({
             anchor.current = id;
         }
 
-        setActiveId(id);
+        activate(id, shift || toggle || browsing);
     }
 
     const selectedCount = Object.keys(table.state.rowSelection).length;
@@ -202,7 +231,10 @@ export function DataTable<Data extends RowData>({
                         label={search}
                         placeholder={placeholder}
                         value={query}
-                        onChange={(value) => table.setGlobalFilter(value)}
+                        onChange={(value) => {
+                            reveal.current = undefined;
+                            table.setGlobalFilter(value);
+                        }}
                         onKeyDown={(event) => {
                             if (event.key === 'Escape') table.setGlobalFilter('');
 

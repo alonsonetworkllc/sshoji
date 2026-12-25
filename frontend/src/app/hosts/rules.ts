@@ -10,6 +10,22 @@ export function isConcrete({ kind, aliases }: HostBlock) {
     return kind === 'host' && aliases.length === 1 && !isPattern(aliases[0]);
 }
 
+/** Names each block by its content, so a block keeps its ID when the file is read again. */
+export function blockIds(blocks: readonly HostBlock[]) {
+    const seen = new Map<string, number>();
+
+    return new Map(
+        blocks.map((block) => {
+            const source = JSON.stringify([block.file, block.kind, block.aliases]);
+            const occurrence = seen.get(source) ?? 0;
+
+            seen.set(source, occurrence + 1);
+
+            return [block, `${source}:${occurrence}`];
+        }),
+    );
+}
+
 /** Keys a host uses without declaring them itself. */
 export function inheritedKeys(mappings: MappedKey[] = [], declared: string[]) {
     return mappings.filter(({ link }) => link.origin !== 'explicit' && !declared.includes(link.declared));

@@ -553,14 +553,14 @@ it('follows a changed selected key path without losing the list', async () => {
     };
     const view = render(
         <Providers>
-            <KeyList {...props} selectedPath={key.path} />
+            <KeyList {...props} selectedKey={`false:${key.path}`} />
         </Providers>,
     );
 
     expect(button(key.path).getAttribute('aria-pressed')).toBe('true');
     view.rerender(
         <Providers>
-            <KeyList {...props} selectedPath="/tmp/other" />
+            <KeyList {...props} selectedKey="false:/tmp/other" />
         </Providers>,
     );
     await waitFor(() => expect(button('/tmp/other').getAttribute('aria-pressed')).toBe('true'));

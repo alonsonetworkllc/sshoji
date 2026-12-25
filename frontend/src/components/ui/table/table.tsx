@@ -10,7 +10,8 @@ interface TableProps<Features extends TableFeatures, Data extends RowData> {
     describe?: (item: Data) => string;
     selected: string;
     selection: Readonly<Record<string, boolean>>;
-    select: (id: string, shift: boolean, toggle: boolean) => void;
+    /** `browsing` is set while the keyboard moves through the rows. */
+    select: (id: string, shift: boolean, toggle: boolean, browsing?: boolean) => void;
     wrapRow?: (item: Data, button: ReactNode, rowId: string) => ReactNode;
 }
 
@@ -52,7 +53,7 @@ export function Table<Features extends TableFeatures, Data extends RowData>({
 
         if (!row) return;
 
-        select(row.id, event.shiftKey, false);
+        select(row.id, event.shiftKey, false, true);
         event.currentTarget.closest('tbody')?.rows[next]?.querySelector('button')?.focus();
     }
 

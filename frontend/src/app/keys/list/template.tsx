@@ -48,6 +48,7 @@ export function KeyList(props: KeyListProps) {
             {generation && <GenerateKey trigger={trigger} refreshKeys={props.refreshKeys} close={closeGeneration} />}
             <section className="keys" aria-busy={loading} {...browser}>
                 <SectionHeader
+                    navigation={props.navigation}
                     title={t('keys.title')}
                     total={inventory?.keys.length}
                     note={
@@ -84,7 +85,9 @@ export function KeyList(props: KeyListProps) {
                         onOpenHost={props.onOpenHost}
                         refreshKeys={props.refreshKeys}
                         disabled={disabled}
-                        selectedPath={props.selectedPath}
+                        selectedKey={props.selectedKey}
+                        request={props.request}
+                        onSelect={props.onSelect}
                         organization={props.organization}
                         activeGroup={props.activeGroup}
                     />

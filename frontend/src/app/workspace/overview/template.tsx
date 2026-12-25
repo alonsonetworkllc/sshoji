@@ -9,6 +9,7 @@ import { ImportResults } from '@/app/keys/import/template';
 import { useImports } from '@/app/keys/import/use-imports';
 import { KeyList } from '@/app/keys/list/template';
 import { About } from '@/app/workspace/overview/components/about';
+import { PlaceButtons } from '@/app/workspace/overview/components/place-buttons';
 import { SettingsButton } from '@/app/workspace/settings/template';
 import { useWorkspace } from '@/app/workspace/overview/use-workspace';
 import { useLocalize } from '@/core/providers';
@@ -25,27 +26,33 @@ export function Workspace() {
         editingKey,
         setEditingKey,
         refreshKeys,
-        section,
+        place,
+        visit,
+        back,
+        forward,
         filesOpened,
         navigate,
         openKey,
         openHost,
-        selectedPath,
-        selectedBlock,
         activeGroup,
-        filterHosts,
-        filterKeys,
         version,
     } = useWorkspace();
 
     const imports = useImports(refreshKeys);
     const [collapsed, setCollapsed] = useState(false);
     const toggleLabel = t(collapsed ? 'app.showSidebar' : 'app.hideSidebar');
+    const linked = place.linked ? place : undefined;
+    const { editing, saving } = hosts.organization;
+
+    // Leaving would discard unsaved edits.
+    const navigation = (
+        <PlaceButtons back={back} forward={forward} disabled={!!hosts.session || editing || saving || editingKey} />
+    );
 
     return (
         <main className="workspace">
             <SidebarTabs
-                active={section}
+                active={place.section}
                 onSelect={navigate}
                 collapsed={collapsed}
                 sidebarToggle={
@@ -70,7 +77,13 @@ export function Workspace() {
                 sections={[
                     {
                         value: 'hosts',
-                        navigation: <GroupFilters hosts={hosts} editingKey={editingKey} onSelect={filterHosts} />,
+                        navigation: (
+                            <GroupFilters
+                                hosts={hosts}
+                                editingKey={editingKey}
+                                onSelect={(hostGroup) => visit({ hostGroup })}
+                            />
+                        ),
                         label: t('hosts.title'),
                         icon: <Server aria-hidden="true" />,
                         content: (
@@ -80,7 +93,10 @@ export function Workspace() {
                                 editingKey={editingKey}
                                 inventory={inventory}
                                 onOpenKey={openKey}
-                                selectedBlock={selectedBlock}
+                                selectedHost={place.host}
+                                request={place.section === 'hosts' ? linked : undefined}
+                                onSelect={(host, passing) => visit({ host }, passing)}
+                                navigation={navigation}
                             />
                         ),
                         keepMounted: true,
@@ -92,14 +108,17 @@ export function Workspace() {
                                 hosts={hosts}
                                 editingKey={editingKey}
                                 keys={{ selected: activeGroup }}
-                                onSelect={filterKeys}
+                                onSelect={(keyGroup) => visit({ keyGroup })}
                             />
                         ),
                         label: t('keys.title'),
                         icon: <KeyRound aria-hidden="true" />,
                         content: (
                             <KeyList
-                                selectedPath={selectedPath}
+                                selectedKey={place.key}
+                                request={place.section === 'keys' ? linked : undefined}
+                                onSelect={(key, passing) => visit({ key }, passing)}
+                                navigation={navigation}
                                 onOpenHost={openHost}
                                 activeGroup={activeGroup}
                                 organization={hosts.organization}
@@ -122,7 +141,12 @@ export function Workspace() {
                         label: t('files.title'),
                         icon: <Folder aria-hidden="true" />,
                         content: filesOpened && (
-                            <Files report={hosts.report} mappings={mappings} workspace={hosts.organization.workspace} />
+                            <Files
+                                report={hosts.report}
+                                mappings={mappings}
+                                workspace={hosts.organization.workspace}
+                                navigation={navigation}
+                            />
                         ),
                         keepMounted: true,
                     },

@@ -20,6 +20,11 @@ export const en = {
     editor,
     validation: { invalid: 'Check this value.' },
     app: {
+        places: 'Back and forward',
+        back: 'Back',
+        backHint: 'Back (⌘[ or ⌥←)',
+        forward: 'Forward',
+        forwardHint: 'Forward (⌘] or ⌥→)',
         hideSidebar: 'Hide sidebar',
         showSidebar: 'Show sidebar',
         total: 'Total',

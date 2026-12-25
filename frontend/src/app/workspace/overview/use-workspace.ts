@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { getVersion } from '@tauri-apps/api/app';
 import { useHostList } from '@/app/hosts/list/use-host-list';
+import { blockIds } from '@/app/hosts/rules';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
 import { readKeys } from '@/app/keys/api';
+import { keyId } from '@/app/keys/rules';
 import type { Inventory, KeyEntry, KeyLink } from '@/app/keys/types';
+import { usePlaces } from '@/app/workspace/overview/use-places';
 
 export interface MappedKey {
     key: KeyEntry;
@@ -33,13 +36,11 @@ function indexKeys(report?: HostReport, inventory?: Inventory | null) {
 
 export function useWorkspace() {
     const [editingKey, setEditingKey] = useState(false);
-    const hosts = useHostList(editingKey);
+    const { place, visit, back, forward } = usePlaces();
+    const { section, keyGroup } = place;
+    const hosts = useHostList(editingKey, place.hostGroup);
     const { report, loading } = hosts;
-    const [section, setSection] = useState('hosts');
     const [filesOpened, setFilesOpened] = useState(false);
-    const [selectedPath, setSelectedPath] = useState<string>();
-    const [selectedBlock, setSelectedBlock] = useState<HostBlock>();
-    const [keyGroup, setKeyGroup] = useState('');
     const [version, setVersion] = useState<string>();
     const groups = hosts.organization.workspace?.groups;
 
@@ -57,35 +58,21 @@ export function useWorkspace() {
     }, []);
 
     function navigate(next: string) {
-        setSection(next);
+        visit({ section: next });
         setFilesOpened(filesOpened || next === 'files');
-        setSelectedPath(undefined);
-        setSelectedBlock(undefined);
-    }
-
-    // Choosing a group ends the link's request, or showing its row again would reselect it.
-    function filterHosts(group: string) {
-        hosts.organization.setFilter(group);
-        setSelectedBlock(undefined);
-    }
-
-    function filterKeys(group: string) {
-        setKeyGroup(group);
-        setSelectedPath(undefined);
     }
 
     function openKey(path: string) {
-        setSection('keys');
-        setKeyGroup('');
-        setSelectedPath(path);
-        setSelectedBlock(undefined);
+        const entries = inventory?.keys.filter((entry) => entry.path === path) ?? [];
+        const entry = entries.find(({ status }) => status !== 'unresolved') ?? entries[0];
+
+        visit({ section: 'keys', keyGroup: '', key: entry && keyId(entry), linked: true });
     }
 
     function openHost(block: HostBlock) {
-        setSection('hosts');
-        hosts.organization.setFilter('');
-        setSelectedBlock(block);
-        setSelectedPath(undefined);
+        const host = blockIds(hosts.organization.blocks).get(block);
+
+        visit({ section: 'hosts', hostGroup: '', host, linked: true });
     }
 
     const [snapshot, setSnapshot] = useState<{ report: HostReport; inventory: Inventory | null }>();
@@ -116,16 +103,15 @@ export function useWorkspace() {
         editingKey,
         setEditingKey,
         refreshKeys,
-        section,
+        place,
+        visit,
+        back,
+        forward,
         filesOpened,
         navigate,
         openKey,
         openHost,
-        selectedPath,
-        selectedBlock,
         activeGroup,
-        filterHosts,
-        filterKeys,
         version,
     };
 }

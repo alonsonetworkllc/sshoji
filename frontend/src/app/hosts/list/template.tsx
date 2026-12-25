@@ -1,4 +1,5 @@
 import { Check, FileText, Plus, TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { Organize } from '@/app/workspace/organize/template';
 import { AnimatePresence } from 'motion/react';
@@ -6,7 +7,6 @@ import * as m from 'motion/react-m';
 import { HostTable } from '@/app/hosts/list/components/table';
 import type { useHostList } from '@/app/hosts/list/use-host-list';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
-import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
 import { fadeIn, snap } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
@@ -21,10 +21,13 @@ interface Props {
     editingKey?: boolean;
     inventory?: Inventory | null;
     onOpenKey?: (path: string) => void;
-    selectedBlock?: HostBlock;
+    selectedHost?: string;
+    request?: object;
+    onSelect?: (id: string, passing: boolean) => void;
+    navigation?: ReactNode;
 }
 
-export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, selectedBlock }: Props) {
+export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, navigation, ...selection }: Props) {
     const { t } = useLocalize();
 
     const {
@@ -54,7 +57,13 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
             {standalone && <HostEditor session={standalone} onCancel={cancel} onSaved={saved} />}
             {managing && local && <Organize {...local} machine={null} onClose={() => manage(false)} />}
             <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
-                <SectionHeader title={t('hosts.title')} total={blocks.length} onReload={reload} disabled={locked}>
+                <SectionHeader
+                    navigation={navigation}
+                    title={t('hosts.title')}
+                    total={blocks.length}
+                    onReload={reload}
+                    disabled={locked}
+                >
                     {canCreate && (
                         <IconButton label={t('hosts.newHost')} onClick={create} disabled={locked}>
                             <Plus aria-hidden="true" />
@@ -130,7 +139,7 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
                         loading={loading || !!editingKey || !!standalone}
                         inventory={inventory}
                         onOpenKey={onOpenKey}
-                        selectedBlock={selectedBlock}
+                        {...selection}
                         onDelete={hosts.reviewDeletion}
                         organization={index}
                         mappings={mappings}

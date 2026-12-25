@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { previewTrashKey } from '@/app/keys/api';
 import { isPattern } from '@/app/hosts/rules';
-import { literalIdentity } from '@/app/keys/rules';
+import { keyId, literalIdentity } from '@/app/keys/rules';
 import { AssignDialog } from './assign-dialog';
 import { TrashDialog, type TrashRequest } from './trash-dialog';
 import { keyColumns } from '../columns';
@@ -20,7 +20,9 @@ interface Props extends Omit<MappingActions, 'assign'> {
     entries: KeyEntry[];
     refreshKeys: () => void;
     disabled: boolean;
-    selectedPath?: string;
+    selectedKey?: string;
+    request?: object;
+    onSelect?: (id: string, passing: boolean) => void;
     organization?: Organization;
     activeGroup?: string;
 }
@@ -33,7 +35,9 @@ export function KeyTable({
     onOpenHost,
     refreshKeys,
     disabled,
-    selectedPath,
+    selectedKey,
+    request,
+    onSelect,
     organization,
     activeGroup,
 }: Props) {
@@ -83,10 +87,6 @@ export function KeyTable({
 
     const columns = useMemo(() => keyColumns(metadata, groups, activeGroup), [metadata, groups, activeGroup]);
 
-    const selected =
-        visible.find((entry) => entry.path === selectedPath && entry.status !== 'unresolved') ??
-        visible.find((entry) => entry.path === selectedPath);
-
     return (
         <>
             <DataTable<KeyEntry>
@@ -97,8 +97,10 @@ export function KeyTable({
                 empty={t('keys.empty')}
                 of={t('hosts.of')}
                 selectedLabel={t('keys.selected')}
-                identify={(entry) => `${entry.status === 'unresolved'}:${entry.path}`}
-                selectedId={selected && `${selected.status === 'unresolved'}:${selected.path}`}
+                identify={keyId}
+                selectedId={selectedKey}
+                request={request}
+                onSelect={onSelect}
                 name={(entry) => entry.path}
                 describe={(entry) => (entry.reason ? t(`keys.reason.${entry.reason}`) : '')}
                 wrapRow={(entry, button) => {

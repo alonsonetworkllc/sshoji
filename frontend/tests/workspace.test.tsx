@@ -16,6 +16,170 @@ afterEach(async () => {
     clearMocks();
 });
 
+async function openPlaces() {
+    const file = '~/.ssh/config';
+
+    mockIPC((command) => {
+        if (command === 'read_keys') {
+            const keys = ['~/.ssh/k1', '~/.ssh/k2'].map((path) => ({
+                path,
+                kind: 'private',
+                status: 'ready',
+                links: [{ row: 0, alias: 'one', declared: path, origin: 'explicit' }],
+            }));
+
+            return { revision: 'rev', partial: false, keys };
+        }
+        if (command === 'read_workspace') {
+            const machines = ['one', 'two', 'three'].map((alias) => ({
+                ...unused,
+                file,
+                attached: true,
+                id: alias,
+                alias,
+                description: '',
+                icon: '',
+                color: '',
+                groups: alias === 'three' ? ['g'] : [],
+                annotations: [],
+            }));
+
+            return { machines, groups: [{ id: 'g', name: 'Production' }] };
+        }
+        if (command !== 'read_hosts') return Promise.reject('unavailable');
+
+        return {
+            revision: 'rev',
+            status: 'ready',
+            diagnostics: [],
+            createReason: null,
+            blocks: ['one', 'two', 'three'].map((alias, line) => ({
+                kind: 'host',
+                file,
+                line,
+                aliases: [alias],
+                settings: [],
+                conditions: [],
+                readOnly: null,
+            })),
+        };
+    });
+
+    render(
+        <Providers>
+            <RouterProvider router={createAppRouter(createMemoryHistory({ initialEntries: ['/'] }))} />
+        </Providers>,
+    );
+    await screen.findByRole('button', { name: /Production/ }, { timeout: 4000 });
+
+    return {
+        user: userEvent.setup(),
+        row: (name: string) => screen.getByRole('button', { name }),
+        go: (name: 'Back' | 'Forward') => screen.getByRole<HTMLButtonElement>('button', { name }),
+        shown: (name: string) => expect(screen.getByRole('region', { name })).toBeDefined(),
+        section: (name: string) => expect(screen.getByRole('tab', { name }).getAttribute('aria-selected')).toBe('true'),
+    };
+}
+
+it('goes back and forward through hosts, groups and sections', async () => {
+    const { user, row, go, shown, section } = await openPlaces();
+
+    expect([go('Back').disabled, go('Forward').disabled]).toEqual([true, true]);
+    await user.click(row('two'));
+    await user.click(screen.getByRole('button', { name: /Production/ }));
+    shown('three');
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    section('Keys');
+
+    await user.click(go('Back'));
+    section('Hosts');
+    shown('three');
+    await user.keyboard('{Meta>}[[{/Meta}');
+    shown('two');
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    shown('one');
+    expect(document.activeElement).toBe(row('one'));
+    expect(go('Back').disabled).toBe(true);
+
+    await user.keyboard('{Meta>}]{/Meta}');
+    shown('two');
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    shown('three');
+    await user.click(go('Forward'));
+    section('Keys');
+    expect(go('Forward').disabled).toBe(true);
+
+    await user.click(go('Back'));
+    await user.click(screen.getByRole('tab', { name: 'Files' }));
+    expect(go('Forward').disabled).toBe(true);
+});
+
+it('counts a walk through the list as one step and keeps the search', async () => {
+    const { user, row, go, shown } = await openPlaces();
+
+    await user.click(row('two'));
+    await user.click(row('one'));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    shown('three');
+    await user.click(go('Back'));
+    shown('two');
+
+    const search = screen.getByRole('searchbox');
+
+    await user.type(search, 'o');
+    await user.click(row('one'));
+    await user.click(go('Back'));
+    shown('two');
+    expect(search).toHaveProperty('value', 'o');
+});
+
+it('keeps a search made after a link opened the host', async () => {
+    const { user, go, shown } = await openPlaces();
+
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    await user.click(await screen.findByRole('button', { name: /^one/ }));
+    shown('one');
+
+    const search = screen.getByRole('searchbox');
+
+    await user.type(search, 'one');
+    await user.click(screen.getByRole('tab', { name: 'Files' }));
+    await user.click(go('Back'));
+    shown('one');
+    expect(search).toHaveProperty('value', 'one');
+});
+
+it('leaves the focus in the search after going forward to a row', async () => {
+    const { user, row, go, shown } = await openPlaces();
+
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    await user.click(row('~/.ssh/k1'));
+    await user.click(go('Back'));
+    await user.click(go('Forward'));
+    expect(document.activeElement).toBe(row('~/.ssh/k1'));
+
+    const search = screen.getByRole('searchbox');
+
+    await user.type(search, 'k2');
+    shown('~/.ssh/k2');
+    await user.clear(search);
+    expect(document.activeElement).toBe(search);
+});
+
+it('leaves Option with an arrow to text and stays put while an edit is unsaved', async () => {
+    const { user, row, go, shown } = await openPlaces();
+
+    await user.click(row('two'));
+    await user.click(screen.getByRole('searchbox'));
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    shown('two');
+
+    await user.click(screen.getAllByRole('button', { name: 'New host' })[0]);
+    expect(go('Back').disabled).toBe(true);
+    await user.keyboard('{Meta>}[[{/Meta}');
+    expect(screen.queryByRole('region', { name: 'one' })).toBeNull();
+});
+
 it.each([['alpha'], ['beta', 'alpha', '!excluded']])(
     'updates only the chosen machine’s appearance for %s',
     async (...aliases) => {

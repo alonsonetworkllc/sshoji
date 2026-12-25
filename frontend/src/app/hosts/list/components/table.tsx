@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import type { useHostList } from '../use-host-list';
 import { Inspector } from './inspector';
 import { HostSymbol } from './host-symbol';
-import { isConcrete } from '@/app/hosts/rules';
+import { blockIds, isConcrete } from '@/app/hosts/rules';
 import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
 import { Forwards } from '@/app/connections/forwards/template';
@@ -27,7 +27,9 @@ interface Props {
     mappings?: KeyMappings;
     inventory?: Inventory | null;
     onOpenKey?: (path: string) => void;
-    selectedBlock?: HostBlock;
+    selectedHost?: string;
+    request?: object;
+    onSelect?: (id: string, passing: boolean) => void;
     onDelete: (row: number) => void;
 }
 
@@ -39,7 +41,9 @@ export function HostTable({
     mappings,
     inventory,
     onOpenKey,
-    selectedBlock,
+    selectedHost,
+    request,
+    onSelect,
     onDelete,
 }: Props) {
     const { report, session, reset, forwards } = hosts;
@@ -57,9 +61,7 @@ export function HostTable({
             forwards.filter(({ state }) => state === 'running').map(({ listenPort }) => listenPort),
         );
 
-        const occurrences = new Map<string, number>();
-
-        for (const block of blocks) {
+        for (const [block, id] of blockIds(blocks)) {
             const aliases = organization.group
                 ? block.aliases.filter((alias) => organization.aliases.has(alias))
                 : block.aliases;
@@ -71,12 +73,6 @@ export function HostTable({
                     ? t('hosts.allHosts')
                     : aliases.join(' ') || t(block.kind === 'match' ? 'hosts.match' : 'hosts.global');
 
-            const source = JSON.stringify([block.file, block.kind, block.aliases]);
-            const occurrence = occurrences.get(source) ?? 0;
-
-            occurrences.set(source, occurrence + 1);
-
-            const id = `${source}:${occurrence}`;
             let identities = mappings?.get(block);
 
             if (organization.group)
@@ -130,7 +126,9 @@ export function HostTable({
             }
             name={(row) => row.name}
             editingId={selected != null ? rows.find((row) => row.block === report?.blocks[selected])?.id : undefined}
-            selectedId={selectedBlock && rows.find((row) => row.block === selectedBlock)?.id}
+            selectedId={selectedHost}
+            request={request}
+            onSelect={onSelect}
             locked={editing || session?.row === null}
             detailOverrideLabel={t('editor.create')}
             detailOverride={

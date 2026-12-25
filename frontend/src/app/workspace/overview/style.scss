@@ -79,6 +79,11 @@
             background: var(--glass-control);
             box-shadow: var(--glass-shadow);
         }
+
+        .places {
+            flex: none;
+            margin-inline: 0 var(--space-2);
+        }
     }
 
     .window-controls button,

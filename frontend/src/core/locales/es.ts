@@ -20,6 +20,11 @@ export const es: Strings = {
     editor,
     validation: { invalid: 'Revisa este valor.' },
     app: {
+        places: 'Atrás y adelante',
+        back: 'Atrás',
+        backHint: 'Atrás (⌘[ o ⌥←)',
+        forward: 'Adelante',
+        forwardHint: 'Adelante (⌘] o ⌥→)',
         hideSidebar: 'Ocultar barra lateral',
         showSidebar: 'Mostrar barra lateral',
         total: 'Total',

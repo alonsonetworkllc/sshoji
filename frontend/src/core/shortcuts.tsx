@@ -10,11 +10,24 @@ export interface Keypress {
 export interface Shortcuts {
     save: Keypress;
     cancel: Keypress;
+    back: Keypress;
+    forward: Keypress;
 }
 
 interface Binding {
     keys: string;
     matches: (event: KeyboardEvent) => boolean;
+}
+
+/** Command with a bracket or Option with an arrow. In text, Option with an arrow moves by word. */
+function travels({ key, metaKey, ctrlKey, altKey, shiftKey, target }: KeyboardEvent, bracket: string, arrow: string) {
+    if (ctrlKey || shiftKey) return false;
+
+    if (metaKey) return !altKey && key === bracket;
+
+    const typing = target instanceof Element && target.closest('input, textarea, [contenteditable="true"]');
+
+    return altKey && key === arrow && !typing;
 }
 
 export const bindings: Record<keyof Shortcuts, Binding> = {
@@ -27,6 +40,14 @@ export const bindings: Record<keyof Shortcuts, Binding> = {
         keys: 'Escape',
         matches: ({ key, metaKey, ctrlKey, altKey, shiftKey }) =>
             key === 'Escape' && !metaKey && !ctrlKey && !altKey && !shiftKey,
+    },
+    back: {
+        keys: 'Meta+[ Alt+ArrowLeft',
+        matches: (event) => travels(event, '[', 'ArrowLeft'),
+    },
+    forward: {
+        keys: 'Meta+] Alt+ArrowRight',
+        matches: (event) => travels(event, ']', 'ArrowRight'),
     },
 };
 
@@ -62,6 +83,16 @@ function onKeyDown(event: KeyboardEvent) {
 
         // Holding the keys must not open a review and then approve it.
         if (!event.repeat) send('save', target);
+    }
+
+    for (const name of ['back', 'forward'] as const) {
+        if (!bindings[name].matches(event) || target?.closest('[role="menu"]')) continue;
+
+        event.preventDefault();
+        // The arrows also open and close folders.
+        event.stopPropagation();
+
+        if (!event.repeat) send(name, target);
     }
 
     // Open dialogs and menus close themselves on Escape.

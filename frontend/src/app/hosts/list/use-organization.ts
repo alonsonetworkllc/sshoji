@@ -28,13 +28,12 @@ export interface Organization {
     editing: boolean;
     index: OrganizationIndex;
     blocks: HostReport['blocks'];
-    setFilter: (filter: string) => void;
     change: (action: WorkspaceAction, committed?: () => void, refused?: (error: unknown) => void) => void;
     saving: boolean;
     error: WorkspaceError | null;
 }
 
-export function useOrganization(report: HostReport | undefined, loading: boolean): Organization {
+export function useOrganization(report: HostReport | undefined, loading: boolean, filter: string): Organization {
     const [snapshot, setSnapshot] = useState<{ report: HostReport; workspace: Workspace | null }>();
     const [managing, manage] = useState(false);
     const [drafts, setDrafts] = useState(0);
@@ -45,7 +44,6 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
         return () => setDrafts((count) => count - 1);
     }, []);
 
-    const [filter, setFilter] = useState('');
     const [state, send] = useMachine(organization);
     const saving = state.matches('saving');
 
@@ -128,7 +126,6 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
         editing: managing || drafts > 0,
         index,
         blocks,
-        setFilter,
         change,
         saving,
         error: state.context.error,

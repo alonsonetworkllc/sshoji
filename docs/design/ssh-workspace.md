@@ -26,7 +26,7 @@ The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file 
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to move through the list. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. SSHUI checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
+Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to move through the list. **Back** and **Forward** return to earlier sections, groups and selected items. They are off while an edit is unsaved. Visited places are kept in memory until the app closes. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. SSHUI checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 

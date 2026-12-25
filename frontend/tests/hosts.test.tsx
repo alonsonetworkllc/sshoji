@@ -1,6 +1,7 @@
 import { clearMocks } from '@tauri-apps/api/mocks';
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
 import { mockIPC, unused } from './ipc';
@@ -260,10 +261,11 @@ it('keeps SSH hosts visible when workspace storage fails', async () => {
 });
 
 function HostBrowser() {
-    const hosts = useHostList();
+    const [group, setGroup] = useState('');
+    const hosts = useHostList(false, group);
     return (
         <>
-            <GroupFilters hosts={hosts} onSelect={hosts.organization.setFilter} />
+            <GroupFilters hosts={hosts} onSelect={setGroup} />
             <HostList hosts={hosts} />
         </>
     );

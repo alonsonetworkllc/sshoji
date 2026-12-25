@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CopyQuestion } from '@/app/files/components/copy-question';
 import { FilePane } from '@/app/files/components/pane';
 import { TransferBar } from '@/app/files/components/transfer-bar';
@@ -13,9 +14,10 @@ interface Props {
     report: HostReport | undefined;
     mappings: KeyMappings;
     workspace: Workspace | null | undefined;
+    navigation?: ReactNode;
 }
 
-export function Files({ report, mappings, workspace }: Props) {
+export function Files({ report, mappings, workspace, navigation }: Props) {
     const { t } = useLocalize();
     const files = useFiles(report);
     const { left, right, copy, question, copying } = files;
@@ -24,6 +26,7 @@ export function Files({ report, mappings, workspace }: Props) {
     return (
         <section className="files" aria-label={t('files.title')}>
             <SectionHeader
+                navigation={navigation}
                 title={t('files.title')}
                 disabled={!left.location && !right.location}
                 onReload={() => {

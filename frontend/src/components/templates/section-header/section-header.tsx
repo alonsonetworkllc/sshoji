@@ -4,6 +4,8 @@ import { IconButton } from '@/components/ui/button/icon-button';
 import { useLocalize } from '@/core/providers';
 
 interface Props {
+    /** Shown before the title. */
+    navigation?: ReactNode;
     title: string;
     total?: number;
     /** Shown between the title and the actions. */
@@ -14,11 +16,12 @@ interface Props {
 }
 
 /** The bar above each sidebar section. It also moves the window. */
-export function SectionHeader({ title, total, note, onReload, disabled, children }: Props) {
+export function SectionHeader({ navigation, title, total, note, onReload, disabled, children }: Props) {
     const { t } = useLocalize();
 
     return (
         <header className="toolbar section-header" data-tauri-drag-region="">
+            {navigation}
             <div className="section-title" data-tauri-drag-region="">
                 <h1 data-tauri-drag-region="">{title}</h1>
                 {total !== undefined && (

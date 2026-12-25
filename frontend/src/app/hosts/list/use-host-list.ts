@@ -10,7 +10,7 @@ import { useSettings } from '@/app/workspace/settings/use-settings';
 
 const NOTICE_MS = 8000;
 
-export function useHostList(paused = false) {
+export function useHostList(paused = false, group = '') {
     const [result, setResult] = useState<HostReport | ReadFailure>();
     const [loading, setLoading] = useState(true);
     const [session, setSession] = useState<EditorSession>();
@@ -44,7 +44,7 @@ export function useHostList(paused = false) {
 
     const report = typeof result === 'string' ? undefined : result;
 
-    const organization = useOrganization(report, loading);
+    const organization = useOrganization(report, loading, group);
     const settings = useSettings();
     const forwards = useForwards();
     const { connect, failure: connectFailure } = useConnect(organization, settings.open);

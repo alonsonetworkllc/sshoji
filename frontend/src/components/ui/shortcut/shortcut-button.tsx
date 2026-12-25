@@ -19,7 +19,7 @@ export function ShortcutButton({ shortcut, ref, ...props }: Props) {
     const answer = useCallback(({ buttons }: Keypress) => {
         const node = button.current;
 
-        if (!node || node.matches(':disabled') || node.closest('[inert]')) return;
+        if (!node || node.matches(':disabled') || node.closest('[inert], [hidden]')) return;
 
         const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
 

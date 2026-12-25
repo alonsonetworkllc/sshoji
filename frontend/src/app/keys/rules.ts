@@ -6,6 +6,11 @@ export function keyGlyph(kind: KeyEntry['kind']) {
     return kind === 'private' ? LockKeyhole : FileKey;
 }
 
+/** An unresolved reference can share its path with a real key. */
+export function keyId({ status, path }: Pick<KeyEntry, 'status' | 'path'>) {
+    return `${status === 'unresolved'}:${path}`;
+}
+
 export function literalIdentity(path: string) {
     if (/[%*?\p{Cc}\u2028\u2029]|\$\{|PRIVATE KEY-----/u.test(path)) return false;
 
