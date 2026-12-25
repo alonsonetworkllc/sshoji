@@ -183,7 +183,6 @@ export const es: typeof en = {
     deleteGroup: 'Eliminar grupo',
     remove: 'Solo se eliminarán las asociaciones al grupo. Los hosts y las claves no cambiarán.',
     confirm: 'Confirmar eliminación',
-    cancel: 'Cancelar',
     detached: 'Máquinas sin vincular',
     explain:
         'Estos alias faltan o son ambiguos. Reasigna sus detalles, anotaciones y grupos a un host sin información guardada.',

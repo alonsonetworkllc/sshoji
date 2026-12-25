@@ -8,6 +8,7 @@ import { AppearanceDialog } from './appearance-dialog';
 import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import { useDetails } from '@/app/workspace/organize/use-details';
 import { useDraft, type Controls } from '@/app/workspace/organize/use-organize';
+import { groupsFor } from '@/app/workspace/rules';
 import type { Group, Machine } from '@/app/workspace/types';
 import { useLocalize } from '@/core/providers';
 import { MembershipPicker } from './membership-picker';
@@ -24,7 +25,7 @@ export function Details({ machine, groups, controls }: DetailsProps) {
     const [appearance, setAppearance] = useState(false);
     const color = useStore(form.store, (state) => state.values.color);
     const [memberships, setMemberships] = useState(false);
-    const available = groups.filter((group) => group.hosts !== false);
+    const available = groupsFor('host', groups);
 
     const dirty = useStore(
         form.store,
@@ -52,11 +53,7 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                                         aria-label={t('organize.icon')}
                                         onClick={() => setAppearance(true)}
                                     >
-                                        {field.state.value ? (
-                                            <MachineIcon name={field.state.value} />
-                                        ) : (
-                                            <Server aria-hidden="true" />
-                                        )}
+                                        <MachineIcon name={field.state.value} fallback={Server} />
                                     </button>
                                 </Hint>
                                 {appearance && (
@@ -79,7 +76,7 @@ export function Details({ machine, groups, controls }: DetailsProps) {
                     </form.AppField>
                     {dirty && (
                         <InlineActions
-                            cancel={t('organize.cancel')}
+                            cancel={t('app.cancel')}
                             save={t('organize.details')}
                             onCancel={() => form.reset()}
                         />

@@ -1,8 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Asterisk, Folder, Server, StickyNote, LockKeyhole } from 'lucide-react';
+import { Asterisk, Server, StickyNote, LockKeyhole } from 'lucide-react';
 import type { HostRow } from './components/scope';
-import { MachineIcon } from '@/app/workspace/organize/components/icon';
-import { Hint } from '@/components/ui/tooltip/hint';
+import { isPattern } from '@/app/hosts/rules';
+import { ItemRow } from '@/app/workspace/groups/item-row';
+import { groupsFor } from '@/app/workspace/rules';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
 
 function searchText({ block, aliases, organization, identities }: HostRow) {
@@ -39,40 +40,24 @@ export const columns: ColumnDef<typeof dataTableFeatures, HostRow>[] = [
         cell: ({ row }) => {
             const { block, aliases, organization, name } = row.original;
             const machine = organization.aliases.get(aliases[0]);
-            const Glyph = aliases.some((alias) => /[*?]|^!/.test(alias)) ? Asterisk : Server;
             const destination = block.settings.find((setting) => setting.name === 'HostName')?.value;
-            const subtitle = destination || machine?.description || `${block.file}:${block.line}`;
+
+            const groups = (organization.group ? [] : (machine?.groups ?? [])).flatMap(
+                (id) => organization.groups.get(id) ?? [],
+            );
 
             return (
-                <>
-                    <span className={`group-icon ${machine?.color || 'default'}`}>
-                        {machine?.icon ? <MachineIcon name={machine.icon} /> : <Glyph aria-hidden="true" />}
-                    </span>
-                    <span>
-                        <Hint text={name}>
-                            <strong>{name}</strong>
-                        </Hint>
-                        <Hint text={subtitle}>
-                            <small>{subtitle}</small>
-                        </Hint>
-                    </span>
-                    {!organization.group &&
-                        machine?.groups.map((id) => {
-                            const group = organization.groups.get(id);
-
-                            if (!group || group.hosts === false) return null;
-
-                            return (
-                                <Hint key={id} text={group.name}>
-                                    <span className={`group-icon ${group.color ?? ''}`}>
-                                        {group.icon ? <MachineIcon name={group.icon} /> : <Folder aria-hidden="true" />}
-                                    </span>
-                                </Hint>
-                            );
-                        })}
+                <ItemRow
+                    icon={machine?.icon}
+                    color={machine?.color}
+                    fallback={aliases.some(isPattern) ? Asterisk : Server}
+                    name={name}
+                    subtitle={destination || machine?.description || `${block.file}:${block.line}`}
+                    groups={groupsFor('host', groups)}
+                >
                     {block.readOnly && <LockKeyhole aria-hidden="true" />}
                     {!!machine?.annotations.length && <StickyNote aria-hidden="true" />}
-                </>
+                </ItemRow>
             );
         },
     },

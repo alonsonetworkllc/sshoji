@@ -22,5 +22,4 @@ export const es: typeof en = {
     remove: 'Quitar {name}',
     apply: 'Aplicar cambios',
     applying: 'Comprobando cambios…',
-    cancel: 'Cancelar',
 };

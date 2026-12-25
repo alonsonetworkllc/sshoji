@@ -7,22 +7,11 @@
     .form-fields {
         display: grid;
         gap: var(--space-3);
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
     }
 
-    .field.segmented {
-        margin: 0;
-        padding: 0;
-        border: 0;
-
-        legend {
-            padding: 0;
-            margin-bottom: var(--space-2);
-            font-weight: var(--weight-medium);
-        }
+    .field.segmented legend {
+        font: inherit;
+        font-weight: var(--weight-medium);
     }
 
     .segments {

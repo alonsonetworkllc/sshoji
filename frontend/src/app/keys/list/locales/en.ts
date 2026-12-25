@@ -1,10 +1,8 @@
 export const en = {
     algorithmInfo: 'About the selected algorithm and format',
     assignTitle: 'Assign key to hosts',
-    selected: 'Selected',
     searchHosts: 'Search hosts',
     noHosts: 'No eligible hosts found.',
-    cancel: 'Cancel',
     review: 'Review changes',
     interrupted: 'The remaining hosts changed. Select them again to continue.',
     fixPermissions: 'Fix permissions',

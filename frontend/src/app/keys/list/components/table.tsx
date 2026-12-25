@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { previewTrashKey } from '@/app/keys/api';
+import { isPattern } from '@/app/hosts/rules';
 import { literalIdentity } from '@/app/keys/rules';
 import { AssignDialog } from './assign-dialog';
 import { TrashDialog, type TrashRequest } from './trash-dialog';
@@ -8,6 +9,7 @@ import { keyColumns } from '../columns';
 import type { Organization } from '@/app/hosts/list/use-organization';
 import type { KeyEntry } from '@/app/keys/types';
 import { ItemMenu } from '@/app/workspace/groups/item-menu';
+import { groupsFor, inGroup } from '@/app/workspace/rules';
 import { DataTable } from '@/components/templates/data-table/data-table';
 import { useLocalize } from '@/core/providers';
 import { type MappingActions } from './mappings';
@@ -43,10 +45,9 @@ export function KeyTable({
     const hosts = useMemo(
         () =>
             report?.blocks.flatMap((block, row) => {
-                if (block.kind !== 'host' || block.readOnly || block.aliases.some((alias) => /[*?!]/.test(alias)))
-                    return [];
+                const assignable = block.kind === 'host' && !block.readOnly && !block.aliases.some(isPattern);
 
-                return [row];
+                return assignable ? [row] : [];
             }) ?? [],
         [report],
     );
@@ -71,19 +72,13 @@ export function KeyTable({
     }
 
     const metadata = useMemo(() => new Map(workspace?.keys?.map((item) => [item.path, item])), [workspace?.keys]);
-    const groups = useMemo(() => workspace?.groups.filter((group) => group.keys !== false) ?? [], [workspace?.groups]);
+    const groups = useMemo(() => groupsFor('key', workspace?.groups), [workspace?.groups]);
     const groupIds = useMemo(() => new Set(groups.map((group) => group.id)), [groups]);
 
     const visible = useMemo(() => {
         if (!activeGroup || !workspace) return entries;
 
-        return entries.filter((entry) => {
-            const memberships = metadata.get(entry.path)?.groups ?? [];
-
-            return activeGroup === 'ungrouped'
-                ? !memberships.some((id) => groupIds.has(id))
-                : groupIds.has(activeGroup) && memberships.includes(activeGroup);
-        });
+        return entries.filter((entry) => inGroup(activeGroup, metadata.get(entry.path)?.groups ?? [], groupIds));
     }, [activeGroup, entries, groupIds, metadata, workspace]);
 
     const columns = useMemo(() => keyColumns(metadata, groups, activeGroup), [metadata, groups, activeGroup]);
@@ -99,7 +94,6 @@ export function KeyTable({
                 columns={columns}
                 search={t('keys.search')}
                 placeholder={t('keys.placeholder')}
-                clear={t('hosts.clear')}
                 empty={t('keys.empty')}
                 of={t('hosts.of')}
                 selectedLabel={t('keys.selected')}

@@ -1,18 +1,4 @@
 .generation {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
-    height: fit-content;
-    max-height: calc(100dvh - 2 * var(--gutter));
-    padding: var(--gutter);
-    background: var(--toolbar);
-    backdrop-filter: var(--blur);
-    color: var(--ink);
-    border: var(--divider);
-    border-radius: var(--radius-panel);
-    box-shadow: var(--shadow);
-
     dl.form-body {
         gap: var(--space-1);
     }
@@ -20,24 +6,15 @@
     dt,
     p {
         font: var(--small);
-    }
-
-    dt {
         color: var(--muted);
     }
 
     dd {
-        margin: 0;
         font: var(--code);
     }
 
     dd + dt {
         margin-top: var(--space-3);
-    }
-
-    p {
-        margin: 0;
-        color: var(--muted);
     }
 
     .warning {

@@ -1,12 +1,12 @@
-import * as m from 'motion/react-m';
 import { CircleMinus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Option } from '@/app/hosts/directives/components/option';
 import { controlFor } from '@/app/hosts/directives/controls';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import type { HostBlock } from '@/app/hosts/types';
+import { IconButton } from '@/components/ui/button/icon-button';
+import { LinkButton } from '@/components/ui/button/link-button';
 import { useLocalize } from '@/core/providers';
-import { press } from '@/core/motion';
 
 interface Props {
     editor: ReturnType<typeof useEditHost>;
@@ -55,16 +55,9 @@ export function InspectorOptions({ editor, block }: Props) {
         <>
             <div className="section-heading">
                 <h3>{t('editor.additional')}</h3>
-                <m.button
-                    ref={trigger}
-                    type="button"
-                    aria-haspopup="dialog"
-                    disabled={inspecting || needsReload}
-                    onClick={open}
-                    {...press}
-                >
+                <LinkButton ref={trigger} aria-haspopup="dialog" disabled={inspecting || needsReload} onClick={open}>
                     {t(opening ? 'editor.loading' : 'editor.all')}
-                </m.button>
+                </LinkButton>
             </div>
             {rows.length > 0 && (
                 <div className="card settings">
@@ -78,27 +71,28 @@ export function InspectorOptions({ editor, block }: Props) {
                                 controlFor(key, value) !== 'text' ||
                                 (item?.name.toLowerCase() === key && item.value === value));
 
+                        const discard = (
+                            <IconButton
+                                className="danger"
+                                label={t('directives.remove', { name: label })}
+                                disabled={locked || inspecting}
+                                onClick={() => remove(index)}
+                            >
+                                <CircleMinus aria-hidden="true" />
+                            </IconButton>
+                        );
+
                         if (!visible && !(shown.includes(id) && editor.additional.loaded))
                             return (
                                 <div className="declaration" key={index}>
                                     <span>{label}</span>
-                                    <m.button
-                                        type="button"
+                                    <LinkButton
                                         aria-label={t('editor.show', { name: label })}
                                         onClick={() => reveal(id)}
-                                        {...press}
                                     >
                                         {t('editor.hidden')}
-                                    </m.button>
-                                    <m.button
-                                        type="button"
-                                        aria-label={t('directives.remove', { name: label })}
-                                        disabled={locked || inspecting}
-                                        onClick={() => remove(index)}
-                                        {...press}
-                                    >
-                                        <CircleMinus aria-hidden="true" />
-                                    </m.button>
+                                    </LinkButton>
+                                    {discard}
                                 </div>
                             );
 
@@ -107,15 +101,7 @@ export function InspectorOptions({ editor, block }: Props) {
                                 <form.AppField name={`line${index}`}>
                                     {() => <Option keyword={key} label={label} locked={locked} />}
                                 </form.AppField>
-                                <m.button
-                                    type="button"
-                                    aria-label={t('directives.remove', { name: label })}
-                                    disabled={locked || inspecting}
-                                    onClick={() => remove(index)}
-                                    {...press}
-                                >
-                                    <CircleMinus aria-hidden="true" />
-                                </m.button>
+                                {discard}
                             </div>
                         );
                     })}

@@ -1,0 +1,31 @@
+.colors {
+    position: relative;
+
+    fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    // Out of flow, so the switcher shares the label's line and the swatches stay where they are.
+    .segments {
+        position: absolute;
+        top: calc(-1 * var(--space-1));
+        right: 0;
+        z-index: 1;
+    }
+
+    .swatch {
+        border: var(--divider);
+        border-radius: 50%;
+        background: currentColor;
+
+        &.default {
+            color: var(--accent);
+        }
+
+        &:has(input:checked) {
+            outline: var(--focus);
+        }
+    }
+}

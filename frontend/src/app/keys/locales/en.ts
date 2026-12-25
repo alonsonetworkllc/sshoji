@@ -33,13 +33,11 @@ export const en = {
     drop: 'Drop to import private keys',
     dropInfo: 'They are copied to ~/.ssh. The originals and your host settings stay unchanged.',
     results: 'Key imports',
-    listenFailed: 'Drop results unavailable. Use Add keys instead.',
     importFailed: 'Could not open the import picker.',
     newName: 'New file name',
     basename: 'Enter a file name without a path.',
     reuse: 'Reuse existing',
     copy: 'Copy',
-    cancelImport: 'Cancel',
     dismissImport: 'Dismiss',
     result: {
         imported: 'Copied to ~/.ssh.',

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Info } from 'lucide-react';
-import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
+import * as m from 'motion/react-m';
+import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { FormActions } from '@/components/ui/field/actions';
+import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './about.scss';
 
@@ -18,34 +20,31 @@ export function About({ version }: { version?: string }) {
                 <span>SSH UI{version && ` v${version}`}</span>
             </button>
             {open && (
-                <Dialog open container={document.body} onOpenChange={setOpen}>
-                    <DialogBackdrop className="group-shade" />
-                    <DialogContent
-                        className="group-editor action-dialog about"
-                        inline={!('showPopover' in HTMLElement.prototype)}
-                        initialFocus=".close"
-                    >
-                        <DialogTitle>{t('app.about.open')}</DialogTitle>
-                        <div className="form-body">
-                            <p>{t('app.about.purpose')}</p>
-                            {topics.map((topic) => (
-                                <section key={topic}>
-                                    <h3>{t(`app.about.${topic}`)}</h3>
-                                    <p>{t(`app.about.${topic}Help`)}</p>
-                                </section>
-                            ))}
-                            <small>
-                                {version && `${t('app.about.version', { version })} · `}© {new Date().getFullYear()}{' '}
-                                Alonso Network
-                            </small>
-                        </div>
-                        <FormActions>
-                            <button type="button" className="close" onClick={() => setOpen(false)}>
-                                {t('app.about.close')}
-                            </button>
-                        </FormActions>
-                    </DialogContent>
-                </Dialog>
+                <ActionDialog
+                    className="about"
+                    title={t('app.about.open')}
+                    close={() => setOpen(false)}
+                    initialFocus=".close"
+                >
+                    <div className="form-body">
+                        <p>{t('app.about.purpose')}</p>
+                        {topics.map((topic) => (
+                            <section key={topic}>
+                                <h3>{t(`app.about.${topic}`)}</h3>
+                                <p>{t(`app.about.${topic}Help`)}</p>
+                            </section>
+                        ))}
+                        <small>
+                            {version && `${t('app.about.version', { version })} · `}© {new Date().getFullYear()} Alonso
+                            Network
+                        </small>
+                    </div>
+                    <FormActions>
+                        <m.button type="button" className="close" onClick={() => setOpen(false)} {...press}>
+                            {t('app.about.close')}
+                        </m.button>
+                    </FormActions>
+                </ActionDialog>
             )}
         </>
     );

@@ -2,6 +2,7 @@ import { Server } from 'lucide-react';
 import { useState } from 'react';
 import { AppearanceDialog } from '@/app/workspace/organize/components/appearance-dialog';
 import { AppearanceButton } from '@/app/workspace/organize/components/appearance-button';
+import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import type { Machine } from '@/app/workspace/types';
 import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
 import { useLocalize } from '@/core/providers';
@@ -15,9 +16,7 @@ interface Props {
 
 export function HostSymbol({ machines, organization, disabled }: Props) {
     const [target, setTarget] = useState<string>();
-    const [query, setQuery] = useState('');
     const { t } = useLocalize();
-    const label = t('organize.appearance');
     const machine = machines[0];
     const selected = machines.find((item) => item.id === target);
 
@@ -27,7 +26,6 @@ export function HostSymbol({ machines, organization, disabled }: Props) {
 
     function close() {
         setTarget(undefined);
-        setQuery('');
     }
 
     return (
@@ -35,31 +33,23 @@ export function HostSymbol({ machines, organization, disabled }: Props) {
             <AppearanceButton
                 icon={machine.icon}
                 color={machine.color}
-                fallback={<Server aria-hidden="true" />}
+                fallback={Server}
                 disabled={disabled}
                 open={open}
             />
             {target === '' && (
                 <PickerDialog
-                    title={label}
+                    title={t('organize.appearance')}
                     searchLabel={t('hosts.search')}
-                    query={query}
-                    onQueryChange={setQuery}
+                    empty={t('hosts.noResults')}
+                    items={machines.map(({ id, alias, icon }) => ({
+                        id,
+                        label: alias,
+                        icon: <MachineIcon name={icon} fallback={Server} />,
+                    }))}
+                    onSelect={setTarget}
                     close={close}
-                    actions={
-                        <button type="button" onClick={close}>
-                            {t('organize.cancel')}
-                        </button>
-                    }
-                >
-                    {machines
-                        .filter(({ alias }) => alias.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-                        .map(({ alias, id }) => (
-                            <button key={id} type="button" onClick={() => setTarget(id)}>
-                                {alias}
-                            </button>
-                        ))}
-                </PickerDialog>
+                />
             )}
             {selected && (
                 <AppearanceDialog

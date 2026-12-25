@@ -1,4 +1,3 @@
-import { TriangleAlert } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { EditorActions } from './components/actions';
 import { Sheet } from './components/sheet';
@@ -7,6 +6,7 @@ import { Review } from '@/app/hosts/edit/components/review';
 import { Identities } from '@/app/hosts/edit/components/identities';
 import type { HostEditorProps } from '@/app/hosts/edit/machine';
 import { useEditHost } from '@/app/hosts/edit/use-edit-host';
+import { Callout } from '@/components/ui/callout/callout';
 import { useLocalize } from '@/core/providers';
 import { Hint } from '@/components/ui/tooltip/hint';
 import './style.scss';
@@ -67,18 +67,8 @@ export function HostEditor(props: HostEditorProps) {
                             <EditorActions editor={editor} />
                         </header>
                         <div className="content">
-                            {error && dialog === null && (
-                                <aside role="alert">
-                                    <TriangleAlert aria-hidden="true" />
-                                    {t(`editor.errors.${error}`)}
-                                </aside>
-                            )}
-                            {impact && (
-                                <aside>
-                                    <TriangleAlert aria-hidden="true" />
-                                    {t(impact)}
-                                </aside>
-                            )}
+                            {error && dialog === null && <Callout error>{t(`editor.errors.${error}`)}</Callout>}
+                            {impact && <Callout>{t(impact)}</Callout>}
                             <fieldset disabled={previewing || reloading || opening}>
                                 <section className="connection">
                                     <header>

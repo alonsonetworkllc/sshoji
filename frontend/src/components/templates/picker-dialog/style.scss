@@ -1,38 +1,4 @@
-.picker-shade {
-    position: fixed;
-    inset: 0;
-    background: color-mix(in srgb, light-dark(var(--ink), var(--sidebar)) 36%, transparent);
-}
-
-.picker-shade[data-closed],
-.picker-dialog[data-closed] {
-    pointer-events: none;
-}
-
 .picker-dialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
-    height: fit-content;
-    max-height: calc(100dvh - 2 * var(--gutter));
-    padding: var(--gutter);
-    background: var(--toolbar);
-    backdrop-filter: var(--blur);
-    color: var(--ink);
-    border: var(--divider);
-    border-radius: var(--radius-panel);
-    box-shadow: var(--shadow);
-
-    header code {
-        max-height: 15dvh;
-        overflow: auto;
-        display: block;
-        margin-top: var(--space-1);
-        overflow-wrap: anywhere;
-        color: var(--muted);
-    }
-
     .picker-body {
         display: grid;
         grid-template-rows: auto minmax(0, 1fr);
@@ -49,20 +15,19 @@
         border-radius: var(--radius-panel);
         background: var(--hover);
         padding: var(--space-1);
-        gap: 0;
+
+        &:has(> section) {
+            padding: var(--space-2);
+            gap: var(--space-2);
+        }
+
+        > p {
+            padding: var(--space-3);
+            color: var(--muted);
+        }
     }
 
-    .choices:has(> section) {
-        padding: var(--space-2);
-        gap: var(--space-2);
-    }
-
-    .choices > p {
-        padding: var(--space-3);
-        color: var(--muted);
-    }
-
-    .choices button {
+    .choice {
         justify-content: start;
         gap: var(--space-3);
         width: 100%;
@@ -72,7 +37,6 @@
         border: none;
         background: transparent;
         box-shadow: none;
-        overflow-wrap: anywhere;
 
         &:focus-visible {
             outline-offset: calc(-1 * var(--space-1));
@@ -100,16 +64,14 @@
         > span {
             min-width: 0;
         }
-    }
-    small {
-        display: block;
-        color: var(--muted);
-        overflow-wrap: anywhere;
-    }
-    .form-actions {
+
         small {
-            margin-right: auto;
-            font-variant-numeric: tabular-nums;
+            display: block;
         }
+    }
+
+    .form-actions small {
+        margin-inline-end: auto;
+        font-variant-numeric: tabular-nums;
     }
 }

@@ -1,11 +1,11 @@
-import { Plus, Trash2 } from 'lucide-react';
-import * as m from 'motion/react-m';
+import { CircleMinus, Plus } from 'lucide-react';
 import { TestConnection } from '@/app/connections/template';
+import { isConcrete } from '@/app/hosts/rules';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
 import type { KeyEntry } from '@/app/keys/types';
-import { Hint } from '@/components/ui/tooltip/hint';
+import { IconButton } from '@/components/ui/button/icon-button';
+import { LinkButton } from '@/components/ui/button/link-button';
 import { PathName } from '@/components/ui/path/path-name';
-import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
 export interface MappingActions {
@@ -24,32 +24,26 @@ export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingAct
             {entry.links.map(({ alias, row, origin, declared }, index) => {
                 const block = report?.blocks[row];
                 const removable = origin === 'explicit' && block?.kind === 'host' && !block.readOnly;
-                const concrete = block?.kind === 'host' && block.aliases.length === 1 && !/[*?!]/.test(alias);
 
                 return (
                     <div key={index}>
                         {block && onOpenHost ? (
-                            <button type="button" className="host-link" onClick={() => onOpenHost(block)}>
-                                {alias}
-                            </button>
+                            <LinkButton onClick={() => onOpenHost(block)}>{alias}</LinkButton>
                         ) : (
                             <strong>{alias}</strong>
                         )}{' '}
                         <small>{t(`keys.${origin}`)}</small>
                         <div className="mapping-actions">
                             {removable && (
-                                <Hint text={`${t('keys.remove')} ${alias}`}>
-                                    <m.button
-                                        type="button"
-                                        aria-label={`${t('keys.remove')} ${alias}`}
-                                        {...press}
-                                        onClick={() => edit(row, declared, true)}
-                                    >
-                                        <Trash2 aria-hidden="true" />
-                                    </m.button>
-                                </Hint>
+                                <IconButton
+                                    className="danger"
+                                    label={`${t('keys.remove')} ${alias}`}
+                                    onClick={() => edit(row, declared, true)}
+                                >
+                                    <CircleMinus aria-hidden="true" />
+                                </IconButton>
                             )}
-                            {concrete && report && entry.kind === 'private' && (
+                            {block && isConcrete(block) && report && entry.kind === 'private' && (
                                 <TestConnection revision={report.revision} row={row} path={entry.path} />
                             )}
                         </div>
@@ -58,17 +52,14 @@ export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingAct
                 );
             })}
             {assign && (
-                <Hint text={t('keys.assign')}>
-                    <m.button
-                        className="add"
-                        type="button"
-                        aria-label={`${t('keys.assign')} ${entry.path}`}
-                        {...press}
-                        onClick={assign}
-                    >
-                        <Plus aria-hidden="true" />
-                    </m.button>
-                </Hint>
+                <IconButton
+                    className="accent"
+                    label={`${t('keys.assign')} ${entry.path}`}
+                    hint={t('keys.assign')}
+                    onClick={assign}
+                >
+                    <Plus aria-hidden="true" />
+                </IconButton>
             )}
         </div>
     );

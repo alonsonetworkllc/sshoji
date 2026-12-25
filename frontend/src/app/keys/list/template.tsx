@@ -1,16 +1,13 @@
-import { RefreshCw } from 'lucide-react';
 import { useRef } from 'react';
 import { GenerateKey } from '@/app/keys/generate/template';
-import * as m from 'motion/react-m';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { AddKeys } from './components/add-keys';
 import { KeyTable } from './components/table';
 import { useKeyList, type KeyListProps } from './use-key-list';
-import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
 import { HelpPopover } from '@/components/ui/popover/help';
-import { Hint } from '@/components/ui/tooltip/hint';
+import { SectionHeader } from '@/components/templates/section-header/section-header';
 import './style.scss';
 
 export function KeyList(props: KeyListProps) {
@@ -50,43 +47,28 @@ export function KeyList(props: KeyListProps) {
             )}
             {generation && <GenerateKey trigger={trigger} refreshKeys={props.refreshKeys} close={closeGeneration} />}
             <section className="keys" aria-busy={loading} {...browser}>
-                <header className="toolbar" data-tauri-drag-region="">
-                    <div className="section-title" data-tauri-drag-region="">
-                        <h1 data-tauri-drag-region="">{t('keys.title')}</h1>
-                        {inventory && (
-                            <small data-tauri-drag-region="">
-                                {t('app.total')}: {inventory.keys.length}
-                            </small>
-                        )}
-                    </div>
-                    {inventory?.partial && (
-                        <HelpPopover label={t('keys.partial')} warning>
-                            {t('keys.partialInfo')}
-                        </HelpPopover>
-                    )}
-                    <div className="actions">
-                        <Hint text={t('hosts.reload')}>
-                            <m.button
-                                type="button"
-                                className="reload"
-                                aria-label={t('hosts.reload')}
-                                disabled={disabled}
-                                onClick={onReload}
-                                {...press}
-                            >
-                                <RefreshCw aria-hidden="true" />
-                            </m.button>
-                        </Hint>
-                        <AddKeys
-                            trigger={trigger}
-                            disabled={props.importing || picker === 'choosing'}
-                            locked={disabled}
-                            onGenerate={openGeneration}
-                            onImport={props.onImport}
-                            onChoose={choose}
-                        />
-                    </div>
-                </header>
+                <SectionHeader
+                    title={t('keys.title')}
+                    total={inventory?.keys.length}
+                    note={
+                        inventory?.partial && (
+                            <HelpPopover label={t('keys.partial')} warning>
+                                {t('keys.partialInfo')}
+                            </HelpPopover>
+                        )
+                    }
+                    onReload={onReload}
+                    disabled={disabled}
+                >
+                    <AddKeys
+                        trigger={trigger}
+                        disabled={props.importing || picker === 'choosing'}
+                        locked={disabled}
+                        onGenerate={openGeneration}
+                        onImport={props.onImport}
+                        onChoose={choose}
+                    />
+                </SectionHeader>
                 {picker === 'failed' && <p role="alert">{t('keys.chooseFailed')}</p>}
                 {inventory === undefined && <p role="status">{t('keys.loading')}</p>}
                 {inventory === null && <p role="alert">{t('keys.failed')}</p>}

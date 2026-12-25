@@ -36,7 +36,7 @@ export function Result({ initial, refreshKeys, dismiss }: ResultProps) {
                 </m.button>
             )}
             <m.button type="button" disabled={pending} onClick={dismiss} {...press}>
-                {t(conflict ? 'keys.cancelImport' : 'keys.dismissImport')}
+                {t(conflict ? 'app.cancel' : 'keys.dismissImport')}
             </m.button>
         </div>
     );

@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Folder, FolderOpen, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FolderOpen, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Menu, MenuContent, MenuContextTrigger, MenuItem } from '@ui-sdk/react/menu';
-import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
-import { MachineIcon } from '@/app/workspace/organize/components/icon';
+import { groupsFor } from '@/app/workspace/rules';
 import type { Group, Workspace, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
-import { FormActions } from '@/components/ui/field/actions';
+import { IconButton } from '@/components/ui/button/icon-button';
 import { useLocalize } from '@/core/providers';
+import { DeleteGroup } from './delete-dialog';
 import { registerDropTarget } from './drag';
 import { GroupEditor } from './editor';
+import { GroupIcon } from './group-icon';
 import './style.scss';
 
 interface Props {
@@ -36,7 +37,7 @@ export function GroupFilters({
     const { t } = useLocalize();
     const [editing, setEditing] = useState<Group | null | undefined>();
     const [deleting, setDeleting] = useState<Group>();
-    const groups = workspace.groups.filter((group) => (kind === 'host' ? group.hosts !== false : group.keys !== false));
+    const groups = groupsFor(kind, workspace.groups);
     const detached = workspace.machines.filter((machine) => !machine.attached).length;
 
     function add(group: Group, item: { kind: 'host' | 'key'; ids: string[] }) {
@@ -59,14 +60,9 @@ export function GroupFilters({
         <nav aria-label={t('hosts.filter')} className="groups">
             <header>
                 <h2>{t('organize.groups')}</h2>
-                <button
-                    type="button"
-                    aria-label={t('organize.newGroup')}
-                    disabled={disabled}
-                    onClick={() => setEditing(null)}
-                >
+                <IconButton label={t('organize.newGroup')} disabled={disabled} onClick={() => setEditing(null)}>
                     <Plus aria-hidden="true" />
-                </button>
+                </IconButton>
             </header>
             <button type="button" disabled={disabled} aria-pressed={selected === ''} onClick={() => onSelect('')}>
                 <Layers aria-hidden="true" />
@@ -88,13 +84,11 @@ export function GroupFilters({
                             aria-pressed={selected === group.id}
                             onClick={() => onSelect(group.id)}
                         >
-                            <span className={`group-icon ${group.color ?? ''}`}>
-                                {group.icon ? <MachineIcon name={group.icon} /> : <Folder aria-hidden="true" />}
-                            </span>
+                            <GroupIcon icon={group.icon} color={group.color} />
                             <span>{group.name}</span>
                         </button>
                     </MenuContextTrigger>
-                    <MenuContent className="group-menu">
+                    <MenuContent>
                         <MenuItem value="edit" onSelect={() => setEditing(group)}>
                             <Pencil aria-hidden="true" /> {t('organize.editGroup')}
                         </MenuItem>
@@ -129,44 +123,18 @@ export function GroupFilters({
                 />
             )}
             {deleting && (
-                <Dialog
-                    open
-                    container={document.body}
-                    dismissible={!saving}
-                    onOpenChange={(open) => {
-                        if (!open && !saving) setDeleting(undefined);
-                    }}
-                >
-                    <DialogBackdrop className="group-shade" />
-                    <DialogContent
-                        className="group-editor action-dialog"
-                        inline={!('showPopover' in HTMLElement.prototype)}
-                    >
-                        <DialogTitle>{t('organize.deleteGroup')}</DialogTitle>
-                        <div className="form-body">
-                            <p>{t('organize.remove')}</p>
-                        </div>
-                        <FormActions>
-                            {error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
-                            <button type="button" disabled={saving} onClick={() => setDeleting(undefined)}>
-                                {t('organize.cancel')}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() =>
-                                    onChange({ type: 'delete_group', id: deleting.id }, () => {
-                                        if (selected === deleting.id) onSelect('');
+                <DeleteGroup
+                    saving={saving}
+                    error={error}
+                    close={() => setDeleting(undefined)}
+                    remove={() =>
+                        onChange({ type: 'delete_group', id: deleting.id }, () => {
+                            if (selected === deleting.id) onSelect('');
 
-                                        setDeleting(undefined);
-                                    })
-                                }
-                            >
-                                {t('organize.confirm')}
-                            </button>
-                        </FormActions>
-                    </DialogContent>
-                </Dialog>
+                            setDeleting(undefined);
+                        })
+                    }
+                />
             )}
         </nav>
     );

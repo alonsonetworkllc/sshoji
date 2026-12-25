@@ -1,5 +1,6 @@
 import { Server, Asterisk } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { isPattern } from '@/app/hosts/rules';
 import type { Inventory } from '@/app/keys/types';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { EditorActions } from '@/app/hosts/edit/components/actions';
@@ -11,8 +12,8 @@ import { useLocalize } from '@/core/providers';
 import type { OrganizationIndex } from '../use-organization';
 import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import { Mappings } from './mappings';
+import { Declaration } from './declaration';
 import { Declarations } from './declarations';
-import { Hint } from '@/components/ui/tooltip/hint';
 
 export interface HostRow {
     id: string;
@@ -52,15 +53,16 @@ export function Scope({
 }: ScopeProps) {
     const { t } = useLocalize();
     const icon = organization?.aliases.get(aliases[0])?.icon;
-    const pattern = aliases.some((alias) => /[*?]/.test(alias) || alias.startsWith('!'));
+    const pattern = aliases.some(isPattern);
     const allHosts = aliases.length === 1 && aliases[0] === '*';
-    const Glyph = pattern ? Asterisk : Server;
 
     return (
         <>
             <header className="subject">
                 {symbol ?? (
-                    <span className="symbol">{icon ? <MachineIcon name={icon} /> : <Glyph aria-hidden="true" />}</span>
+                    <span className="symbol">
+                        <MachineIcon name={icon} fallback={pattern ? Asterisk : Server} />
+                    </span>
                 )}
                 <div className="title">
                     {!allHosts && editor && !editor.multiple ? (
@@ -118,25 +120,13 @@ export function Scope({
                                 <h3>{t('editor.additional')}</h3>
                                 <div className="card">
                                     {block.directives.map(({ name, value, file, line }, index) => (
-                                        <Hint key={index} text={`${file}:${line}`}>
-                                            <div
-                                                className="declaration"
-                                                tabIndex={0}
-                                                aria-description={`${file}:${line}`}
-                                            >
-                                                <span>{name}</span>
-                                                {value === null ? (
-                                                    <small>{t('editor.hidden')}</small>
-                                                ) : (
-                                                    <code>{value}</code>
-                                                )}
-                                                {file !== block.file && (
-                                                    <small>
-                                                        {file}:{line}
-                                                    </small>
-                                                )}
-                                            </div>
-                                        </Hint>
+                                        <Declaration
+                                            key={index}
+                                            label={name}
+                                            value={value}
+                                            location={`${file}:${line}`}
+                                            foreign={file !== block.file}
+                                        />
                                     ))}
                                 </div>
                             </>

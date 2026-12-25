@@ -40,7 +40,6 @@ export const en = {
     removed: 'Removed',
     added: 'Added',
     back: 'Back to edit',
-    cancel: 'Cancel',
     save: 'Save changes',
     saving: 'Saving…',
     retry: 'Retry',

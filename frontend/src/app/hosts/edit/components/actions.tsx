@@ -23,7 +23,7 @@ export function EditorActions({
     return (
         <div className="actions">
             <ShortcutButton shortcut="cancel" type="button" onClick={cancel} disabled={saving}>
-                {t('editor.cancel')}
+                {t('app.cancel')}
             </ShortcutButton>
             {needsReload && (
                 <m.button

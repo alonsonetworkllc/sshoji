@@ -1,7 +1,9 @@
-import type { HostBlock } from '@/app/hosts/types';
 import { Declarations } from '@/app/hosts/list/components/declarations';
+import { inheritedKeys } from '@/app/hosts/rules';
+import type { HostBlock } from '@/app/hosts/types';
+import { KeyLink } from '@/app/keys/components/key-link';
+import { MappingStatus } from '@/app/keys/components/mapping-status';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
-import { useLocalize } from '@/core/providers';
 import { PathName } from '@/components/ui/path/path-name';
 import { Hint } from '@/components/ui/tooltip/hint';
 
@@ -12,61 +14,39 @@ interface Props {
 }
 
 export function Mappings({ block, identities, onOpenKey }: Props) {
-    const { t } = useLocalize();
-
     if (!identities?.length) return <Declarations block={block} identities />;
 
     const declared = block.settings.filter((setting) => setting.name === 'IdentityFile');
 
-    const inherited = identities.filter(
-        ({ link }) => link.origin !== 'explicit' && !declared.some((setting) => setting.value === link.declared),
+    const inherited = inheritedKeys(
+        identities,
+        declared.map((setting) => setting.value),
     );
 
     return (
         <>
             {declared.map(({ value, file, line }, index) => {
                 const match = identities.find(({ link }) => link.declared === value);
+                const location = `${file}:${line}`;
 
                 return (
                     <div className="declaration" key={index}>
                         {match && onOpenKey ? (
-                            <button type="button" aria-label={match.key.path} onClick={() => onOpenKey(match.key.path)}>
-                                <PathName path={match.key.path} />
-                            </button>
+                            <KeyLink path={match.key.path} open={onOpenKey} />
                         ) : (
-                            <Hint text={`${file}:${line}`}>
-                                <PathName path={value} tabIndex={0} aria-description={`${file}:${line}`} />
+                            <Hint text={location}>
+                                <PathName path={value} tabIndex={0} aria-description={location} />
                             </Hint>
                         )}
-                        {file !== block.file && (
-                            <small>
-                                {' '}
-                                {file}:{line}
-                            </small>
-                        )}
-                        {match && (
-                            <small>
-                                {' '}
-                                {t(`keys.${match.link.origin}`)} · {t(`keys.${match.key.status}`)}
-                            </small>
-                        )}
+                        {file !== block.file && <small>{location}</small>}
+                        {match && <MappingStatus mapping={match} />}
                     </div>
                 );
             })}
-            {inherited.map(({ key, link }, index) => (
+            {inherited.map((mapping, index) => (
                 <div className="declaration" key={index}>
-                    {onOpenKey ? (
-                        <button type="button" aria-label={key.path} onClick={() => onOpenKey(key.path)}>
-                            <PathName path={key.path} />
-                        </button>
-                    ) : (
-                        <PathName path={key.path} />
-                    )}
-                    <small>
-                        {' '}
-                        {block.aliases.length > 1 && `${link.alias} · `}
-                        {t(`keys.${link.origin}`)} · {t(`keys.${key.status}`)}
-                    </small>
+                    <KeyLink path={mapping.key.path} open={onOpenKey} />
+                    <MappingStatus mapping={mapping} showAlias={block.aliases.length > 1} />
                 </div>
             ))}
         </>

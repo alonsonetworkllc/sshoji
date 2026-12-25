@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { CircleOff } from 'lucide-react';
 import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organize/components/icon';
-import { Hint } from '@/components/ui/tooltip/hint';
 import { SearchField } from '@/components/ui/field/search';
+import { RadioTile } from '@/components/ui/field/tile';
 import { useLocalize } from '@/core/providers';
 import './icon-picker.scss';
 
@@ -28,17 +28,13 @@ export function IconPicker({ value, onChange, disabled }: Props) {
     return (
         <fieldset className="icon-picker" disabled={disabled}>
             <legend>{t('organize.icon')}</legend>
-            <SearchField label={t('organize.searchIcons')} value={query} onChange={setQuery} clear={t('hosts.clear')} />
+            <SearchField label={t('organize.searchIcons')} value={query} onChange={setQuery} />
             <div className="icon-results">
                 {!hasMatch && <p>{t('organize.noIcons')}</p>}
                 {none.toLocaleLowerCase().includes(search) && (
-                    <Hint text={none}>
-                        <label>
-                            <input type="radio" name={id} checked={value === ''} onChange={() => onChange('')} />
-                            <CircleOff aria-hidden="true" />
-                            <span>{none}</span>
-                        </label>
-                    </Hint>
+                    <RadioTile name={id} label={none} checked={value === ''} onChange={() => onChange('')}>
+                        <CircleOff aria-hidden="true" />
+                    </RadioTile>
                 )}
                 {iconCategories.map((category) => {
                     const matches = iconGroups[category].filter((name) =>
@@ -52,18 +48,15 @@ export function IconPicker({ value, onChange, disabled }: Props) {
                             <h4>{t(`organize.iconCategories.${category}`)}</h4>
                             <div>
                                 {matches.map((name) => (
-                                    <Hint key={name} text={t(`organize.icons.${name}`)}>
-                                        <label>
-                                            <input
-                                                type="radio"
-                                                name={id}
-                                                checked={value === name}
-                                                onChange={() => onChange(name)}
-                                            />
-                                            <MachineIcon name={name} />
-                                            <span>{t(`organize.icons.${name}`)}</span>
-                                        </label>
-                                    </Hint>
+                                    <RadioTile
+                                        key={name}
+                                        name={id}
+                                        label={t(`organize.icons.${name}`)}
+                                        checked={value === name}
+                                        onChange={() => onChange(name)}
+                                    >
+                                        <MachineIcon name={name} />
+                                    </RadioTile>
                                 ))}
                             </div>
                         </div>

@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { Server } from 'lucide-react';
-import { PickerChoice } from '@/components/templates/picker-dialog/choice';
+import { useState } from 'react';
 import type { HostReport } from '@/app/hosts/types';
-import { GroupedChoices } from '@/app/workspace/groups/choices';
+import { GroupedPicker } from '@/app/workspace/groups/grouped-picker';
+import { groupsFor, toggled } from '@/app/workspace/rules';
 import type { Workspace } from '@/app/workspace/types';
-import { PickerDialog } from '@/components/templates/picker-dialog/picker-dialog';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { useLocalize } from '@/core/providers';
 
@@ -19,77 +18,46 @@ interface Props {
 
 export function AssignDialog({ path, report, rows, workspace, close, assign }: Props) {
     const { t } = useLocalize();
-    const [query, setQuery] = useState('');
-    const [selected, setSelected] = useState<number[]>([]);
-    const search = query.trim().toLocaleLowerCase();
-
-    const visible = rows.filter((row) => {
-        const block = report.blocks[row];
-
-        return block && `${block.aliases.join(' ')} ${block.file}`.toLocaleLowerCase().includes(search);
-    });
+    const [selected, setSelected] = useState<string[]>([]);
 
     const memberships = new Map(
         workspace?.machines.filter((machine) => machine.attached).map((machine) => [machine.alias, machine.groups]),
     );
 
-    const belongs = (row: number, group: string) =>
-        !!report.blocks[row]?.aliases.some((alias) => memberships.get(alias)?.includes(group));
+    const items = rows.map((row) => {
+        const { aliases, file, line } = report.blocks[row];
 
-    function choice(row: number) {
-        const block = report.blocks[row];
-
-        if (!block) return null;
-
-        return (
-            <PickerChoice
-                key={row}
-                value={row}
-                selected={selected}
-                onChange={setSelected}
-                icon={<Server />}
-                label={block.aliases.join(' ')}
-                detail={`${block.file}:${block.line}`}
-            />
-        );
-    }
+        return {
+            id: String(row),
+            label: aliases.join(' '),
+            detail: `${file}:${line}`,
+            icon: <Server />,
+            groups: aliases.flatMap((alias) => memberships.get(alias) ?? []),
+        };
+    });
 
     return (
-        <PickerDialog
+        <GroupedPicker
             title={t('keyList.assignTitle')}
             subtitle={path}
             searchLabel={t('keyList.searchHosts')}
-            query={query}
-            onQueryChange={setQuery}
+            empty={t('keyList.noHosts')}
+            items={items}
+            groups={groupsFor('host', workspace?.groups)}
+            selected={selected}
+            onSelect={(id) => setSelected(toggled(selected, id))}
             close={close}
-            actions={
-                <>
-                    <small role="status">
-                        {t('keyList.selected')}: {selected.length}
-                    </small>
-                    <button type="button" onClick={close}>
-                        {t('keyList.cancel')}
-                    </button>
-                    <ShortcutButton
-                        shortcut="save"
-                        type="button"
-                        className="primary"
-                        disabled={!selected.length}
-                        onClick={() => assign(selected)}
-                    >
-                        {t('keyList.review')}
-                    </ShortcutButton>
-                </>
+            action={
+                <ShortcutButton
+                    shortcut="save"
+                    type="button"
+                    className="primary"
+                    disabled={!selected.length}
+                    onClick={() => assign(selected.map(Number))}
+                >
+                    {t('keyList.review')}
+                </ShortcutButton>
             }
-        >
-            <GroupedChoices
-                items={visible}
-                groups={(workspace?.groups ?? []).filter((group) => group.hosts !== false)}
-                belongs={belongs}
-            >
-                {choice}
-            </GroupedChoices>
-            {!visible.length && <p>{t('keyList.noHosts')}</p>}
-        </PickerDialog>
+        />
     );
 }

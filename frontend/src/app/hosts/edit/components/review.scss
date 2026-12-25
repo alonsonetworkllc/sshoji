@@ -1,32 +1,7 @@
-.review-shade {
-    position: fixed;
-    inset: 0;
-    background: color-mix(in srgb, light-dark(var(--ink), var(--sidebar)) 36%, transparent);
-}
-
-.review-shade[data-closed],
-.review[data-closed] {
-    pointer-events: none;
-}
-
 .review {
-    position: fixed;
-    inset: 0;
-    margin: auto;
+    gap: 0;
     padding: 0;
     width: min(var(--measure) * 0.8, 100vw - 2 * var(--gutter));
-    height: fit-content;
-    max-height: calc(100dvh - 2 * var(--gutter));
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    background: var(--toolbar);
-    backdrop-filter: var(--blur);
-    color: var(--ink);
-    border: var(--divider);
-    border-radius: var(--radius-panel);
-    box-shadow: var(--shadow);
 
     header,
     footer {
@@ -41,9 +16,6 @@
         border-top: var(--divider);
     }
 
-    .destructive {
-        color: var(--danger);
-    }
     .content {
         display: grid;
         grid-auto-rows: max-content;
@@ -54,38 +26,15 @@
         padding: var(--space-4) var(--gutter);
     }
 
-    .location,
-    aside {
+    .location {
         display: flex;
         gap: var(--space-2);
-    }
-
-    .location {
         align-items: center;
         flex-wrap: wrap;
         color: var(--muted);
 
         code {
             color: var(--ink);
-        }
-    }
-
-    aside {
-        align-items: flex-start;
-        padding: var(--space-3) var(--space-4);
-        border: var(--divider);
-        border-radius: var(--radius-panel);
-        background: var(--card);
-
-        svg {
-            color: var(--warning);
-        }
-
-        ul {
-            margin: var(--space-1) 0 0;
-            padding-inline-start: var(--space-4);
-            max-height: var(--term);
-            overflow: auto;
         }
     }
 

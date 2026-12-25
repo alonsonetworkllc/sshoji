@@ -8,8 +8,10 @@ import type { ImportResult } from '@/app/keys/types';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
+    // Listening stops asynchronously, and needs the mocks until then.
+    await act(async () => {});
     clearMocks();
 });
 
@@ -164,48 +166,53 @@ it('refreshes key links after a host edit and preserves other explicit identitie
         };
     }
 
-    mockIPC((command, args) => {
-        if (command === 'read_hosts') return report();
-        if (command === 'read_workspace')
-            return {
-                machines: [],
-                groups: [
-                    { id: 'work', name: 'Work', color: 'blue' },
-                    { id: 'hosts-only', name: 'Hosts only', keys: false },
-                ],
-                keys: [{ path: '~/.ssh/another', icon: '', groups: ['work', 'hosts-only'] }],
-            };
-        if (command === 'read_keys')
-            return {
-                revision,
-                partial: false,
-                keys: [...paths, '~/.ssh/%h', '~/.ssh/another', '~/.ssh/loose'].map((path) => ({
-                    path,
-                    kind: 'private',
-                    status: 'available',
-                    algorithm: 'ssh-ed25519',
-                    fingerprint: null,
-                    links: paths.includes(path) ? [{ row: 0, alias: 'alpha', declared: path, origin: 'explicit' }] : [],
-                })),
-            };
-        if (command === 'preview_host_block') {
-            expect(args).toMatchObject({ session: { row: 0, draft: { identities: ['~/.ssh/second'] } } });
-            return {
-                id: 'review',
-                file,
-                line: 1,
-                earlier: [],
-                diff: [{ kind: 'remove', line: 2, text: 'IdentityFile ~/.ssh/first' }],
-            };
-        }
-        if (command === 'save_host') {
-            paths.shift();
-            revision = 'saved';
-            return { report: report(), backup: null, workspacePending: false };
-        }
+    mockIPC(
+        (command, args) => {
+            if (command === 'read_hosts') return report();
+            if (command === 'read_workspace')
+                return {
+                    machines: [],
+                    groups: [
+                        { id: 'work', name: 'Work', color: 'blue' },
+                        { id: 'hosts-only', name: 'Hosts only', keys: false },
+                    ],
+                    keys: [{ path: '~/.ssh/another', icon: '', groups: ['work', 'hosts-only'] }],
+                };
+            if (command === 'read_keys')
+                return {
+                    revision,
+                    partial: false,
+                    keys: [...paths, '~/.ssh/%h', '~/.ssh/another', '~/.ssh/loose'].map((path) => ({
+                        path,
+                        kind: 'private',
+                        status: 'available',
+                        algorithm: 'ssh-ed25519',
+                        fingerprint: null,
+                        links: paths.includes(path)
+                            ? [{ row: 0, alias: 'alpha', declared: path, origin: 'explicit' }]
+                            : [],
+                    })),
+                };
+            if (command === 'preview_host_block') {
+                expect(args).toMatchObject({ session: { row: 0, draft: { identities: ['~/.ssh/second'] } } });
+                return {
+                    id: 'review',
+                    file,
+                    line: 1,
+                    earlier: [],
+                    diff: [{ kind: 'remove', line: 2, text: 'IdentityFile ~/.ssh/first' }],
+                };
+            }
+            if (command === 'save_host') {
+                paths.shift();
+                revision = 'saved';
+                return { report: report(), backup: null, workspacePending: false };
+            }
 
-        throw new Error(command);
-    });
+            throw new Error(command);
+        },
+        { shouldMockEvents: true },
+    );
 
     const user = userEvent.setup();
     const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
@@ -232,8 +239,8 @@ it('refreshes key links after a host edit and preserves other explicit identitie
             .getAllByRole('group')
             .map((group) => [group.getAttribute('aria-label'), within(group).getByRole('button').textContent]),
     ).toEqual([
-        ['Work', 'another ~/.ssh/another'],
-        ['Ungrouped', 'loose ~/.ssh/loose'],
+        ['Work', 'another~/.ssh/another'],
+        ['Ungrouped', 'loose~/.ssh/loose'],
     ]);
     await user.click(within(add).getByRole('button', { name: /another/ }));
     expect(screen.getByRole('button', { name: '~/.ssh/another' })).toBeDefined();

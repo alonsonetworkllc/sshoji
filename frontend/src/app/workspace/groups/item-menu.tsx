@@ -23,6 +23,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organize/components/icon';
+import { groupsFor, toggled } from '@/app/workspace/rules';
 import type { Workspace, WorkspaceAction } from '@/app/workspace/types';
 import { useLocalize } from '@/core/providers';
 import { usePointerDrag } from './drag';
@@ -66,10 +67,7 @@ export function ItemMenu({
     const canOrganize = kind === 'key' ? !!workspace : !!machine;
     const pointer = usePointerDrag(kind, id, !!disabled || !canOrganize);
 
-    const available = workspace?.groups.filter((group) =>
-        kind === 'host' ? group.hosts !== false : group.keys !== false,
-    );
-
+    const available = groupsFor(kind, workspace?.groups);
     const copyValue = kind === 'key' ? id : alias || machine?.alias;
     const [copyFailed, setCopyFailed] = useState(false);
 
@@ -105,7 +103,7 @@ export function ItemMenu({
                 {children}
                 {copyFailed && <small role="alert">{t('organize.copyFailed')}</small>}
             </MenuContextTrigger>
-            <MenuContent className="group-menu">
+            <MenuContent>
                 {copyValue && (
                     <MenuItem value="copy" onSelect={() => void copy(copyValue)}>
                         <Copy aria-hidden="true" />
@@ -128,41 +126,26 @@ export function ItemMenu({
                     <MenuSeparator />
                 )}
                 {active && (
-                    <MenuItem
-                        value="remove-active"
-                        onSelect={() =>
-                            update(
-                                icon,
-                                groups.filter((id) => id !== active.id),
-                            )
-                        }
-                    >
+                    <MenuItem value="remove-active" onSelect={() => update(icon, toggled(groups, active.id))}>
                         <FolderMinus aria-hidden="true" />
                         <span>
                             {t('organize.removeFrom')} {active.name}
                         </span>
                     </MenuItem>
                 )}
-                {canOrganize && !!available?.length && (
+                {canOrganize && available.length > 0 && (
                     <MenuSub>
                         <MenuSubTrigger>
                             <Folder aria-hidden="true" />
                             <span>{t('organize.groups')}</span>
                             <ChevronRight className="trailing" aria-hidden="true" />
                         </MenuSubTrigger>
-                        <MenuSubContent className="group-menu">
+                        <MenuSubContent>
                             {available.map((group) => (
                                 <MenuItem
                                     key={group.id}
                                     value={group.id}
-                                    onSelect={() =>
-                                        update(
-                                            icon,
-                                            groups.includes(group.id)
-                                                ? groups.filter((value) => value !== group.id)
-                                                : [...groups, group.id],
-                                        )
-                                    }
+                                    onSelect={() => update(icon, toggled(groups, group.id))}
                                 >
                                     <span className="mark">
                                         {groups.includes(group.id) && <Check aria-hidden="true" />}
@@ -180,7 +163,7 @@ export function ItemMenu({
                             <span>{t('organize.icon')}</span>
                             <ChevronRight className="trailing" aria-hidden="true" />
                         </MenuSubTrigger>
-                        <MenuSubContent className="group-menu">
+                        <MenuSubContent>
                             <MenuItem value="icon:none" onSelect={() => update('', groups)}>
                                 <CircleOff aria-hidden="true" />
                                 <span>{t('organize.none')}</span>
@@ -193,7 +176,7 @@ export function ItemMenu({
                                         <span>{t(`organize.iconCategories.${category}`)}</span>
                                         <ChevronRight className="trailing" aria-hidden="true" />
                                     </MenuSubTrigger>
-                                    <MenuSubContent className="group-menu">
+                                    <MenuSubContent>
                                         {iconGroups[category].map((name) => (
                                             <MenuItem
                                                 key={name}

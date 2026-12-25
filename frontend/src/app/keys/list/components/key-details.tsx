@@ -1,13 +1,14 @@
 import { attempt } from '@logosdx/utils';
-import { FileKey, LockKeyhole } from 'lucide-react';
 import type { Organization } from '@/app/hosts/list/use-organization';
 import type { KeyMetadata } from '@/app/workspace/types';
 import { AppearanceButton } from '@/app/workspace/organize/components/appearance-button';
 import { AppearanceDialog } from '@/app/workspace/organize/components/appearance-dialog';
 import { useState } from 'react';
 import { fixKeyPermissions } from '@/app/keys/api';
+import { keyGlyph } from '@/app/keys/rules';
 import type { KeyEntry } from '@/app/keys/types';
-import { CopyButton } from '@/components/ui/copy/copy-button';
+import { baseName } from '@/core/path';
+import { CopyRow } from './copy-row';
 import { useLocalize } from '@/core/providers';
 import { Mappings, type MappingActions } from './mappings';
 
@@ -32,7 +33,7 @@ export function KeyDetails({
     const [appearance, setAppearance] = useState(false);
     const [fixing, setFixing] = useState(false);
     const [failed, setFailed] = useState(false);
-    const Glyph = entry.kind === 'private' ? LockKeyhole : FileKey;
+    const Glyph = keyGlyph(entry.kind);
 
     async function fix() {
         setFixing(true);
@@ -58,7 +59,7 @@ export function KeyDetails({
                     <AppearanceButton
                         icon={metadata?.icon}
                         color={metadata?.color}
-                        fallback={<Glyph aria-hidden="true" />}
+                        fallback={Glyph}
                         disabled={disabled || fixing || organization.saving}
                         open={() => setAppearance(true)}
                     />
@@ -68,7 +69,7 @@ export function KeyDetails({
                     </span>
                 )}
                 <div>
-                    <h2>{entry.path.split(/[/\\]/).pop()}</h2>
+                    <h2>{baseName(entry.path)}</h2>
                     <small>{t(`keys.${entry.kind}`)}</small>
                 </div>
             </header>
@@ -100,22 +101,8 @@ export function KeyDetails({
                     </button>
                 )}
                 {failed && <p role="alert">{t('keyList.fixFailed')}</p>}
-                <div className="copyable">
-                    <div>
-                        <small>{t('keys.path')}</small>
-                        <code>{entry.path}</code>
-                    </div>
-                    <CopyButton value={entry.path} name={t('keys.path')} />
-                </div>
-                {entry.fingerprint && (
-                    <div className="copyable">
-                        <div>
-                            <small>{t('keys.fingerprint')}</small>
-                            <code>{entry.fingerprint}</code>
-                        </div>
-                        <CopyButton value={entry.fingerprint} name={t('keys.fingerprint')} />
-                    </div>
-                )}
+                <CopyRow name={t('keys.path')} value={entry.path} />
+                {entry.fingerprint && <CopyRow name={t('keys.fingerprint')} value={entry.fingerprint} />}
             </div>
             <h3>{t('keys.hosts')}</h3>
             <div className="card">

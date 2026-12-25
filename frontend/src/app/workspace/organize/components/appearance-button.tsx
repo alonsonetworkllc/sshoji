@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { useLocalize } from '@/core/providers';
 import { MachineIcon } from './icon';
@@ -6,7 +6,7 @@ import { MachineIcon } from './icon';
 interface Props {
     icon?: string;
     color?: string;
-    fallback: ReactNode;
+    fallback: LucideIcon;
     disabled: boolean;
     open: () => void;
 }
@@ -33,7 +33,7 @@ export function AppearanceButton({ icon, color, fallback, disabled, open }: Prop
                     if (!disabled) open();
                 }}
             >
-                {icon ? <MachineIcon name={icon} /> : fallback}
+                <MachineIcon name={icon} fallback={fallback} />
             </button>
         </Hint>
     );

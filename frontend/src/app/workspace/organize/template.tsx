@@ -2,7 +2,7 @@ import { Check, ChevronLeft, Info } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { Annotations } from '@/app/workspace/organize/components/annotations';
 import { Details } from '@/app/workspace/organize/components/details';
-import { Groups } from '@/app/workspace/organize/components/groups';
+import { Detached } from '@/app/workspace/organize/components/detached';
 import { useOrganize, type OrganizeProps } from '@/app/workspace/organize/use-organize';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
@@ -66,7 +66,21 @@ export function Organize(props: OrganizeProps) {
                     {t('organize.local')}
                 </p>
                 <fieldset disabled={saving} onChange={changed}>
-                    <Groups groups={groups} controls={controls} detached={detached} targets={targets} />
+                    {detached.length > 0 && (
+                        <section className="detached">
+                            <h2>{t('organize.detached')}</h2>
+                            <p>{t('organize.explain')}</p>
+                            {detached.map((item) => (
+                                <Detached
+                                    key={`${item.id}:${targets.length}`}
+                                    machine={item}
+                                    groups={groups}
+                                    controls={controls}
+                                    targets={targets}
+                                />
+                            ))}
+                        </section>
+                    )}
                 </fieldset>
             </div>
         </section>

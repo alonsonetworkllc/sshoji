@@ -26,7 +26,6 @@ interface DataTableProps<Data extends RowData> {
     columns: readonly ColumnDef<typeof dataTableFeatures, Data>[];
     search: string;
     placeholder: string;
-    clear: string;
     empty: string;
     of: string;
     selectedLabel: string;
@@ -47,7 +46,6 @@ export function DataTable<Data extends RowData>({
     columns,
     search,
     placeholder,
-    clear,
     empty,
     of,
     selectedLabel,
@@ -192,7 +190,6 @@ export function DataTable<Data extends RowData>({
                 <div className="search-bar">
                     <SearchField
                         label={search}
-                        clear={clear}
                         placeholder={placeholder}
                         value={query}
                         onChange={(value) => table.setGlobalFilter(value)}

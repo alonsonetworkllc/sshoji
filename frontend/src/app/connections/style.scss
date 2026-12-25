@@ -24,10 +24,6 @@
 .connection-tip {
     width: max-content;
     max-width: calc(var(--term) * 1.75);
-    background: var(--dialog-surface);
-    border: var(--divider);
-    border-radius: var(--radius-control);
-    box-shadow: var(--dialog-shadow);
     padding: var(--space-2) var(--space-3);
     font: var(--heading);
     pointer-events: none;

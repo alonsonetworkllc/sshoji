@@ -1,0 +1,25 @@
+@layer components {
+    .modal {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(var(--measure) * 0.6, 100vw - 2 * var(--gutter));
+        height: fit-content;
+        max-height: calc(100dvh - 2 * var(--gutter));
+        padding: var(--gutter);
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        color: var(--ink);
+
+        h2 {
+            font: var(--title);
+        }
+    }
+
+    [data-slot='dialog-backdrop'],
+    .modal {
+        &[data-closed] {
+            pointer-events: none;
+        }
+    }
+}

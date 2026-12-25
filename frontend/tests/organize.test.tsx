@@ -332,7 +332,6 @@ it('drags the visible shift-selected rows together and cleans up a cancelled pre
                 columns={[{ accessorKey: 'alias', enableGlobalFilter: true }]}
                 search="Search hosts"
                 placeholder="Search"
-                clear="Clear"
                 empty="Empty"
                 of="of"
                 selectedLabel="selected"

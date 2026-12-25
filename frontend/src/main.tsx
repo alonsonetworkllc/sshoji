@@ -1,5 +1,6 @@
 import '@/components/styles/tokens/index.css';
 import '@/components/styles/base.scss';
+import '@/components/styles/surfaces.scss';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

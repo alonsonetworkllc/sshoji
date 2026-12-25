@@ -1,0 +1,80 @@
+@layer components {
+    [data-slot='menu-content'] {
+        color: var(--ink);
+        padding: var(--space-1);
+        min-width: var(--rail);
+        max-height: 60vh;
+        overflow-y: auto;
+        font: var(--body);
+
+        &[data-closed] {
+            pointer-events: none;
+        }
+
+        [role^='menuitem'] {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            min-height: var(--control);
+            padding: var(--space-1) var(--space-2);
+            border-radius: var(--radius-control);
+            cursor: default;
+            outline: none;
+        }
+
+        [data-highlighted] {
+            background: var(--selected);
+        }
+
+        [role='separator'] {
+            border: 0;
+            border-top: var(--divider);
+            margin: var(--space-1) var(--space-2);
+        }
+
+        svg,
+        .mark {
+            flex: 0 0 var(--icon);
+            width: var(--icon);
+            height: var(--icon);
+        }
+
+        .trailing {
+            margin-inline-start: auto;
+        }
+
+        .destructive {
+            color: var(--danger);
+        }
+    }
+}
+
+body [data-slot='dialog-backdrop'] {
+    position: fixed;
+    inset: 0;
+    background: var(--dialog-scrim);
+    backdrop-filter: var(--scrim-blur);
+}
+
+// Everything that floats shares one surface. Only its corners change with its size.
+body
+    :is(
+        [data-slot='dialog-content'],
+        [data-slot='menu-content'],
+        [data-slot='popover-content'],
+        [data-slot='tooltip-content']
+    ) {
+    background: var(--glass-sheen), var(--dialog-surface);
+    border: 1px solid var(--dialog-edge);
+    border-radius: var(--radius-control);
+    box-shadow: var(--dialog-shadow);
+    backdrop-filter: var(--blur);
+}
+
+body [data-slot='menu-content'] {
+    border-radius: var(--radius-panel);
+}
+
+body [data-slot='dialog-content'] {
+    border-radius: var(--dialog-radius);
+}

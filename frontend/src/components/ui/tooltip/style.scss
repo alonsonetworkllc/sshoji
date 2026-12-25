@@ -6,11 +6,6 @@
         font: var(--small);
         overflow-wrap: anywhere;
         color: var(--ink);
-        background: var(--dialog-surface);
-        backdrop-filter: var(--blur);
-        border: 1px solid var(--dialog-edge);
-        border-radius: var(--radius-control);
-        box-shadow: var(--dialog-shadow);
         pointer-events: none;
     }
 }

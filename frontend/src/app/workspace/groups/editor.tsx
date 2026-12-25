@@ -1,13 +1,15 @@
 import { useSelector } from '@tanstack/react-form';
-import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import Joi from 'joi';
+import * as m from 'motion/react-m';
 import { IconPicker } from '@/app/workspace/organize/components/icon-picker';
 import { ColorPicker } from '@/app/workspace/organize/components/color-picker';
 import type { Group, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 import { useAppForm } from '@/core/form';
+import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { FormActions } from '@/components/ui/field/actions';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { SwitchField } from '@/components/ui/field/switch';
+import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useState } from 'react';
 
@@ -26,6 +28,8 @@ interface Props {
     saving?: boolean;
     error?: WorkspaceError | null;
 }
+
+const scopes: ('hosts' | 'keys')[] = ['hosts', 'keys'];
 
 export function GroupEditor({ group, close, onChange, saving, error }: Props) {
     const { t } = useLocalize();
@@ -51,74 +55,61 @@ export function GroupEditor({ group, close, onChange, saving, error }: Props) {
     const hasScope = useSelector(form.store, ({ values }) => values.hosts || values.keys);
 
     return (
-        <Dialog
-            open
-            container={document.body}
-            dismissible={!saving}
-            onOpenChange={(open) => {
-                if (!open && !saving) close();
-            }}
+        <ActionDialog
+            className="group-editor"
+            title={t(group ? 'organize.editGroup' : 'organize.newGroup')}
+            busy={saving}
+            close={close}
+            initialFocus="input"
         >
-            <DialogBackdrop className="group-shade" />
-            <DialogContent
-                className="group-editor action-dialog"
-                inline={!('showPopover' in HTMLElement.prototype)}
-                initialFocus="input"
-            >
-                <DialogTitle>{t(group ? 'organize.editGroup' : 'organize.newGroup')}</DialogTitle>
-                <form.AppForm>
-                    <form.Form>
-                        <div className="form-body">
-                            <fieldset disabled={saving} className="group-name">
-                                <form.AppField name="name">
-                                    {(field) => <field.TextField label={t('organize.group')} required />}
+            <form.AppForm>
+                <form.Form>
+                    <div className="form-body">
+                        <fieldset disabled={saving}>
+                            <form.AppField name="name">
+                                {(field) => <field.TextField label={t('organize.group')} required />}
+                            </form.AppField>
+                        </fieldset>
+                        <form.AppField name="color">
+                            {(field) => (
+                                <ColorPicker
+                                    value={field.state.value}
+                                    onChange={field.handleChange}
+                                    disabled={saving}
+                                />
+                            )}
+                        </form.AppField>
+                        <form.AppField name="icon">
+                            {(field) => (
+                                <IconPicker value={field.state.value} onChange={field.handleChange} disabled={saving} />
+                            )}
+                        </form.AppField>
+                        <fieldset className="scopes" disabled={saving}>
+                            <legend>{t('organize.appliesTo')}</legend>
+                            {scopes.map((name) => (
+                                <form.AppField key={name} name={name}>
+                                    {() => <SwitchField label={t(`${name}.title`)} />}
                                 </form.AppField>
-                            </fieldset>
-                            <form.AppField name="color">
-                                {(field) => (
-                                    <ColorPicker
-                                        value={field.state.value}
-                                        onChange={field.handleChange}
-                                        disabled={saving}
-                                    />
-                                )}
-                            </form.AppField>
-                            <form.AppField name="icon">
-                                {(field) => (
-                                    <IconPicker
-                                        value={field.state.value}
-                                        onChange={field.handleChange}
-                                        disabled={saving}
-                                    />
-                                )}
-                            </form.AppField>
-                            <fieldset className="scopes" disabled={saving}>
-                                <legend>{t('organize.appliesTo')}</legend>
-                                {(['hosts', 'keys'] as const).map((name) => (
-                                    <form.AppField key={name} name={name}>
-                                        {() => <SwitchField label={t(`${name}.title`)} />}
-                                    </form.AppField>
-                                ))}
-                            </fieldset>
-                        </div>
-                        <FormActions>
-                            {!hasScope && <p role="alert">{t('organize.scopeRequired')}</p>}
-                            {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
-                            <button type="button" disabled={saving} onClick={close}>
-                                {t('organize.cancel')}
-                            </button>
-                            <ShortcutButton
-                                shortcut="save"
-                                type="submit"
-                                className="primary"
-                                disabled={saving || !hasScope}
-                            >
-                                {t(saving ? 'organize.saving' : 'organize.saveGroup')}
-                            </ShortcutButton>
-                        </FormActions>
-                    </form.Form>
-                </form.AppForm>
-            </DialogContent>
-        </Dialog>
+                            ))}
+                        </fieldset>
+                    </div>
+                    <FormActions>
+                        {!hasScope && <p role="alert">{t('organize.scopeRequired')}</p>}
+                        {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
+                        <m.button type="button" disabled={saving} onClick={close} {...press}>
+                            {t('app.cancel')}
+                        </m.button>
+                        <ShortcutButton
+                            shortcut="save"
+                            type="submit"
+                            className="primary"
+                            disabled={saving || !hasScope}
+                        >
+                            {t(saving ? 'organize.saving' : 'organize.saveGroup')}
+                        </ShortcutButton>
+                    </FormActions>
+                </form.Form>
+            </form.AppForm>
+        </ActionDialog>
     );
 }

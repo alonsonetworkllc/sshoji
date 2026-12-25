@@ -21,5 +21,4 @@ export const en = {
     remove: 'Remove {name}',
     apply: 'Apply changes',
     applying: 'Checking changes…',
-    cancel: 'Cancel',
 };

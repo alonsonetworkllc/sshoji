@@ -27,7 +27,7 @@ function sameDirectives(left: { name: string }[], right: { name: string }[]) {
     return left.length === right.length && left.every((line, index) => line.name === right[index].name);
 }
 
-export function useDirectives({ text, onApply, onCancel, busy }: DirectiveProps) {
+export function useDirectives({ text, onApply, busy }: DirectiveProps) {
     const present = useIsPresent();
 
     const defaults = useMemo(() => {
@@ -120,10 +120,6 @@ export function useDirectives({ text, onApply, onCancel, busy }: DirectiveProps)
         form.setFieldValue('lines', next);
     }
 
-    function dismiss(open: boolean) {
-        if (!open && present && !busy) onCancel();
-    }
-
     function apply() {
         if (!busy) void form.handleSubmit();
     }
@@ -138,7 +134,6 @@ export function useDirectives({ text, onApply, onCancel, busy }: DirectiveProps)
         repeat,
         edit: (value: string) => form.setFieldValue('lines', (lines) => editText(lines, value, newline)),
         changeView,
-        dismiss,
         apply,
     };
 }

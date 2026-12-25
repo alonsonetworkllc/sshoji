@@ -1,18 +1,3 @@
-body [data-slot='dialog-backdrop'] {
-    position: fixed;
-    inset: 0;
-    background: var(--dialog-scrim);
-    backdrop-filter: var(--scrim-blur);
-}
-
-body [data-slot='dialog-content'] {
-    background: var(--glass-sheen), var(--dialog-surface);
-    border: 1px solid var(--dialog-edge);
-    border-radius: var(--dialog-radius);
-    box-shadow: var(--dialog-shadow);
-    backdrop-filter: var(--blur);
-}
-
 .info-button {
     color: var(--accent);
     width: var(--control);
@@ -63,6 +48,17 @@ body [data-slot='dialog-content'] {
     }
     [hidden] {
         display: none !important;
+    }
+    fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    legend {
+        padding: 0;
+        margin-bottom: var(--space-2);
+        font: var(--heading);
     }
     small {
         font: var(--small);

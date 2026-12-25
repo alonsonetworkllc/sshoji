@@ -40,7 +40,6 @@ export const es: typeof en = {
     removed: 'Eliminado',
     added: 'Añadido',
     back: 'Volver a editar',
-    cancel: 'Cancelar',
     save: 'Guardar cambios',
     saving: 'Guardando…',
     retry: 'Reintentar',

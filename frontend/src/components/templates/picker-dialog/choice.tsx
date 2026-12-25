@@ -1,27 +1,26 @@
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox';
 import { Check } from 'lucide-react';
+import * as m from 'motion/react-m';
 import type { ReactNode } from 'react';
+import { press } from '@/core/motion';
 
-interface Props<T> {
-    value: T;
-    selected: T[];
-    onChange: (next: T[]) => void;
-    icon: ReactNode;
+export interface PickerItem {
+    id: string;
     label: string;
     detail?: string;
+    icon: ReactNode;
 }
 
-export function PickerChoice<T>({ value, selected, onChange, icon, label, detail }: Props<T>) {
-    function toggle(checked: boolean) {
-        onChange(checked ? [...selected, value] : selected.filter((item) => item !== value));
-    }
+interface Props {
+    item: PickerItem;
+    /** Leave out when one click picks the item and closes the picker. */
+    checked?: boolean;
+    onSelect: (id: string) => void;
+}
 
-    return (
-        <Checkbox
-            className="choice"
-            checked={selected.includes(value)}
-            onCheckedChange={(next) => toggle(next === true)}
-        >
+export function PickerChoice({ item: { id, label, detail, icon }, checked, onSelect }: Props) {
+    const content = (
+        <>
             <span className="glyph" aria-hidden="true">
                 {icon}
             </span>
@@ -29,6 +28,19 @@ export function PickerChoice<T>({ value, selected, onChange, icon, label, detail
                 {label}
                 {detail && <small>{detail}</small>}
             </span>
+        </>
+    );
+
+    if (checked === undefined)
+        return (
+            <m.button type="button" className="choice" onClick={() => onSelect(id)} {...press}>
+                {content}
+            </m.button>
+        );
+
+    return (
+        <Checkbox className="choice" checked={checked} onCheckedChange={() => onSelect(id)}>
+            {content}
             <CheckboxIndicator className="mark">
                 <Check aria-hidden="true" />
             </CheckboxIndicator>

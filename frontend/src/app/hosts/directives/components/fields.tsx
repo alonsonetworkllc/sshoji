@@ -20,7 +20,6 @@ export function DirectiveFields({ form, fields, rows, available, repeat, remove 
                         {(field) => (
                             <SearchField
                                 label={t('directives.search')}
-                                clear={t('hosts.clear')}
                                 value={field.state.value}
                                 onChange={field.handleChange}
                             />

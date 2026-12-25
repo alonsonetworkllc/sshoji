@@ -119,6 +119,7 @@ import {
     Workflow,
     Wrench,
     Zap,
+    type LucideIcon,
 } from 'lucide-react';
 
 const icons = {
@@ -384,10 +385,9 @@ function known(name: string): name is keyof typeof icons {
     return Object.hasOwn(icons, name);
 }
 
-export function MachineIcon({ name }: { name: string }) {
-    if (!known(name)) return null;
+/** Draws a saved icon, or the fallback when none is saved or this version lacks it. */
+export function MachineIcon({ name = '', fallback }: { name?: string; fallback?: LucideIcon }) {
+    const Icon = known(name) ? icons[name] : fallback;
 
-    const Icon = icons[name];
-
-    return <Icon aria-hidden="true" />;
+    return Icon ? <Icon aria-hidden="true" /> : null;
 }

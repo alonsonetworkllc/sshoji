@@ -6,7 +6,6 @@ import type { ImportResult } from '@/app/keys/types';
 export interface ImportTray {
     rows: { key: number; result: ImportResult }[];
     pickerFailed: boolean;
-    listenerFailed: boolean;
     dragging: boolean;
     dismiss: (key: number) => void;
     refreshKeys: () => void;
@@ -16,7 +15,6 @@ export function useImports(refreshKeys: () => void) {
     const [rows, setRows] = useState<ImportTray['rows']>([]);
     const [choosing, setChoosing] = useState(false);
     const [pickerFailed, setPickerFailed] = useState(false);
-    const [listenerFailed, setListenerFailed] = useState(false);
     const [dragging, setDragging] = useState(false);
     const sequence = useRef(0);
 
@@ -36,24 +34,14 @@ export function useImports(refreshKeys: () => void) {
     useEffect(() => {
         let active = true;
 
-        const subscription = attempt(() =>
-            listenForImports((results) => {
-                if (active) receive(results);
-            }, setDragging),
-        );
-
-        void subscription.then(([stop]) => {
-            if (active && !stop) setListenerFailed(true);
-        });
+        const subscription = listenForImports((results) => {
+            if (active) receive(results);
+        }, setDragging);
 
         return () => {
             active = false;
 
-            void attempt(async () => {
-                const [stop] = await subscription;
-
-                await stop?.();
-            });
+            void subscription.then((stop) => stop());
         };
     }, [receive]);
 
@@ -73,5 +61,5 @@ export function useImports(refreshKeys: () => void) {
         setRows((current) => current.filter((row) => row.key !== key));
     }
 
-    return { rows, choose, choosing, pickerFailed, listenerFailed, dragging, dismiss, refreshKeys };
+    return { rows, choose, choosing, pickerFailed, dragging, dismiss, refreshKeys };
 }

@@ -1,5 +1,6 @@
-import { FileText, TriangleAlert } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import type { HostPreview } from '@/app/hosts/types';
+import { Callout } from '@/components/ui/callout/callout';
 import { useLocalize } from '@/core/providers';
 
 export function Changes({ preview, deleting }: { preview: HostPreview; deleting?: boolean }) {
@@ -15,19 +16,16 @@ export function Changes({ preview, deleting }: { preview: HostPreview; deleting?
                 </code>
             </p>
             {preview.earlier.length > 0 && (
-                <aside>
-                    <TriangleAlert aria-hidden="true" />
-                    <div>
-                        <p>{t('editor.earlier')}</p>
-                        <ul>
-                            {preview.earlier.map((location, index) => (
-                                <li key={index}>
-                                    <code dir="ltr">{location}</code>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </aside>
+                <Callout>
+                    <p>{t('editor.earlier')}</p>
+                    <ul>
+                        {preview.earlier.map((location, index) => (
+                            <li key={index}>
+                                <code dir="ltr">{location}</code>
+                            </li>
+                        ))}
+                    </ul>
+                </Callout>
             )}
             <div className="diff" dir="ltr">
                 {preview.diff.map(({ kind, line, text }, index) => (

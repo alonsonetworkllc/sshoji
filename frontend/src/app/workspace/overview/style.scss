@@ -51,7 +51,7 @@
         }
     }
 
-    :is(.hosts, .keys) > .toolbar {
+    .toolbar.section-header {
         flex-wrap: nowrap;
         gap: var(--space-2);
 
@@ -82,7 +82,7 @@
     }
 
     .window-controls button,
-    :is(.hosts, .keys) > .toolbar button {
+    .toolbar.section-header button {
         width: calc(var(--control) + var(--space-2));
         height: calc(var(--control) + var(--space-2));
         padding: 0;

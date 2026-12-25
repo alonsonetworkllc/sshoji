@@ -35,13 +35,11 @@ export const es: typeof en = {
     drop: 'Suelta para importar claves privadas',
     dropInfo: 'Se copian a ~/.ssh. Se conservan los originales y la configuración.',
     results: 'Importación de claves',
-    listenFailed: 'No se pueden mostrar los resultados al soltar archivos. Usa Agregar claves.',
     importFailed: 'No se pudo abrir el selector de importación.',
     newName: 'Nuevo nombre de archivo',
     basename: 'Escribe un nombre de archivo sin ruta.',
     reuse: 'Usar la existente',
     copy: 'Copiar',
-    cancelImport: 'Cancelar',
     dismissImport: 'Cerrar',
     result: {
         imported: 'Se copió a ~/.ssh.',

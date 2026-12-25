@@ -1,64 +1,17 @@
 @layer components {
-    .action-dialog {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        gap: var(--space-4);
-        overflow: hidden;
-        overflow-wrap: anywhere;
-
-        &:has(> .form) {
-            grid-template-rows: auto minmax(0, 1fr);
-        }
-
-        > .form {
-            display: grid;
-            grid-template-rows: minmax(0, 1fr) auto;
-            min-height: 0;
-        }
-
-        .form-body {
-            display: grid;
-            grid-auto-rows: max-content;
-            grid-template-columns: minmax(0, 1fr);
-            gap: var(--space-3);
-            overflow: auto;
-            padding: var(--space-2);
-            margin: calc(-1 * var(--space-2));
-            scroll-padding: var(--space-2);
-        }
-
-        .form-actions > [role='alert'] {
-            flex-basis: 100%;
-        }
-    }
-
-    .inline-actions {
-        display: flex;
-        flex: none;
-
-        button {
-            padding-inline: var(--space-1);
-            background: transparent;
-            border-color: transparent;
-            box-shadow: none;
-            color: var(--muted);
-
-            &:enabled:hover {
-                background: var(--hover);
-            }
-        }
-
-        .save {
-            color: var(--accent);
-        }
-    }
-
     .form-actions {
         display: flex;
         align-items: center;
         justify-content: flex-end;
         flex-wrap: wrap;
         gap: var(--space-2);
+
+        > p {
+            flex-basis: 100%;
+        }
+
+        .danger {
+            color: var(--danger);
+        }
     }
 }

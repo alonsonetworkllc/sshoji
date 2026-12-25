@@ -3,10 +3,8 @@ import type { en } from './en';
 export const es: typeof en = {
     algorithmInfo: 'Acerca del algoritmo y formato seleccionados',
     assignTitle: 'Asignar clave a hosts',
-    selected: 'Seleccionados',
     searchHosts: 'Buscar hosts',
     noHosts: 'No se encontraron hosts disponibles.',
-    cancel: 'Cancelar',
     review: 'Revisar cambios',
     interrupted: 'Los hosts restantes cambiaron. Selecciónalos de nuevo para continuar.',
     fixPermissions: 'Corregir permisos',

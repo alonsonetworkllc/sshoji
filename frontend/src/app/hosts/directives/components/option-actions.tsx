@@ -1,8 +1,6 @@
-import { ListPlus, CircleMinus } from 'lucide-react';
-import * as m from 'motion/react-m';
-import { press } from '@/core/motion';
+import { CircleMinus, ListPlus } from 'lucide-react';
+import { IconButton } from '@/components/ui/button/icon-button';
 import { useLocalize } from '@/core/providers';
-import { Hint } from '@/components/ui/tooltip/hint';
 
 interface Props {
     label: string;
@@ -12,21 +10,15 @@ interface Props {
 
 export function OptionActions({ label, repeat, remove }: Props) {
     const { t } = useLocalize();
-    const repeatLabel = t('directives.repeat', { name: label });
-    const removeLabel = t('directives.remove', { name: label });
 
     return (
-        <div className="actions">
-            <Hint text={repeatLabel}>
-                <m.button type="button" aria-label={repeatLabel} onClick={repeat} {...press}>
-                    <ListPlus aria-hidden="true" />
-                </m.button>
-            </Hint>
-            <Hint text={removeLabel}>
-                <m.button type="button" aria-label={removeLabel} onClick={remove} {...press}>
-                    <CircleMinus aria-hidden="true" />
-                </m.button>
-            </Hint>
+        <div className="icon-actions">
+            <IconButton label={t('directives.repeat', { name: label })} onClick={repeat}>
+                <ListPlus aria-hidden="true" />
+            </IconButton>
+            <IconButton className="danger" label={t('directives.remove', { name: label })} onClick={remove}>
+                <CircleMinus aria-hidden="true" />
+            </IconButton>
         </div>
     );
 }

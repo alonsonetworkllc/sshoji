@@ -183,7 +183,6 @@ export const en = {
     deleteGroup: 'Delete group',
     remove: 'Only memberships will be removed. Hosts and keys stay unchanged.',
     confirm: 'Confirm deletion',
-    cancel: 'Cancel',
     detached: 'Unlinked machines',
     explain:
         'These aliases are missing or ambiguous. Reassign their details, annotations and groups to a host with no saved information.',

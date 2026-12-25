@@ -44,7 +44,7 @@ export function AddKeys({ trigger, disabled, locked, onGenerate, onImport, onCho
                     <Plus aria-hidden="true" />
                 </MenuTrigger>
             </Hint>
-            <MenuContent className="group-menu add-keys" align="end">
+            <MenuContent className="add-keys" align="end">
                 {item('generate', <KeyRound aria-hidden="true" />, onGenerate)}
                 {item('import', <Import aria-hidden="true" />, onImport)}
                 <MenuSeparator />

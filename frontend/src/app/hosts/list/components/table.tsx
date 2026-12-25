@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import type { useHostList } from '../use-host-list';
 import { Inspector } from './inspector';
 import { HostSymbol } from './host-symbol';
+import { isConcrete } from '@/app/hosts/rules';
 import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
 import { TestConnection } from '@/app/connections/template';
@@ -92,7 +93,6 @@ export function HostTable({
             columns={columns}
             search={t('hosts.search')}
             placeholder={t('hosts.placeholder')}
-            clear={t('hosts.clear')}
             empty={t('hosts.noResults')}
             of={t('hosts.of')}
             selectedLabel={t('hosts.selected')}
@@ -130,9 +130,9 @@ export function HostTable({
                         activeGroup={organization.group}
                         disabled={loading || !!session || editing || saving}
                         onDelete={
-                            row.block.readOnly || row.block.aliases.length !== 1 || /[*?!]/.test(row.block.aliases[0])
-                                ? undefined
-                                : () => onDelete(blocks.indexOf(row.block))
+                            !row.block.readOnly && isConcrete(row.block)
+                                ? () => onDelete(blocks.indexOf(row.block))
+                                : undefined
                         }
                     >
                         {button}
@@ -175,7 +175,7 @@ export function HostTable({
                                 inventory={inventory ?? undefined}
                                 onOpenKey={onOpenKey}
                                 testConnection={
-                                    row.block.aliases.length === 1 && !/[*?!]/.test(row.block.aliases[0]) ? (
+                                    isConcrete(row.block) ? (
                                         <TestConnection
                                             revision={report.revision}
                                             row={report.blocks.indexOf(row.block)}

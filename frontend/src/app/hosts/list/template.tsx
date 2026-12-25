@@ -1,4 +1,4 @@
-import { Check, FileText, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Check, FileText, Plus, TriangleAlert } from 'lucide-react';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { Organize } from '@/app/workspace/organize/template';
 import { AnimatePresence } from 'motion/react';
@@ -8,10 +8,11 @@ import type { useHostList } from '@/app/hosts/list/use-host-list';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
 import type { HostBlock } from '@/app/hosts/types';
 import type { Inventory } from '@/app/keys/types';
-import { fadeIn, press, snap } from '@/core/motion';
+import { fadeIn, snap } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
-import { Hint } from '@/components/ui/tooltip/hint';
+import { SectionHeader } from '@/components/templates/section-header/section-header';
+import { ToolbarButton } from '@/components/ui/button/toolbar-button';
 import './browser.scss';
 
 interface Props {
@@ -51,41 +52,13 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
             {standalone && <HostEditor session={standalone} onCancel={cancel} onSaved={saved} />}
             {managing && local && <Organize {...local} machine={null} onClose={() => manage(false)} />}
             <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
-                <header className="toolbar" data-tauri-drag-region="">
-                    <div className="section-title" data-tauri-drag-region="">
-                        <h1 data-tauri-drag-region="">{t('hosts.title')}</h1>
-                        <small data-tauri-drag-region="">
-                            {t('app.total')}: {blocks.length}
-                        </small>
-                    </div>
-                    <div className="actions">
-                        <Hint text={t('hosts.reload')}>
-                            <m.button
-                                type="button"
-                                className="reload"
-                                aria-label={t('hosts.reload')}
-                                onClick={reload}
-                                disabled={locked}
-                                {...press}
-                            >
-                                <RefreshCw aria-hidden="true" />
-                            </m.button>
-                        </Hint>
-                        {canCreate && (
-                            <Hint text={t('hosts.newHost')}>
-                                <m.button
-                                    type="button"
-                                    aria-label={t('hosts.newHost')}
-                                    onClick={create}
-                                    disabled={locked}
-                                    {...press}
-                                >
-                                    <Plus aria-hidden="true" />
-                                </m.button>
-                            </Hint>
-                        )}
-                    </div>
-                </header>
+                <SectionHeader title={t('hosts.title')} total={blocks.length} onReload={reload} disabled={locked}>
+                    {canCreate && (
+                        <ToolbarButton label={t('hosts.newHost')} onClick={create} disabled={locked}>
+                            <Plus aria-hidden="true" />
+                        </ToolbarButton>
+                    )}
+                </SectionHeader>
                 <AnimatePresence>
                     {backup !== undefined && (
                         <m.div

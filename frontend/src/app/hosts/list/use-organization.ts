@@ -3,6 +3,7 @@ import type { HostReport } from '@/app/hosts/types';
 import { useMachine } from '@xstate/react';
 import { organization } from '@/app/workspace/organize/machine';
 import { readWorkspace } from '@/app/workspace/api';
+import { groupsFor, inGroup } from '@/app/workspace/rules';
 import type { Workspace, Machine, Group, WorkspaceAction, WorkspaceError } from '@/app/workspace/types';
 
 export interface OrganizationIndex {
@@ -73,9 +74,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
     const index = useMemo(() => {
         const aliases = new Map<string, Machine>();
 
-        const names = new Map(
-            workspace?.groups.filter((item) => item.hosts !== false).map((item) => [item.id, item.name]),
-        );
+        const names = new Map(groupsFor('host', workspace?.groups).map((item) => [item.id, item.name]));
 
         const groups = new Map(workspace?.groups.map((item) => [item.id, item]));
         const keys = new Map(workspace?.keys?.map((item) => [item.path, item.groups]));
@@ -87,13 +86,7 @@ export function useOrganization(report: HostReport | undefined, loading: boolean
                 continue;
             }
 
-            if (
-                group &&
-                !(group === 'ungrouped' ? !machine.groups.some((id) => names.has(id)) : machine.groups.includes(group))
-            )
-                continue;
-
-            aliases.set(machine.alias, machine);
+            if (inGroup(group, machine.groups, names)) aliases.set(machine.alias, machine);
         }
 
         return { aliases, names, groups, keys, detached, group: workspace ? group : '' };

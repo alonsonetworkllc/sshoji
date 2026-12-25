@@ -8,6 +8,7 @@ import { useDraft, type Controls } from '@/app/workspace/organize/use-organize';
 import type { Machine, WorkspaceAction } from '@/app/workspace/types';
 import { FormActions } from '@/components/ui/field/actions';
 import { InlineActions } from '@/components/ui/field/inline-actions';
+import { IconButton } from '@/components/ui/button/icon-button';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
@@ -28,7 +29,6 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
     const form = useEntry(kind, value, submit, controls.save);
     const key = remove && String(remove.number);
     const subject = remove && `#${remove.number}`;
-    const deleteLabel = t('organize.deleteNote');
     const dirty = useStore(form.store, (state) => state.values.text !== value);
     const blank = useStore(form.store, (state) => !state.values.text.trim());
     const confirming = remove && controls.confirmation === key;
@@ -47,50 +47,44 @@ export function Entry({ controls, kind, label, button, value = '', targets, subm
                 <form.AppField name="text">{() => <EntryField label={label} targets={targets} />}</form.AppField>
                 {dirty && !targets && !confirming && (
                     <InlineActions
-                        cancel={t('organize.cancel')}
+                        cancel={t('app.cancel')}
                         save={button}
                         subject={subject}
                         canSave={!blank}
                         onCancel={() => form.reset()}
                     />
                 )}
-                {(confirming || targets || (remove && !dirty)) && (
+                {key && !dirty && !confirming && (
+                    <IconButton
+                        className="danger"
+                        label={`${t('organize.deleteNote')}: ${subject}`}
+                        hint={t('organize.deleteNote')}
+                        onClick={() => controls.confirm(key)}
+                    >
+                        <Trash2 aria-hidden="true" />
+                    </IconButton>
+                )}
+                {confirming && (
                     <FormActions>
-                        {confirming ? (
-                            <>
-                                <ShortcutButton shortcut="cancel" type="button" autoFocus onClick={keep}>
-                                    {t('organize.cancel')}
-                                </ShortcutButton>
-                                <m.button
-                                    type="button"
-                                    className="confirm"
-                                    aria-label={`${t('organize.confirm')}: ${subject}`}
-                                    onClick={() => controls.save(remove)}
-                                    {...press}
-                                >
-                                    {t('organize.confirm')}
-                                </m.button>
-                            </>
-                        ) : (
-                            <>
-                                {key && (
-                                    <m.button
-                                        type="button"
-                                        className="delete"
-                                        aria-label={`${deleteLabel}: ${subject}`}
-                                        onClick={() => controls.confirm(key)}
-                                        {...press}
-                                    >
-                                        <Trash2 aria-hidden="true" />
-                                    </m.button>
-                                )}
-                                {targets && (
-                                    <m.button type="submit" className="primary" {...press}>
-                                        {button}
-                                    </m.button>
-                                )}
-                            </>
-                        )}
+                        <ShortcutButton shortcut="cancel" type="button" autoFocus onClick={keep}>
+                            {t('app.cancel')}
+                        </ShortcutButton>
+                        <m.button
+                            type="button"
+                            className="danger"
+                            aria-label={`${t('organize.confirm')}: ${subject}`}
+                            onClick={() => controls.save(remove)}
+                            {...press}
+                        >
+                            {t('organize.confirm')}
+                        </m.button>
+                    </FormActions>
+                )}
+                {targets && (
+                    <FormActions>
+                        <m.button type="submit" className="primary" {...press}>
+                            {button}
+                        </m.button>
                     </FormActions>
                 )}
             </form.Form>

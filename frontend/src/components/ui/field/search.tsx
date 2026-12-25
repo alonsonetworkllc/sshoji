@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { useRef, type KeyboardEventHandler } from 'react';
 import { press } from '@/core/motion';
+import { useLocalize } from '@/core/providers';
 import './search.scss';
 
 interface Props {
@@ -11,10 +12,10 @@ interface Props {
     value: string;
     onChange: (next: string) => void;
     onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
-    clear: string;
 }
 
-export function SearchField({ label, placeholder, value, onChange, onKeyDown, clear }: Props) {
+export function SearchField({ label, placeholder, value, onChange, onKeyDown }: Props) {
+    const { t } = useLocalize();
     const input = useRef<HTMLInputElement>(null);
 
     function reset() {
@@ -37,7 +38,7 @@ export function SearchField({ label, placeholder, value, onChange, onKeyDown, cl
                 spellCheck={false}
             />
             {value && (
-                <m.button type="button" aria-label={clear} onClick={reset} {...press}>
+                <m.button type="button" aria-label={t('app.clearSearch')} onClick={reset} {...press}>
                     <X aria-hidden="true" />
                 </m.button>
             )}

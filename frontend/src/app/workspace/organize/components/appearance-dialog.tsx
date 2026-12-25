@@ -1,8 +1,10 @@
-import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
+import * as m from 'motion/react-m';
 import { useState } from 'react';
 import type { WorkspaceError } from '@/app/workspace/types';
+import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { FormActions } from '@/components/ui/field/actions';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
+import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { ColorPicker } from './color-picker';
 import { IconPicker } from './icon-picker';
@@ -31,42 +33,26 @@ export function AppearanceDialog({ alias, icon, color = '', close, apply, saving
     }
 
     return (
-        <Dialog
-            open
-            container={document.body}
-            dismissible={!saving}
-            onOpenChange={(open) => {
-                if (!open && !saving) close();
-            }}
+        <ActionDialog
+            title={t('organize.appearance')}
+            subtitle={alias}
+            busy={saving}
+            close={close}
+            initialFocus="input[type=search]"
         >
-            <DialogBackdrop className="group-shade" />
-            <DialogContent
-                className="group-editor action-dialog"
-                inline={!('showPopover' in HTMLElement.prototype)}
-                initialFocus="input[type=search]"
-            >
-                <DialogTitle>{t('organize.appearance')}</DialogTitle>
-                <div className="form-body">
-                    {alias && <code>{alias}</code>}
-                    <ColorPicker value={chosenColor} onChange={chooseColor} disabled={saving} />
-                    <IconPicker value={chosenIcon} onChange={chooseIcon} disabled={saving} />
-                </div>
-                <FormActions>
-                    {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
-                    <button type="button" disabled={saving} onClick={close}>
-                        {t('organize.cancel')}
-                    </button>
-                    <ShortcutButton
-                        shortcut="save"
-                        type="button"
-                        disabled={saving}
-                        className="primary"
-                        onClick={finish}
-                    >
-                        {t('organize.done')}
-                    </ShortcutButton>
-                </FormActions>
-            </DialogContent>
-        </Dialog>
+            <div className="form-body">
+                <ColorPicker value={chosenColor} onChange={chooseColor} disabled={saving} />
+                <IconPicker value={chosenIcon} onChange={chooseIcon} disabled={saving} />
+            </div>
+            <FormActions>
+                {submitted && error && <p role="alert">{t(`organize.errors.${error}`)}</p>}
+                <m.button type="button" disabled={saving} onClick={close} {...press}>
+                    {t('app.cancel')}
+                </m.button>
+                <ShortcutButton shortcut="save" type="button" disabled={saving} className="primary" onClick={finish}>
+                    {t('organize.done')}
+                </ShortcutButton>
+            </FormActions>
+        </ActionDialog>
     );
 }

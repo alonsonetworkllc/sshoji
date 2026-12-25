@@ -1,8 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
-import { Hint } from '@/components/ui/tooltip/hint';
-import './actions.scss';
+import { IconButton } from '@/components/ui/button/icon-button';
 
 interface Props {
     cancel: string;
@@ -20,23 +18,20 @@ export function InlineActions({ cancel, save, subject, canSave = true, onCancel 
     }
 
     return (
-        <div className="inline-actions">
-            <Hint text={cancel}>
-                <ShortcutButton shortcut="cancel" type="button" aria-label={cancel} onClick={discard}>
-                    <X aria-hidden="true" />
-                </ShortcutButton>
-            </Hint>
+        <div className="icon-actions">
+            <IconButton label={cancel} shortcut="cancel" onClick={discard}>
+                <X aria-hidden="true" />
+            </IconButton>
             {canSave && (
-                <Hint text={save}>
-                    <ShortcutButton
-                        shortcut="save"
-                        type="submit"
-                        className="save"
-                        aria-label={subject ? `${save}: ${subject}` : save}
-                    >
-                        <Check aria-hidden="true" />
-                    </ShortcutButton>
-                </Hint>
+                <IconButton
+                    label={subject ? `${save}: ${subject}` : save}
+                    hint={save}
+                    shortcut="save"
+                    type="submit"
+                    className="accent"
+                >
+                    <Check aria-hidden="true" />
+                </IconButton>
             )}
         </div>
     );

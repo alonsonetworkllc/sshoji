@@ -1,10 +1,12 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { FileKey, LockKeyhole, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { Hint } from '@/components/ui/tooltip/hint';
+import { keyGlyph } from '@/app/keys/rules';
 import type { KeyEntry } from '@/app/keys/types';
-import { MachineIcon } from '@/app/workspace/organize/components/icon';
+import { ItemRow } from '@/app/workspace/groups/item-row';
 import type { Group, KeyMetadata } from '@/app/workspace/types';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
+import { baseName } from '@/core/path';
 import { useLocalize } from '@/core/providers';
 import './reason.scss';
 
@@ -28,7 +30,6 @@ export function keyColumns(
             enableGlobalFilter: true,
             cell: function KeyRow({ row: { original: entry } }) {
                 const { t } = useLocalize();
-                const Glyph = entry.kind === 'private' ? LockKeyhole : FileKey;
                 const warning = entry.status !== 'available' && entry.status !== 'locked';
                 const metadata = metadataByPath.get(entry.path);
 
@@ -37,25 +38,15 @@ export function keyColumns(
                     : availableGroups.filter((group) => metadata?.groups.includes(group.id));
 
                 return (
-                    <>
-                        <span className={`group-icon ${metadata?.color || 'default'}`}>
-                            {metadata?.icon ? <MachineIcon name={metadata.icon} /> : <Glyph aria-hidden="true" />}
-                        </span>
-                        <span>
-                            <Hint text={entry.path}>
-                                <strong>{entry.path.split(/[/\\]/).pop() || entry.path}</strong>
-                            </Hint>
-                            <small>
-                                {t(`keys.${entry.kind}`)} · {t(`keys.${entry.status}`)}
-                            </small>
-                        </span>
-                        {groups.map((group) => (
-                            <Hint key={group.id} text={group.name}>
-                                <span className={`group-icon ${group.color ?? ''}`}>
-                                    <MachineIcon name={group.icon || 'folder'} />
-                                </span>
-                            </Hint>
-                        ))}
+                    <ItemRow
+                        icon={metadata?.icon}
+                        color={metadata?.color}
+                        fallback={keyGlyph(entry.kind)}
+                        name={baseName(entry.path)}
+                        hint={entry.path}
+                        subtitle={`${t(`keys.${entry.kind}`)} · ${t(`keys.${entry.status}`)}`}
+                        groups={groups}
+                    >
                         {warning && entry.reason && (
                             <Hint text={t(`keys.reason.${entry.reason}`)}>
                                 <span className="key-warning">
@@ -64,7 +55,7 @@ export function keyColumns(
                             </Hint>
                         )}
                         {warning && !entry.reason && <TriangleAlert aria-hidden="true" />}
-                    </>
+                    </ItemRow>
                 );
             },
         },
