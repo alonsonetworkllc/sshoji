@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ToolbarButton } from '@/components/ui/button/toolbar-button';
+import { IconButton } from '@/components/ui/button/icon-button';
 import { useLocalize } from '@/core/providers';
 
 interface Props {
@@ -29,9 +29,9 @@ export function SectionHeader({ title, total, note, onReload, disabled, children
             </div>
             {note}
             <div className="actions">
-                <ToolbarButton label={t('app.reload')} onClick={onReload} disabled={disabled}>
+                <IconButton label={t('app.reload')} onClick={onReload} disabled={disabled}>
                     <RefreshCw aria-hidden="true" />
-                </ToolbarButton>
+                </IconButton>
                 {children}
             </div>
         </header>

@@ -1,7 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Group } from '@/app/workspace/types';
-import { MachineIcon } from '@/app/workspace/organize/components/icon';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { GroupIcon } from './group-icon';
 
@@ -20,9 +19,7 @@ interface Props {
 export function ItemRow({ icon, color, fallback, name, hint = name, subtitle, groups, children }: Props) {
     return (
         <>
-            <span className={`group-icon ${color || 'default'}`}>
-                <MachineIcon name={icon} fallback={fallback} />
-            </span>
+            <GroupIcon icon={icon} color={color || 'default'} fallback={fallback} />
             <span>
                 <Hint text={hint}>
                     <strong>{name}</strong>

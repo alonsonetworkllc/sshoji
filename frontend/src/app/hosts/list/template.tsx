@@ -12,7 +12,7 @@ import { fadeIn, snap } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
 import { SectionHeader } from '@/components/templates/section-header/section-header';
-import { ToolbarButton } from '@/components/ui/button/toolbar-button';
+import { IconButton } from '@/components/ui/button/icon-button';
 import './browser.scss';
 
 interface Props {
@@ -54,9 +54,9 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, se
             <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
                 <SectionHeader title={t('hosts.title')} total={blocks.length} onReload={reload} disabled={locked}>
                     {canCreate && (
-                        <ToolbarButton label={t('hosts.newHost')} onClick={create} disabled={locked}>
+                        <IconButton label={t('hosts.newHost')} onClick={create} disabled={locked}>
                             <Plus aria-hidden="true" />
-                        </ToolbarButton>
+                        </IconButton>
                     )}
                 </SectionHeader>
                 <AnimatePresence>

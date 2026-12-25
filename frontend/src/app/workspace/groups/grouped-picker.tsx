@@ -43,9 +43,7 @@ export function GroupedPicker({ groups, ...picker }: Props) {
                         {ungrouped.length > 0 && (
                             <section role="group" aria-label={t('hosts.ungrouped')} className="choice-group">
                                 <h3>
-                                    <span className="group-icon">
-                                        <FolderOpen aria-hidden="true" />
-                                    </span>
+                                    <GroupIcon fallback={FolderOpen} />
                                     {t('hosts.ungrouped')}
                                 </h3>
                                 {ungrouped.map(choice)}
