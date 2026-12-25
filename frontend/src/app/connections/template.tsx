@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Clock3, Hourglass, PlugZap, ShieldAlert, TriangleAlert } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import * as m from 'motion/react-m';
+import { StatusHint } from '@/components/ui/tooltip/status-hint';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useOutcomeMessage } from './use-outcome-message';
@@ -54,21 +54,19 @@ export function TestConnection(target: Target) {
     if (state === 'multipleIdentities' && 'draft' in target) message = t('connections.multipleIdentitiesDraft');
 
     return (
-        <Tooltip open={open} onOpenChange={setOpen} container={document.body} closeOnPress={false}>
-            <TooltipTrigger
+        <StatusHint text={message} open={open} onOpenChange={setOpen} side={inCard ? 'top' : 'bottom'}>
+            <m.button
+                type="button"
                 className="connection-test"
                 data-result={state}
                 aria-busy={pending}
                 aria-label={label}
                 disabled={pending}
                 onClick={test}
-                render={<m.button type="button" {...press} />}
+                {...press}
             >
                 <Icon aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipContent className="connection-tip" data-result={state} side={inCard ? 'top' : 'bottom'} align="end">
-                <span role="status">{message}</span>
-            </TooltipContent>
-        </Tooltip>
+            </m.button>
+        </StatusHint>
     );
 }
