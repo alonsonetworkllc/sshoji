@@ -36,6 +36,11 @@ pub fn transaction<T>(
         ),
         ("machine", "last_connected", "INTEGER"),
         ("key_metadata", "color", "TEXT NOT NULL DEFAULT ''"),
+        (
+            "port_forward",
+            "open_to_network",
+            "INTEGER NOT NULL DEFAULT 0 CHECK (open_to_network IN (0, 1))",
+        ),
         ("group_name", "color", "TEXT NOT NULL DEFAULT ''"),
         ("group_name", "icon", "TEXT NOT NULL DEFAULT ''"),
         (

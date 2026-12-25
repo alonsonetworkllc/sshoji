@@ -103,6 +103,7 @@ fn forward(target: &str) -> Forward {
         target_host: target.into(),
         target_port: 5432,
         label: String::new(),
+        open_to_network: false,
     }
 }
 
@@ -453,6 +454,7 @@ fn save(id: &str, previous: Option<u16>, listen_port: i64) -> Action {
         target_host: "localhost".into(),
         target_port: 5432,
         label: String::new(),
+        open_to_network: false,
     }
 }
 

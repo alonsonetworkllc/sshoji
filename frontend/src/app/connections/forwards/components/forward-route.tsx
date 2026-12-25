@@ -8,13 +8,17 @@ import '../style.scss';
 /** Both ends of a port forward, each marked with the computer that sees it. */
 export function ForwardRoute({ forward }: { forward: Forward }) {
     const { t } = useLocalize();
+    const { listenPort, openToNetwork } = forward;
+    const here = t(openToNetwork ? 'forwards.hereOpen' : 'forwards.here');
 
     return (
         <div className="forward-route" dir="ltr">
-            <Hint text={t('forwards.here')}>
+            <Hint text={here}>
                 <span tabIndex={0}>
-                    <Laptop role="img" aria-label={t('forwards.here')} />
-                    <code>localhost:{forward.listenPort}</code>
+                    <Laptop role="img" aria-label={here} />
+                    <code>
+                        {openToNetwork ? '0.0.0.0' : 'localhost'}:{listenPort}
+                    </code>
                 </span>
             </Hint>
             <ArrowRight aria-hidden="true" />

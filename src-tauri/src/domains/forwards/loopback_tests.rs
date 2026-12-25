@@ -48,6 +48,7 @@ fn forward(listen_port: u16, target_port: u16) -> Forward {
         target_host: "127.0.0.1".into(),
         target_port,
         label: String::new(),
+        open_to_network: false,
     }
 }
 
@@ -89,6 +90,41 @@ fn tests_the_target_from_the_server_while_the_port_here_is_busy() {
     fs::write(server.home.join(".ssh/known_hosts"), "").unwrap();
     let found = bench.forwards.test("fixture", &forward(port, open));
     assert_eq!(found, ForwardTest::HostKey);
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn listens_beyond_this_computer_only_when_asked() {
+    let server = Loopback::start(0);
+    let bench = bench(&server, "");
+    let free = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = free.local_addr().unwrap().port();
+    let target = echo();
+    let starting = Some((ForwardState::Starting, None));
+    let open = |open_to_network| Forward {
+        open_to_network,
+        ..forward(port, target)
+    };
+
+    // Another app on localhost would otherwise answer in place of the forward.
+    bench.forwards.start("fixture", &open(true));
+    assert_eq!(bench.next(), starting);
+    assert_eq!(
+        bench.next(),
+        Some((ForwardState::Failed, Some(ForwardFailure::PortInUse)))
+    );
+    drop(free);
+
+    for wide in [false, true] {
+        bench.forwards.start("fixture", &open(wide));
+        assert_eq!(bench.next(), starting);
+        assert_eq!(bench.next(), Some((ForwardState::Running, None)));
+        carries_traffic(port);
+        // Only a port that listens on every address blocks this one.
+        assert_eq!(TcpListener::bind(("0.0.0.0", port)).is_err(), wide);
+        bench.forwards.stop(port);
+        assert_eq!(bench.next(), None);
+    }
 }
 
 #[test]

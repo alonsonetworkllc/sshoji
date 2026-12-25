@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS port_forward (
     machine_id TEXT NOT NULL REFERENCES machine(id),
     target_host TEXT NOT NULL DEFAULT 'localhost',
     target_port INTEGER NOT NULL CHECK (target_port BETWEEN 1 AND 65535),
-    label TEXT NOT NULL DEFAULT ''
+    label TEXT NOT NULL DEFAULT '',
+    open_to_network INTEGER NOT NULL DEFAULT 0 CHECK (open_to_network IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS machine_forwards ON port_forward(machine_id);
 

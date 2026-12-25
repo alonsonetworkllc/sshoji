@@ -3,6 +3,7 @@ export interface Forward {
     targetHost: string;
     targetPort: number;
     label: string;
+    openToNetwork: boolean;
 }
 
 export interface Machine {

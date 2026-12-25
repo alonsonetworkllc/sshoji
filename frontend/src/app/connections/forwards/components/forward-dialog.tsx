@@ -5,6 +5,7 @@ import type { Controls } from '@/app/workspace/organize/use-organize';
 import type { Forward, Machine, WorkspaceError } from '@/app/workspace/types';
 import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { FormActions } from '@/components/ui/field/actions';
+import { SwitchField } from '@/components/ui/field/switch';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { useAppForm } from '@/core/form';
 import { press } from '@/core/motion';
@@ -30,6 +31,7 @@ export function ForwardDialog({ machine, machines, forward, saving, error, save,
             targetHost: forward?.targetHost ?? 'localhost',
             targetPort: forward ? String(forward.targetPort) : '',
             label: forward?.label ?? '',
+            openToNetwork: forward?.openToNetwork ?? false,
         },
         validators: { onChange: forwardSchema, onSubmit: forwardSchema },
         onSubmit: ({ value }) => {
@@ -44,6 +46,7 @@ export function ForwardDialog({ machine, machines, forward, saving, error, save,
                     targetHost: value.targetHost.trim(),
                     targetPort: Number(value.targetPort),
                     label: value.label.trim(),
+                    openToNetwork: value.openToNetwork,
                 },
                 close,
             );
@@ -96,6 +99,14 @@ export function ForwardDialog({ machine, machines, forward, saving, error, save,
                             </form.AppField>
                             <form.AppField name="label">
                                 {(field) => <field.TextField label={t('forwards.label')} />}
+                            </form.AppField>
+                            <form.AppField name="openToNetwork">
+                                {() => (
+                                    <SwitchField
+                                        label={t('forwards.openToNetwork')}
+                                        description={t('forwards.openToNetworkHelp')}
+                                    />
+                                )}
                             </form.AppField>
                         </fieldset>
                         {owner && <p role="alert">{t('forwards.taken', { port, alias: owner.alias })}</p>}

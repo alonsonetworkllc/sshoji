@@ -183,18 +183,35 @@ pub fn save_forward(
         target_host,
         target_port,
         label,
+        open_to_network,
     } = forward;
     let count = match previous {
         Some(previous) => tx.execute(
-            "UPDATE port_forward SET listen_port = ?, target_host = ?, target_port = ?, label = ?
-             WHERE listen_port = ? AND machine_id = ?
+            "UPDATE port_forward SET listen_port = ?, target_host = ?, target_port = ?, label = ?,
+             open_to_network = ? WHERE listen_port = ? AND machine_id = ?
              AND EXISTS (SELECT 1 FROM machine WHERE id = machine_id AND attached = 1)",
-            params![listen_port, target_host, target_port, label, previous, id],
+            params![
+                listen_port,
+                target_host,
+                target_port,
+                label,
+                open_to_network,
+                previous,
+                id
+            ],
         ),
         None => tx.execute(
-            "INSERT INTO port_forward(listen_port, machine_id, target_host, target_port, label)
-             SELECT ?1, id, ?2, ?3, ?4 FROM machine WHERE id = ?5 AND attached = 1",
-            params![listen_port, target_host, target_port, label, id],
+            "INSERT INTO port_forward(listen_port, machine_id, target_host, target_port, label,
+             open_to_network)
+             SELECT ?1, id, ?2, ?3, ?4, ?5 FROM machine WHERE id = ?6 AND attached = 1",
+            params![
+                listen_port,
+                target_host,
+                target_port,
+                label,
+                open_to_network,
+                id
+            ],
         ),
     }?;
     changed(count)
@@ -433,7 +450,7 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
         groups.push(row.get(1)?);
     }
     let mut saved = tx.prepare(
-        "SELECT machine_id, listen_port, target_host, target_port, label
+        "SELECT machine_id, listen_port, target_host, target_port, label, open_to_network
          FROM port_forward ORDER BY listen_port",
     )?;
     let mut rows = saved.query([])?;
@@ -448,6 +465,7 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
             target_host: row.get(2)?,
             target_port: row.get(3)?,
             label: row.get(4)?,
+            open_to_network: row.get(5)?,
         });
     }
     let mut query =

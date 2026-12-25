@@ -23,6 +23,7 @@ pub async fn save_forward(
     target_host: String,
     target_port: i64,
     label: String,
+    open_to_network: bool,
 ) -> Result<Workspace, WorkspaceError> {
     let action = Action::SaveForward {
         id,
@@ -31,6 +32,7 @@ pub async fn save_forward(
         target_host,
         target_port,
         label,
+        open_to_network,
     };
     with_report(app, revision, move |app, data, report| {
         let forwards = app.state::<Arc<Forwards>>();

@@ -12,7 +12,13 @@ import { createAppRouter } from '@/router';
 import { settings, unused } from './ipc';
 
 const file = '~/.ssh/config';
-const postgres: Forward = { listenPort: 5432, targetHost: 'db.internal', targetPort: 5432, label: 'Reports DB' };
+const postgres: Forward = {
+    listenPort: 5432,
+    targetHost: 'db.internal',
+    targetPort: 5432,
+    label: 'Reports DB',
+    openToNetwork: false,
+};
 
 function machine(alias: string, facts: Partial<Machine> = {}): Machine {
     return {
@@ -244,7 +250,13 @@ it('hides the connection buttons while the host has unsaved changes', async () =
 
 it('adds a port forward and names the host that already has the port', async () => {
     const machines = [machine('zeta'), machine('alpha', { forwards: [postgres] }), machine('mid')];
-    const added: Forward = { listenPort: 5433, targetHost: 'localhost', targetPort: 5432, label: 'Local' };
+    const added: Forward = {
+        listenPort: 5433,
+        targetHost: 'localhost',
+        targetPort: 5432,
+        label: 'Local',
+        openToNetwork: true,
+    };
 
     const { user, sent } = await openApp(machines, {
         save_forward: () => ({ machines: [{ ...machines[0], forwards: [added] }, ...machines.slice(1)], groups: [] }),
@@ -255,9 +267,12 @@ it('adds a port forward and names the host that already has the port', async () 
     const dialog = await screen.findByRole('dialog', { name: 'Add port forward' });
     const listen = within(dialog).getByLabelText('Port on this Mac');
 
-    expect(within(dialog).getByLabelText('Host')).toHaveProperty('value', 'localhost');
+    expect(within(dialog).getByLabelText('Host the server connects to')).toHaveProperty('value', 'localhost');
+    const open = within(dialog).getByRole('switch', { name: 'Allow other devices to connect' });
+    expect(open.getAttribute('aria-checked')).toBe('false');
+    await user.click(open);
     await user.type(listen, '80');
-    await user.type(within(dialog).getByLabelText('Port there'), '5432');
+    await user.type(within(dialog).getByLabelText('Port on that host'), '5432');
     await user.type(within(dialog).getByLabelText('Label'), ' Local ');
     await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
     expect(await within(dialog).findByText('Enter a port from 1024 to 65535.')).toBeDefined();
@@ -272,14 +287,14 @@ it('adds a port forward and names the host that already has the port', async () 
     await user.type(listen, '5433');
     await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
 
-    const here = (await screen.findByText('localhost:5433')).parentElement!;
+    const here = (await screen.findByText('0.0.0.0:5433')).parentElement!;
     const there = screen.getByText('localhost:5432').parentElement!;
 
-    expect(within(here).getByRole('img', { name: 'On this Mac' })).toBeDefined();
+    expect(within(here).getByRole('img', { name: 'On this Mac, open to other devices' })).toBeDefined();
     expect(within(there).getByRole('img', { name: 'From the server' })).toBeDefined();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.hover(here);
-    expect(await screen.findByText('On this Mac')).toBeDefined();
+    expect(await screen.findByText('On this Mac, open to other devices')).toBeDefined();
     await user.hover(there);
     expect(await screen.findByText('From the server')).toBeDefined();
     expect(sent('save_forward')).toEqual([{ revision: 'rev', id: 'zeta', previousPort: null, ...added }]);
@@ -361,7 +376,7 @@ it('tests a private name from the server without turning the forward on, and for
     await user.click(screen.getByRole('button', { name: 'Edit port forward 5432' }));
 
     const dialog = await screen.findByRole('dialog');
-    const host = within(dialog).getByLabelText('Host');
+    const host = within(dialog).getByLabelText('Host the server connects to');
 
     await user.clear(host);
     await user.type(host, 'reports.internal');

@@ -51,6 +51,7 @@ pub fn execute(
                 target_host: host,
                 target_port,
                 label,
+                open_to_network,
             } => machine::save_forward(
                 &id,
                 previous,
@@ -59,6 +60,7 @@ pub fn execute(
                     target_host: target_host(&host)?.into(),
                     target_port: port(target_port, 1)?,
                     label: field(&label, 80, false)?.into(),
+                    open_to_network,
                 },
                 tx,
             )?,

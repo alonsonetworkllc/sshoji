@@ -16,6 +16,7 @@ export const forwardSchema = Joi.object({
         .messages({ '*': 'forwards.targetHostInvalid' }),
     targetPort: port(1, 'forwards.targetPortLimit'),
     label: limitedText(80, 'forwards.labelLimit'),
+    openToNetwork: Joi.boolean().required(),
 }).prefs({ abortEarly: false });
 
 export function forwardTarget({ targetHost, targetPort }: Forward) {

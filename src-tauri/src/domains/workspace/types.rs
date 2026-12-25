@@ -41,6 +41,8 @@ pub struct Forward {
     pub target_host: String,
     pub target_port: u16,
     pub label: String,
+    /// Other devices can connect to the port on this computer.
+    pub open_to_network: bool,
 }
 
 #[derive(Serialize)]
@@ -118,6 +120,7 @@ pub enum Action {
         target_host: String,
         target_port: i64,
         label: String,
+        open_to_network: bool,
     },
     DeleteForward {
         id: String,

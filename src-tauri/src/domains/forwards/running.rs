@@ -114,8 +114,15 @@ impl Forwards {
             reason: Some(ForwardFailure::Failed),
             child: None,
         };
-        let route = format!("127.0.0.1:{port}:{}", ssh::target(forward));
-        let action = ["-N", "-T", "-L", &route];
+        let target = ssh::target(forward);
+        let [local, network] =
+            ["127.0.0.1", "0.0.0.0"].map(|address| format!("{address}:{port}:{target}"));
+        let mut action = vec!["-N", "-T", "-L", &local];
+        // macOS lets 0.0.0.0 listen while another app holds the port on localhost. Asking for both
+        // reports that, instead of sending local apps to the other one.
+        if forward.open_to_network {
+            action.extend(["-L", &network]);
+        }
         if let Ok((child, output)) = ssh::spawn(&self.ssh, &OPTIONS, &action, alias) {
             let forwards = self.clone();
             thread::spawn(move || forwards.supervise(port, run, output));
@@ -236,7 +243,9 @@ struct Heard {
 impl Heard {
     fn line(&mut self, port: u16, line: &[u8]) {
         let text = String::from_utf8_lossy(line).to_ascii_lowercase();
-        self.in_use |= text.contains(&format!("[127.0.0.1]:{port}: address already in use"));
+        self.in_use |= ["127.0.0.1", "0.0.0.0"]
+            .iter()
+            .any(|address| text.contains(&format!("[{address}]:{port}: address already in use")));
         let ours = text
             .split_once("cannot listen to port: ")
             .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next())

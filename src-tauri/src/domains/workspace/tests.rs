@@ -814,6 +814,7 @@ fn forward(id: &str, previous: Option<u16>, listen_port: i64) -> Action {
         target_host: " db.internal ".into(),
         target_port: 5432,
         label: " Database ".into(),
+        open_to_network: true,
     }
 }
 
@@ -1013,7 +1014,7 @@ fn one_port_belongs_to_one_forward_across_hosts() {
         serde_json::to_value(&machine.forwards[0]).unwrap(),
         serde_json::json!({
             "listenPort": 15432, "targetHost": "db.internal",
-            "targetPort": 5432, "label": "Database"
+            "targetPort": 5432, "label": "Database", "openToNetwork": true
         })
     );
 
@@ -1048,6 +1049,23 @@ fn one_port_belongs_to_one_forward_across_hosts() {
 }
 
 #[test]
+fn a_forward_saved_before_the_network_choice_stays_on_this_computer() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    organize::execute(home, &report, forward(&one, None, 15432)).unwrap();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch("ALTER TABLE port_forward DROP COLUMN open_to_network")
+        .unwrap();
+    let view = workspace(home, &report);
+    let machine = view.machines.iter().find(|m| m.id == one).unwrap();
+    assert_eq!(machine.forwards.len(), 1);
+    assert!(!machine.forwards[0].open_to_network);
+}
+
+#[test]
 fn rejects_forwards_that_ssh_could_misread() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
@@ -1064,6 +1082,7 @@ fn rejects_forwards_that_ssh_could_misread() {
                 target_host: host.into(),
                 target_port,
                 label: label.into(),
+                open_to_network: false,
             },
         )
         .map(|_| ())
