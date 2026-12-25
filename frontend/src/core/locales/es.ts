@@ -50,8 +50,6 @@ export const es: Strings = {
         details: 'Detalles y notas',
         setAt: 'Definido en {location}',
         openHost: 'Abrir {alias} en Equipos',
-        declaredAt: '{name}, declarado en {location}',
-        connectsTo: 'Se conecta a {destination}',
         allHosts: 'Todos los equipos',
         filter: 'Filtrar por grupo',
         allGroups: 'Todos los grupos',

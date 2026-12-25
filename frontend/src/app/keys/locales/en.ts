@@ -66,7 +66,6 @@ export const en = {
     empty: 'No keys found.',
     fileName: 'File name',
     openKey: 'Open {path} in Keys',
-    fileAt: 'Key file: {path}',
     path: 'Key path',
     reference: 'Unresolved reference',
     kind: 'Type and status',

@@ -6,7 +6,7 @@ import type { KeyEntry } from '@/app/keys/types';
 import { ItemRow } from '@/app/workspace/groups/item-row';
 import type { Group, KeyMetadata } from '@/app/workspace/types';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
-import { baseName } from '@/core/path';
+import { baseName, folderName } from '@/core/path';
 import { useLocalize } from '@/core/providers';
 import './reason.scss';
 
@@ -43,8 +43,7 @@ export function keyColumns(
                         color={metadata?.color}
                         fallback={keyGlyph(entry.kind)}
                         name={baseName(entry.path)}
-                        hint={t('keys.fileAt', { path: entry.path })}
-                        subtitle={`${t(`keys.${entry.kind}`)} · ${t(`keys.${entry.status}`)}`}
+                        subtitle={folderName(entry.path) || t('keys.reference')}
                         groups={groups}
                     >
                         {warning && entry.reason && (

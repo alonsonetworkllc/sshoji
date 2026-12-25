@@ -5,7 +5,6 @@ import { isPattern } from '@/app/hosts/rules';
 import { ItemRow } from '@/app/workspace/groups/item-row';
 import { groupsFor } from '@/app/workspace/rules';
 import type { dataTableFeatures } from '@/components/templates/data-table/data-table';
-import { useLocalize } from '@/core/providers';
 
 function searchText({ block, aliases, organization, identities }: HostRow) {
     let text = aliases.join(' ');
@@ -34,7 +33,6 @@ function searchText({ block, aliases, organization, identities }: HostRow) {
 }
 
 function HostCell({ row }: { row: HostRow }) {
-    const { t } = useLocalize();
     const { block, aliases, organization, name } = row;
     const machine = organization.aliases.get(aliases[0]);
     const location = `${block.file}:${block.line}`;
@@ -50,9 +48,7 @@ function HostCell({ row }: { row: HostRow }) {
             color={machine?.color}
             fallback={aliases.some(isPattern) ? Asterisk : Server}
             name={name}
-            hint={t('hosts.declaredAt', { name, location })}
             subtitle={destination || machine?.description || location}
-            detail={destination ? t('hosts.connectsTo', { destination }) : machine?.description}
             groups={groupsFor('host', groups)}
         >
             {block.readOnly && <LockKeyhole aria-hidden="true" />}

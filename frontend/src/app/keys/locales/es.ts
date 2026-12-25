@@ -69,7 +69,6 @@ export const es: typeof en = {
     empty: 'No se encontraron claves.',
     fileName: 'Nombre del archivo',
     openKey: 'Abrir {path} en Claves',
-    fileAt: 'Archivo de clave: {path}',
     path: 'Ruta de la clave',
     reference: 'Referencia sin resolver',
     kind: 'Tipo y estado',

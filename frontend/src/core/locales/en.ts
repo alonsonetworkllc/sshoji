@@ -47,8 +47,6 @@ export const en = {
     hosts: {
         setAt: 'Set in {location}',
         openHost: 'Open {alias} in Hosts',
-        declaredAt: '{name}, declared in {location}',
-        connectsTo: 'Connects to {destination}',
         allHosts: 'All Hosts',
         filter: 'Filter by group',
         allGroups: 'All groups',

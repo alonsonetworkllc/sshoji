@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { baseName, folderName } from '@/core/path';
 import './style.scss';
 
 interface Props extends Omit<ComponentProps<'span'>, 'children' | 'className'> {
@@ -6,13 +7,12 @@ interface Props extends Omit<ComponentProps<'span'>, 'children' | 'className'> {
 }
 
 export function PathName({ path, ...props }: Props) {
-    const slash = path.lastIndexOf('/');
-    const folder = path.slice(0, slash) || '/';
+    const folder = folderName(path);
 
     return (
         <span {...props} className="path-name">
-            <code>{path.slice(slash + 1)}</code>
-            {slash >= 0 && <small>{folder}</small>}
+            <code>{baseName(path)}</code>
+            {folder && <small>{folder}</small>}
         </span>
     );
 }

@@ -351,6 +351,20 @@ it('clears secrets on cancellation and when passphrase protection is switched of
     });
 });
 
+it.each([
+    ['~/.ssh/work', 'work', '~/.ssh'],
+    ['/work', 'work', '/'],
+    ['C:\\keys\\work', 'work', 'C:\\keys'],
+    ['%h.pem', '%h.pem', 'Unresolved reference'],
+])('shows where %s is stored', (path, name, folder) => {
+    open({ ...inventory, keys: [{ ...key, path }] });
+
+    const row = within(button(path));
+
+    expect(row.getByText(name)).toBeDefined();
+    expect(row.getByText(folder)).toBeDefined();
+});
+
 it('keeps duplicate fingerprints separate and searches declared paths', async () => {
     const { user } = open();
     expect(screen.getByText('SHA256:sample')).toBeDefined();

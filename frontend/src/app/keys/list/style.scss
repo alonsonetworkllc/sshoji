@@ -12,6 +12,9 @@
         display: block;
     }
 }
+.keys .data-table .results small {
+    font: var(--micro);
+}
 .keys .inspector {
     code {
         display: block;
