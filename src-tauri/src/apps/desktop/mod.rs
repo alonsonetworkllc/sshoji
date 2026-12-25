@@ -24,6 +24,7 @@ pub fn run() -> tauri::Result<()> {
             commands::connections::test_host_draft,
             commands::files::open_location,
             commands::files::list_folder,
+            commands::files::reveal_item,
             commands::files::copy_items,
             commands::files::cancel_copy,
             commands::files::close_location,

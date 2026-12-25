@@ -30,15 +30,16 @@ impl From<FileError> for Stop {
 pub fn execute(
     locations: &Locations,
     copies: &Copies,
+    home: &Path,
     request: &CopyRequest,
     progress: impl FnMut(Progress),
 ) -> Result<CopyResult, FileError> {
     let running = copies.start(&request.id)?;
     let from = locations.get(&request.from)?;
     let to = locations.get(&request.to)?;
-    let result = plan::execute(&*from, &*to, request, &running.cancelled).and_then(|plan| {
+    let result = plan::execute(&*from, &*to, home, request, &running.cancelled).and_then(|plan| {
         let (steps, skipped) = match plan {
-            Plan::Taken(names) => return Ok(CopyResult::Exists { names }),
+            Plan::Ask { names, ssh } => return Ok(CopyResult::Ask { names, ssh }),
             Plan::Ready { steps, skipped } => (steps, skipped),
         };
         let mut copy = Copy {

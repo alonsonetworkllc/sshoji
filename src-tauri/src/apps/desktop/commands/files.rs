@@ -4,16 +4,19 @@ use crate::domains::{
         copies::Copies,
         locations::Locations,
         types::{CopyRequest, CopyResult, Existing, FileError, Listing, Opened, Place, Progress},
-        use_cases::{copy, list, open},
+        use_cases::{copy, list, open, reveal},
     },
 };
+use std::path::PathBuf;
 use tauri::{Manager, async_runtime::spawn_blocking, ipc::Channel};
+
+fn home() -> Option<PathBuf> {
+    std::env::home_dir().filter(|path| path.is_absolute())
+}
 
 #[tauri::command]
 pub async fn open_location(app: tauri::AppHandle, place: Place) -> Result<Opened, Outcome> {
-    let home = std::env::home_dir()
-        .filter(|path| path.is_absolute())
-        .ok_or(Outcome::Unsupported)?;
+    let home = home().ok_or(Outcome::Unsupported)?;
     spawn_blocking(move || open::execute(&app.state::<Locations>(), &home, &place))
         .await
         .map_err(|_| Outcome::Unsupported)?
@@ -31,6 +34,13 @@ pub async fn list_folder(
 }
 
 #[tauri::command]
+pub async fn reveal_item(app: tauri::AppHandle, id: String, path: String) -> Result<(), FileError> {
+    spawn_blocking(move || reveal::execute(&app.state::<Locations>(), &id, &path))
+        .await
+        .map_err(|_| FileError::Failed)?
+}
+
+#[tauri::command]
 #[expect(clippy::too_many_arguments, reason = "the webview names each argument")]
 pub async fn copy_items(
     app: tauri::AppHandle,
@@ -42,6 +52,7 @@ pub async fn copy_items(
     existing: Existing,
     progress: Channel<Progress>,
 ) -> Result<CopyResult, FileError> {
+    let home = home().ok_or(FileError::Failed)?;
     let request = CopyRequest {
         id,
         from,
@@ -54,6 +65,7 @@ pub async fn copy_items(
         copy::execute(
             &app.state::<Locations>(),
             &app.state::<Copies>(),
+            &home,
             &request,
             |update| {
                 let _ = progress.send(update);

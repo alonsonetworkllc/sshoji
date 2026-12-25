@@ -13,13 +13,14 @@ interface Props {
 
 export function Declaration({ label, value, location, foreign }: Props) {
     const { t } = useLocalize();
+    const origin = t('hosts.setAt', { location });
     const Value = value === null ? 'small' : 'code';
 
     return (
         <div className="declaration">
             {label && <span>{label}</span>}
-            <Hint text={location}>
-                <Value tabIndex={0} aria-description={location}>
+            <Hint text={origin}>
+                <Value tabIndex={0} aria-description={origin}>
                     {value ?? t('editor.hidden')}
                 </Value>
             </Hint>

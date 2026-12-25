@@ -1,4 +1,4 @@
-import { ConflictDialog } from '@/app/files/components/conflict-dialog';
+import { CopyQuestion } from '@/app/files/components/copy-question';
 import { FilePane } from '@/app/files/components/pane';
 import { TransferBar } from '@/app/files/components/transfer-bar';
 import { useFiles } from '@/app/files/use-files';
@@ -18,7 +18,7 @@ interface Props {
 export function Files({ report, mappings, workspace }: Props) {
     const { t } = useLocalize();
     const files = useFiles(report);
-    const { left, right, copy, conflicts, copying } = files;
+    const { left, right, copy, question, copying } = files;
     const shared = { report, mappings, workspace, copy, busy: copying };
 
     return (
@@ -36,7 +36,7 @@ export function Files({ report, mappings, workspace }: Props) {
                 <FilePane pane={right} other={left} {...shared} />
             </div>
             <TransferBar transfer={files} />
-            {conflicts && <ConflictDialog names={conflicts} answer={files.answer} close={files.cancel} />}
+            {question && <CopyQuestion {...question} answer={files.answer} close={files.cancel} />}
         </section>
     );
 }

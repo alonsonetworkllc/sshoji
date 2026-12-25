@@ -21,7 +21,7 @@ export function useFiles(report: HostReport | undefined) {
 
     // Reads the panes as they are now, since either may show another place since the copy began.
     useEffect(() => {
-        if (!job || !outcome || outcome.status === 'exists') return;
+        if (!job || !outcome || outcome.status === 'ask') return;
 
         const lost = outcome.status === 'failed' && outcome.error === 'closed';
 
@@ -55,7 +55,7 @@ export function useFiles(report: HostReport | undefined) {
         copy,
         copying: state.matches('copying'),
         stopping: state.matches({ copying: 'stopping' }),
-        conflicts: state.matches('asking') && outcome?.status === 'exists' ? outcome.names : undefined,
+        question: state.matches('asking') && outcome?.status === 'ask' ? outcome : undefined,
         folder: job?.folder,
         outcome,
         progress,

@@ -6,6 +6,7 @@ export const en = {
     connection: 'Connection',
     summary: 'Leave settings blank to omit them.',
     additional: 'Additional directives',
+    target: 'The host you are editing: {alias}',
     hidden: 'Value hidden',
     show: 'Show {name}',
     saveDraft: 'Save',

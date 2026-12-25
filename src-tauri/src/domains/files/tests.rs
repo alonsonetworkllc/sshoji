@@ -4,7 +4,7 @@ use super::{
     types::*,
     use_cases::{
         copy::{self, BUFFER},
-        list, open,
+        list, open, reveal,
     },
 };
 use std::{
@@ -22,6 +22,7 @@ pub(super) struct Bench {
     pub copies: Copies,
     pub from: String,
     pub to: String,
+    pub home: PathBuf,
     pub source: PathBuf,
     pub target: PathBuf,
     _temporary: tempfile::TempDir,
@@ -41,6 +42,7 @@ impl Bench {
             copies: Copies::default(),
             from: id.clone(),
             to: id,
+            home: root,
             source,
             target,
             _temporary: temporary,
@@ -75,7 +77,13 @@ impl Bench {
             folder: text(&self.target),
             existing,
         };
-        copy::execute(&self.locations, &self.copies, &request, progress)
+        copy::execute(
+            &self.locations,
+            &self.copies,
+            &self.home,
+            &request,
+            progress,
+        )
     }
 }
 
@@ -249,8 +257,9 @@ pub(super) fn settles_existing_names(bench: &Bench) {
     let taken = ["folder.d", "report.csv", ".profile"].map(String::from);
     assert_eq!(
         bench.copy(&names, Existing::Ask),
-        Ok(CopyResult::Exists {
-            names: taken.into()
+        Ok(CopyResult::Ask {
+            names: taken.into(),
+            ssh: false,
         })
     );
     assert_eq!(tree(target), before);
@@ -353,9 +362,75 @@ pub(super) fn never_changes_a_source_on_the_same_machine(bench: &Bench) {
         folder: text(&item),
         existing: Existing::Ask,
     };
-    let result = copy::execute(&bench.locations, &bench.copies, &request, |_| {});
+    let result = copy::execute(
+        &bench.locations,
+        &bench.copies,
+        &bench.home,
+        &request,
+        |_| {},
+    );
     assert_eq!(result, done(5, 0));
     assert_eq!(tree(&item.join("item")).len(), 4);
+}
+
+#[test]
+fn asks_before_changing_the_ssh_folder_here() {
+    let ask = |names: &[&str]| {
+        Ok(CopyResult::Ask {
+            names: names.iter().map(|name| name.to_string()).collect(),
+            ssh: true,
+        })
+    };
+    for linked in [false, true] {
+        let mut bench = Bench::new();
+        let ssh = bench.home.join(".ssh");
+        put(&bench.source.join("config"), "new", 0o600, 1);
+        put(&bench.source.join("key"), "new", 0o600, 1);
+        fs::create_dir(bench.source.join(".ssh")).unwrap();
+
+        bench.target = bench.home.clone();
+        assert_eq!(bench.copy(&[".ssh"], Existing::Ask), ask(&[]));
+        assert!(!ssh.exists());
+
+        let real = if linked {
+            bench.home.join("dotfiles")
+        } else {
+            ssh.clone()
+        };
+        fs::create_dir_all(real.join("keys")).unwrap();
+        if linked {
+            symlink(&real, &ssh).unwrap();
+        }
+        assert_eq!(bench.copy(&[".ssh"], Existing::Ask), ask(&[".ssh"]));
+
+        put(&real.join("config"), "old", 0o600, 1);
+        for folder in [ssh.clone(), real.clone()] {
+            bench.target = folder;
+            assert_eq!(bench.copy(&["key"], Existing::Ask), ask(&[]));
+            assert_eq!(
+                bench.copy(&["key", "config"], Existing::Ask),
+                ask(&["config"])
+            );
+        }
+        bench.target = ssh.join("keys");
+        assert_eq!(bench.copy(&["key"], Existing::Ask), ask(&[]));
+        assert!(!real.join("keys/key").exists());
+        assert_eq!(bench.copy(&["key"], Existing::KeepBoth), done(1, 0));
+
+        bench.target = bench.home.clone();
+        assert_eq!(bench.copy(&["key"], Existing::Ask), done(1, 0));
+    }
+}
+
+#[test]
+fn shows_only_items_that_exist() {
+    let bench = Bench::new();
+    let show = |path: &str| reveal::execute(&bench.locations, &bench.from, path);
+    assert_eq!(show("source"), Err(FileError::Failed));
+    assert_eq!(
+        show(&text(&bench.source.join("missing"))),
+        Err(FileError::NotFound)
+    );
 }
 
 #[test]
@@ -413,8 +488,9 @@ fn settles_two_selected_items_with_one_name() {
         let names = ["a/same.txt", "b/same.txt"];
         assert_eq!(
             bench.copy(&names, Existing::Ask),
-            Ok(CopyResult::Exists {
-                names: vec!["same.txt".into()]
+            Ok(CopyResult::Ask {
+                names: vec!["same.txt".into()],
+                ssh: false,
             })
         );
         bench.copy(&names, existing).unwrap();
@@ -479,10 +555,11 @@ fn speaks_the_agreed_json() {
     );
     for (value, expected) in [
         (
-            to_value(CopyResult::Exists {
+            to_value(CopyResult::Ask {
                 names: vec!["a".into()],
+                ssh: true,
             }),
-            json!({ "status": "exists", "names": ["a"] }),
+            json!({ "status": "ask", "names": ["a"], "ssh": true }),
         ),
         (
             to_value(CopyResult::Done {

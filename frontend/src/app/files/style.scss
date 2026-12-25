@@ -43,11 +43,6 @@
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
-
-            button {
-                flex: none;
-                max-width: 60%;
-            }
         }
 
         button > span {
@@ -182,6 +177,11 @@
 
         .glyph {
             color: var(--muted);
+
+            img {
+                display: block;
+                width: 100%;
+            }
         }
 
         &[data-folder] .glyph {

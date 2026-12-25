@@ -1,7 +1,7 @@
-import { ChevronRight, CornerUpRight, File, FileQuestionMark, Folder, FolderSymlink } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { formatDate, formatSize, modeOf, type FileRow } from '@/app/files/rules';
-import type { FileEntry } from '@/app/files/types';
 import { useLocalize } from '@/core/providers';
+import { FileGlyph } from './file-glyph';
 
 interface Props {
     row: FileRow;
@@ -12,18 +12,9 @@ interface Props {
     target: (element: Element | null, folder: string) => void;
 }
 
-function glyph({ kind, folder }: FileEntry) {
-    if (kind === 'link') return folder ? FolderSymlink : CornerUpRight;
-
-    if (kind === 'other') return FileQuestionMark;
-
-    return folder ? Folder : File;
-}
-
 export function FileTreeRow({ row: { path, level, entry }, open, loading, selected, active, target }: Props) {
     const { locale } = useLocalize();
     const { name, folder, size, modified } = entry;
-    const Icon = glyph(entry);
 
     return (
         <button
@@ -44,7 +35,7 @@ export function FileTreeRow({ row: { path, level, entry }, open, loading, select
             <span className="twist" data-no-drag="">
                 {folder && <ChevronRight aria-hidden="true" />}
             </span>
-            <Icon aria-hidden="true" className="glyph" />
+            <FileGlyph entry={entry} />
             <span className="name">{name}</span>
             <span className="modified">{formatDate(modified, locale)}</span>
             <span className="mode">{modeOf(entry)}</span>

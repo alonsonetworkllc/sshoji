@@ -8,6 +8,7 @@ import { fixKeyPermissions } from '@/app/keys/api';
 import { keyGlyph } from '@/app/keys/rules';
 import type { KeyEntry } from '@/app/keys/types';
 import { baseName } from '@/core/path';
+import { CopyButton } from '@/components/ui/copy/copy-button';
 import { CopyRow } from './copy-row';
 import { useLocalize } from '@/core/providers';
 import { Mappings, type MappingActions } from './mappings';
@@ -68,8 +69,11 @@ export function KeyDetails({
                         <Glyph aria-hidden="true" />
                     </span>
                 )}
-                <div>
-                    <h2>{baseName(entry.path)}</h2>
+                <div className="title">
+                    <div className="heading">
+                        <h2>{baseName(entry.path)}</h2>
+                        <CopyButton value={baseName(entry.path)} name={t('keys.fileName')} />
+                    </div>
                     <small>{t(`keys.${entry.kind}`)}</small>
                 </div>
             </header>

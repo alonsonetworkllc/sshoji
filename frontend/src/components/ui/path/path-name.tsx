@@ -10,7 +10,7 @@ export function PathName({ path, ...props }: Props) {
     const folder = path.slice(0, slash) || '/';
 
     return (
-        <span title={path} {...props} className="path-name">
+        <span {...props} className="path-name">
             <code>{path.slice(slash + 1)}</code>
             {slash >= 0 && <small>{folder}</small>}
         </span>

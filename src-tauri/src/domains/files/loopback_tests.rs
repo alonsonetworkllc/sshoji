@@ -2,7 +2,7 @@ use super::{
     disk::remote::Remote,
     tests::*,
     types::*,
-    use_cases::{copy::BUFFER, list, open},
+    use_cases::{copy::BUFFER, list, open, reveal},
 };
 use crate::domains::{
     connections::{Outcome, fixture::Loopback, planner, transport},
@@ -90,6 +90,25 @@ fn refuses_a_host_like_the_connection_test() {
     assert!(matches!(outcome, Outcome::Unsupported), "{outcome:?}");
     fs::remove_file(server.home.join(".ssh/known_hosts")).unwrap();
     assert!(matches!(open(revision), Outcome::MissingKnownHosts));
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn treats_only_this_computer_as_local() {
+    let server = Loopback::start(10);
+    let mut bench = Bench::new();
+    let host = connect(&bench, &server);
+    let source = bench.source.to_str().unwrap();
+    assert_eq!(
+        reveal::execute(&bench.locations, &host, source),
+        Err(FileError::Failed)
+    );
+    put(&bench.source.join("key"), "new", 0o600, 1);
+    bench.to = host;
+    bench.target = bench.home.join(".ssh");
+    fs::create_dir(&bench.target).unwrap();
+    let result = bench.copy_with(&["key"], Existing::Ask, |_| {});
+    assert!(matches!(result, Ok(CopyResult::Done { copied: 1, .. })));
 }
 
 #[test]

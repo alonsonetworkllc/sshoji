@@ -30,7 +30,7 @@ Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to mo
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
-In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the **Copy to** button below it. Dropping on a folder copies into that folder.
+In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the copy button below it. Dropping on a folder copies into that folder. Right-click an item to copy it or its path. On this Mac, **Show in Finder** is there too. A copy into `~/.ssh` on this Mac shows a warning and waits for an answer.
 
 ## Business rules
 
@@ -174,7 +174,7 @@ A test has a ten-second network deadline. Trust must match the exact destination
 
 Use SFTP rather than running `ls` on the host. It returns the same facts, does not depend on the remote shell and is not confused by unusual file names. Connecting follows the same rules as a connection test, so a host with unsupported configuration cannot be browsed either. If several keys are assigned, the user picks one.
 
-The webview gets an identifier for each open place, never a session or a key. A command can list a folder, copy items between two open places, cancel a copy or close a place. No command deletes, renames or edits files.
+The webview gets an identifier for each open place, never a session or a key. A command can list a folder, show an item of this Mac in Finder, copy items between two open places, cancel a copy or close a place. No command deletes, renames or edits files.
 
 Copies between two hosts pass through this Mac, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
 

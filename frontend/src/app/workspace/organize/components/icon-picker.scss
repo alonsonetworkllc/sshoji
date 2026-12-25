@@ -1,3 +1,8 @@
+// Leaves room for a useful number of icons, with the window as the limit.
+.action-dialog:has(.icon-picker) {
+    width: min(var(--measure) * 0.9, 100vw - 2 * var(--gutter));
+}
+
 .icon-picker {
     > .search {
         margin-bottom: var(--space-2);
@@ -5,7 +10,12 @@
     }
 
     .icon-results {
-        max-height: var(--icon-height, calc(var(--control) * 6));
+        // `--icon-chrome` is the height of everything else in the dialog.
+        height: clamp(
+            calc(var(--control) * 3),
+            calc(100dvh - var(--icon-chrome, calc(16rem + 4 * var(--gutter)))),
+            calc(var(--control) * 14)
+        );
         overflow-y: auto;
         padding: var(--space-1);
     }

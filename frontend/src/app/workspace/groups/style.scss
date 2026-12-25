@@ -59,12 +59,36 @@
 }
 
 .group-editor {
+    .form-body {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--space-6);
+
+        > .icon-picker,
+        > .scopes {
+            grid-column: 1 / -1;
+        }
+    }
+
     .icon-picker {
-        --icon-height: clamp(calc(var(--control) * 3), 20dvh, calc(var(--control) * 6));
+        --icon-chrome: calc(19rem + 4 * var(--gutter));
     }
 
     .scopes {
-        display: grid;
-        gap: var(--space-2);
+        display: flex;
+        align-items: center;
+        gap: var(--space-6);
+
+        // Not a legend, which WebKit keeps on a line of its own.
+        > span {
+            font: var(--heading);
+        }
+
+        .switch {
+            grid-template-columns: auto auto;
+
+            label {
+                order: 1;
+            }
+        }
     }
 }

@@ -2,10 +2,6 @@
     .field.switch {
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-
-        [data-slot='field-error'] {
-            grid-column: 1 / -1;
-        }
     }
 
     .field button.toggle {

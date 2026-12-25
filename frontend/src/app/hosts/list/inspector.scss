@@ -63,6 +63,12 @@
         height: 1px;
     }
     .title input {
+        field-sizing: content;
+        // WebKit leaves the padding out of a content-sized field.
+        box-sizing: content-box;
+        width: auto;
+        min-width: var(--control);
+        max-width: calc(100% - var(--space-1));
         margin-inline-start: calc(-1 * var(--space-1));
         padding-block: 0;
         min-height: 0;
@@ -99,9 +105,6 @@
         }
         input {
             text-align: end;
-        }
-        [role='alert'] {
-            grid-column: 1/-1;
         }
     }
     .path {

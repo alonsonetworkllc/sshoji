@@ -29,7 +29,7 @@ export function SectionHeader({ title, total, note, onReload, disabled, children
             </div>
             {note}
             <div className="actions">
-                <IconButton label={t('app.reload')} onClick={onReload} disabled={disabled}>
+                <IconButton label={t('app.reload')} hint={t('app.reloadHint')} onClick={onReload} disabled={disabled}>
                     <RefreshCw aria-hidden="true" />
                 </IconButton>
                 {children}

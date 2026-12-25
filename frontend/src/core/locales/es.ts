@@ -19,6 +19,7 @@ export const es: Strings = {
         hideSidebar: 'Ocultar barra lateral',
         showSidebar: 'Mostrar barra lateral',
         total: 'Total',
+        reloadHint: 'Recargar para ver los últimos cambios',
         reload: 'Recargar',
         workspace: 'Espacio de trabajo',
         copy: 'Copiar {name}',
@@ -47,6 +48,10 @@ export const es: Strings = {
     hosts: {
         connection: 'Conexión',
         details: 'Detalles y notas',
+        setAt: 'Definido en {location}',
+        openHost: 'Abrir {alias} en Equipos',
+        declaredAt: '{name}, declarado en {location}',
+        connectsTo: 'Se conecta a {destination}',
         allHosts: 'Todos los equipos',
         filter: 'Filtrar por grupo',
         allGroups: 'Todos los grupos',

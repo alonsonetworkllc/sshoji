@@ -2,6 +2,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { fileIcon } from '@/app/files/file-types';
 import { formatSize, outermost, pathSteps } from '@/app/files/rules';
 import { Files } from '@/app/files/template';
 import type { FileEntry } from '@/app/files/types';
@@ -172,7 +173,9 @@ it('copies dragged files into the folder they are dropped on', async () => {
 it('asks before touching existing files, and repeats the copy with the answer', async () => {
     const { user, sent } = openFiles({
         copy_items: ({ existing }) =>
-            existing === 'ask' ? { status: 'exists', names: ['notes.txt'] } : { status: 'done', copied: 1, skipped: 0 },
+            existing === 'ask'
+                ? { status: 'ask', names: ['notes.txt'], ssh: false }
+                : { status: 'done', copied: 1, skipped: 0 },
     });
 
     await connect(user);
@@ -180,7 +183,7 @@ it('asks before touching existing files, and repeats the copy with the answer', 
     const local = screen.getByRole('tree', { name: 'Files on This Mac' });
 
     await user.click(within(local).getByRole('treeitem', { name: 'notes.txt' }));
-    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the selection from This Mac to web' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Some items already exist' });
 
@@ -199,7 +202,7 @@ it('stops a running copy and waits for the native side to finish', async () => {
     const local = screen.getByRole('tree', { name: 'Files on This Mac' });
 
     await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
-    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the selection from This Mac to web' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel copy' }));
     expect(sent('cancel_copy')[0][1].id).toBe(sent('copy_items')[0][1].id);
     expect(screen.getByRole('button', { name: 'Cancel copy' }).hasAttribute('disabled')).toBe(true);
@@ -231,7 +234,7 @@ it('keeps a pane that moved to another host during a copy', async () => {
     const local = screen.getByRole('tree', { name: 'Files on This Mac' });
 
     await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
-    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the selection from This Mac to web' }));
     await user.click(screen.getByRole('button', { name: /Showing web/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'db' }));
     await screen.findByRole('tree', { name: 'Files on db' });
@@ -258,7 +261,7 @@ it('shows the copied file in a folder opened while the copy ran', async () => {
     const site = await within(remote).findByRole('treeitem', { name: 'site' });
 
     await user.click(within(local).getByRole('treeitem', { name: 'photo.png' }));
-    await user.click(screen.getByRole('button', { name: 'Copy to web' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the selection from This Mac to web' }));
     act(() => site.focus());
     await user.keyboard('{ArrowRight}');
     await screen.findByText('This folder is empty.');
@@ -348,4 +351,70 @@ it('leaves out items inside a chosen folder, and formats paths and sizes', () =>
     expect(pathSteps('/home/web').map(({ path }) => path)).toEqual(['/', '/home', '/home/web']);
     expect(formatSize(0, 'en')).toBe('0 bytes');
     expect(formatSize(1_500_000, 'en')).toBe('1.5 MB');
+});
+
+it('warns before a copy changes the SSH folder on this device', async () => {
+    const { user, sent } = openFiles({
+        copy_items: ({ existing }) =>
+            existing === 'ask' ? { status: 'ask', names: [], ssh: true } : { status: 'done', copied: 1, skipped: 0 },
+    });
+
+    const remote = await connect(user);
+    const copyBack = { name: 'Copy the selection from web to This Mac' };
+
+    await user.click(await within(remote).findByRole('treeitem', { name: 'notes.txt' }));
+    await user.click(screen.getByRole('button', copyBack));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(sent('copy_items')).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', copyBack));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Copy into your SSH folder?' });
+
+    expect(within(dialog).queryByRole('button', { name: 'Replace' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Items copied: 1')).toBeDefined();
+    expect(sent('copy_items').at(-1)?.[1].existing).toBe('keepBoth');
+});
+
+it('acts on the row or folder under a right-click', async () => {
+    const { user, sent } = openFiles({
+        reveal_item: ({ path }) => {
+            if (path === '/Users/me') throw 'notFound';
+        },
+    });
+
+    const remote = await connect(user);
+    const local = screen.getByRole('tree', { name: 'Files on This Mac' });
+
+    await user.click(within(local).getByRole('treeitem', { name: 'notes.txt' }));
+    fireEvent.contextMenu(within(local).getByRole('treeitem', { name: 'photo.png' }));
+    await user.click(await screen.findByText('Show in Finder'));
+    expect(sent('reveal_item').at(-1)?.[1]).toEqual({ id: 'mac', path: '/Users/me/photo.png' });
+
+    fireEvent.contextMenu(within(local).getByRole('treeitem', { name: 'photo.png' }));
+    await user.click(await screen.findByText('Copy to web'));
+    expect(sent('copy_items')[0][1].paths).toEqual(['/Users/me/photo.png']);
+
+    fireEvent.contextMenu(local);
+    await user.click(await screen.findByText('Show in Finder'));
+    expect(sent('reveal_item').at(-1)?.[1].path).toBe('/Users/me');
+    expect(await screen.findByText('This item no longer exists.')).toBeDefined();
+
+    fireEvent.contextMenu(await within(remote).findByRole('treeitem', { name: 'site' }));
+    expect(await screen.findByText('Open')).toBeDefined();
+    expect(screen.queryByText('Show in Finder')).toBeNull();
+});
+
+it('finds the icon for a file by its name, then by its longest ending', () => {
+    const icon = (name: string) => fileIcon(name)?.src.match(/[^/]+\.svg/)?.[0];
+
+    expect(icon('Dockerfile')).toBe('docker.svg');
+    expect(icon('main.RS')).toBe('rust.svg');
+    expect(icon('app.d.ts')).toBe('typescript-def.svg');
+    expect(icon('paper.sty')).toBe('sty.clone.svg');
+    expect(icon('Caddyfile')).toBe('caddy.svg');
+    expect(fileIcon('settings.toml')?.light).toContain('toml_light.svg');
+    expect(fileIcon('pyproject.toml')?.light).toBeUndefined();
+    expect(fileIcon('constructor')).toBeUndefined();
 });

@@ -43,7 +43,7 @@ export function keyColumns(
                         color={metadata?.color}
                         fallback={keyGlyph(entry.kind)}
                         name={baseName(entry.path)}
-                        hint={entry.path}
+                        hint={t('keys.fileAt', { path: entry.path })}
                         subtitle={`${t(`keys.${entry.kind}`)} · ${t(`keys.${entry.status}`)}`}
                         groups={groups}
                     >

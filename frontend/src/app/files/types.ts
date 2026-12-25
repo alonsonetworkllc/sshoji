@@ -34,7 +34,7 @@ export interface CopyProgress {
 }
 
 export type CopyOutcome =
-    | { status: 'exists'; names: string[] }
+    | { status: 'ask'; names: string[]; ssh: boolean }
     | { status: 'done'; copied: number; skipped: number }
     | { status: 'cancelled' }
     | { status: 'failed'; error: FileError };

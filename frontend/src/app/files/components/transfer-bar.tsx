@@ -35,7 +35,7 @@ export function TransferBar({ transfer: { copying, stopping, progress, outcome, 
         );
     }
 
-    if (!outcome || outcome.status === 'exists') return null;
+    if (!outcome || outcome.status === 'ask') return null;
 
     const failed = outcome.status === 'failed';
     let message = '';

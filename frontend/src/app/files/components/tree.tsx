@@ -1,20 +1,25 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { registerDropTarget, usePointerDrag } from '@/app/files/drag';
 import type { FileRow } from '@/app/files/rules';
 import type { Pane } from '@/app/files/use-pane';
 import { useLocalize } from '@/core/providers';
+import { FileMenu } from './file-menu';
 import { FileTreeRow } from './row';
 
 interface Props {
     pane: Pane;
     label: string;
     disabled: boolean;
+    destination: string | undefined;
     onDrop: (paths: string[], folder: string) => void;
+    onCopy: () => void;
+    onFailure: (message: string) => void;
 }
 
-export function FileTree({ pane, label, disabled, onDrop }: Props) {
+export function FileTree({ pane, label, disabled, destination, onDrop, onCopy, onFailure }: Props) {
     const { t } = useLocalize();
     const { place, root, folders, rows, files, selected, active, expanded, select, toggle, enter } = pane;
+    const [background, setBackground] = useState(false);
     const id = place?.id ?? '';
     const chosen = selected.map(({ path }) => path);
 
@@ -46,6 +51,14 @@ export function FileTree({ pane, label, disabled, onDrop }: Props) {
         if (event.target instanceof Element && event.target.closest('.twist')) return toggle(row.path);
 
         select(row.path, event.shiftKey, event.metaKey || event.ctrlKey);
+    }
+
+    function onContextMenu(event: MouseEvent) {
+        const row = rowAt(event);
+
+        setBackground(!row);
+
+        if (row && !chosen.includes(row.path)) select(row.path);
     }
 
     function onDoubleClick(event: MouseEvent) {
@@ -109,41 +122,51 @@ export function FileTree({ pane, label, disabled, onDrop }: Props) {
     }
 
     return (
-        <div
-            role="tree"
-            aria-label={label}
-            aria-multiselectable="true"
-            aria-busy={folders[root]?.loading}
-            className="file-tree"
-            tabIndex={files.length ? -1 : 0}
-            ref={(element) => target(element, root)}
-            {...drag}
-            onClick={onClick}
-            onDoubleClick={onDoubleClick}
-            onKeyDown={onKeyDown}
+        <FileMenu
+            pane={pane}
+            destination={destination}
+            background={background}
+            disabled={disabled}
+            copy={onCopy}
+            onFailure={onFailure}
         >
-            {rows.map((row) =>
-                'note' in row ? (
-                    <p
-                        key={`${row.path}/`}
-                        className="folder-note"
-                        role={row.note === 'empty' ? undefined : 'alert'}
-                        style={{ paddingInlineStart: `calc(${row.level} * var(--space-4) + var(--space-3))` }}
-                    >
-                        {t(row.note === 'empty' ? 'files.emptyFolder' : `files.errors.${row.note}`)}
-                    </p>
-                ) : (
-                    <FileTreeRow
-                        key={row.path}
-                        row={row}
-                        open={expanded.includes(row.path)}
-                        loading={!!folders[row.path]?.loading}
-                        selected={chosen.includes(row.path)}
-                        active={row === active}
-                        target={target}
-                    />
-                ),
-            )}
-        </div>
+            <div
+                role="tree"
+                aria-label={label}
+                aria-multiselectable="true"
+                aria-busy={folders[root]?.loading}
+                className="file-tree"
+                tabIndex={files.length ? -1 : 0}
+                ref={(element) => target(element, root)}
+                {...drag}
+                onClick={onClick}
+                onContextMenu={onContextMenu}
+                onDoubleClick={onDoubleClick}
+                onKeyDown={onKeyDown}
+            >
+                {rows.map((row) =>
+                    'note' in row ? (
+                        <p
+                            key={`${row.path}/`}
+                            className="folder-note"
+                            role={row.note === 'empty' ? undefined : 'alert'}
+                            style={{ paddingInlineStart: `calc(${row.level} * var(--space-4) + var(--space-3))` }}
+                        >
+                            {t(row.note === 'empty' ? 'files.emptyFolder' : `files.errors.${row.note}`)}
+                        </p>
+                    ) : (
+                        <FileTreeRow
+                            key={row.path}
+                            row={row}
+                            open={expanded.includes(row.path)}
+                            loading={!!folders[row.path]?.loading}
+                            selected={chosen.includes(row.path)}
+                            active={row === active}
+                            target={target}
+                        />
+                    ),
+                )}
+            </div>
+        </FileMenu>
     );
 }

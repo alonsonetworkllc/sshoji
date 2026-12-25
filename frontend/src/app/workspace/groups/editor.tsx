@@ -11,7 +11,7 @@ import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { SwitchField } from '@/components/ui/field/switch';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 const schema = Joi.object({
     name: Joi.string().required().pattern(/\S/).max(80).messages({ '*': 'organize.groupLimit' }),
@@ -33,6 +33,7 @@ const scopes: ('hosts' | 'keys')[] = ['hosts', 'keys'];
 
 export function GroupEditor({ group, close, onChange, saving, error }: Props) {
     const { t } = useLocalize();
+    const scopesLabel = useId();
     const [submitted, setSubmitted] = useState(false);
 
     const form = useAppForm({
@@ -84,8 +85,8 @@ export function GroupEditor({ group, close, onChange, saving, error }: Props) {
                                 <IconPicker value={field.state.value} onChange={field.handleChange} disabled={saving} />
                             )}
                         </form.AppField>
-                        <fieldset className="scopes" disabled={saving}>
-                            <legend>{t('organize.appliesTo')}</legend>
+                        <fieldset className="scopes" aria-labelledby={scopesLabel} disabled={saving}>
+                            <span id={scopesLabel}>{t('organize.appliesTo')}</span>
                             {scopes.map((name) => (
                                 <form.AppField key={name} name={name}>
                                     {() => <SwitchField label={t(`${name}.title`)} />}

@@ -39,7 +39,7 @@ export const transfer = setup({
     },
 
     guards: {
-        exists: ({ event }) => event.type === 'finished' && event.outcome.status === 'exists',
+        undecided: ({ event }) => event.type === 'finished' && event.outcome.status === 'ask',
     },
 }).createMachine({
     context: { existing: 'ask' },
@@ -77,7 +77,11 @@ export const transfer = setup({
             on: {
                 progress: { actions: assign({ progress: ({ event }) => event.progress }) },
                 finished: [
-                    { guard: 'exists', target: 'asking', actions: assign({ outcome: ({ event }) => event.outcome }) },
+                    {
+                        guard: 'undecided',
+                        target: 'asking',
+                        actions: assign({ outcome: ({ event }) => event.outcome }),
+                    },
                     { target: 'idle', actions: assign({ outcome: ({ event }) => event.outcome }) },
                 ],
             },

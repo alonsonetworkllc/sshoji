@@ -60,7 +60,7 @@ export function HostEditor(props: HostEditorProps) {
                                 {t(title)}
                             </h1>
                             {target && (
-                                <Hint text={target}>
+                                <Hint text={t('editor.target', { alias: target })}>
                                     <code dir="ltr">{target}</code>
                                 </Hint>
                             )}

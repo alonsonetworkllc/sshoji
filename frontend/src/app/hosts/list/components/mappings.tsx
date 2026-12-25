@@ -6,6 +6,7 @@ import { MappingStatus } from '@/app/keys/components/mapping-status';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { PathName } from '@/components/ui/path/path-name';
 import { Hint } from '@/components/ui/tooltip/hint';
+import { useLocalize } from '@/core/providers';
 
 interface Props {
     block: HostBlock;
@@ -14,6 +15,8 @@ interface Props {
 }
 
 export function Mappings({ block, identities, onOpenKey }: Props) {
+    const { t } = useLocalize();
+
     if (!identities?.length) return <Declarations block={block} identities />;
 
     const declared = block.settings.filter((setting) => setting.name === 'IdentityFile');
@@ -28,14 +31,15 @@ export function Mappings({ block, identities, onOpenKey }: Props) {
             {declared.map(({ value, file, line }, index) => {
                 const match = identities.find(({ link }) => link.declared === value);
                 const location = `${file}:${line}`;
+                const origin = t('hosts.setAt', { location });
 
                 return (
                     <div className="declaration" key={index}>
                         {match && onOpenKey ? (
                             <KeyLink path={match.key.path} open={onOpenKey} />
                         ) : (
-                            <Hint text={location}>
-                                <PathName path={value} tabIndex={0} aria-description={location} />
+                            <Hint text={origin}>
+                                <PathName path={value} tabIndex={0} aria-description={origin} />
                             </Hint>
                         )}
                         {file !== block.file && <small>{location}</small>}

@@ -6,6 +6,7 @@ import type { KeyEntry } from '@/app/keys/types';
 import { IconButton } from '@/components/ui/button/icon-button';
 import { LinkButton } from '@/components/ui/button/link-button';
 import { PathName } from '@/components/ui/path/path-name';
+import { Hint } from '@/components/ui/tooltip/hint';
 import { useLocalize } from '@/core/providers';
 
 export interface MappingActions {
@@ -28,7 +29,9 @@ export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingAct
                 return (
                     <div key={index}>
                         {block && onOpenHost ? (
-                            <LinkButton onClick={() => onOpenHost(block)}>{alias}</LinkButton>
+                            <Hint text={t('hosts.openHost', { alias })}>
+                                <LinkButton onClick={() => onOpenHost(block)}>{alias}</LinkButton>
+                            </Hint>
                         ) : (
                             <strong>{alias}</strong>
                         )}{' '}
@@ -55,7 +58,7 @@ export function Mappings({ entry, report, edit, assign, onOpenHost }: MappingAct
                 <IconButton
                     className="accent"
                     label={`${t('keys.assign')} ${entry.path}`}
-                    hint={t('keys.assign')}
+                    hint={t('keyList.assignTitle')}
                     onClick={assign}
                 >
                     <Plus aria-hidden="true" />

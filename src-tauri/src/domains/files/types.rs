@@ -73,8 +73,15 @@ pub struct Progress {
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum CopyResult {
-    Exists { names: Vec<String> },
-    Done { copied: u64, skipped: u64 },
+    /// The copy waits for a decision about names already in use, a change to `~/.ssh` here, or both.
+    Ask {
+        names: Vec<String>,
+        ssh: bool,
+    },
+    Done {
+        copied: u64,
+        skipped: u64,
+    },
     Cancelled,
 }
 

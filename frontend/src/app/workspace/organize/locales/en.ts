@@ -178,6 +178,7 @@ export const en = {
     saveNote: 'Save annotation',
     deleteNote: 'Delete annotation',
     group: 'Group name',
+    inGroup: 'In the group {name}',
     newGroup: 'New group',
     groupLimit: 'Enter a group name of up to 80 characters.',
     deleteGroup: 'Delete group',

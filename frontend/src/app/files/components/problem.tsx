@@ -7,6 +7,7 @@ import { usePlaceName } from '@/app/files/use-place-name';
 import type { HostReport } from '@/app/hosts/types';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
 import { Callout } from '@/components/ui/callout/callout';
+import { Hint } from '@/components/ui/tooltip/hint';
 import { press } from '@/core/motion';
 import { baseName } from '@/core/path';
 import { useLocalize } from '@/core/providers';
@@ -33,10 +34,12 @@ export function PaneProblem({ pane: { open }, problem, place, report, mappings }
             <div className="pane-message">
                 <p>{t('files.chooseKey')}</p>
                 {[...paths].map((path) => (
-                    <m.button key={path} type="button" title={path} onClick={() => void open(place, path)} {...press}>
-                        <KeyRound aria-hidden="true" />
-                        <span>{baseName(path)}</span>
-                    </m.button>
+                    <Hint key={path} text={t('files.connectWith', { path })}>
+                        <m.button type="button" onClick={() => void open(place, path)} {...press}>
+                            <KeyRound aria-hidden="true" />
+                            <span>{baseName(path)}</span>
+                        </m.button>
+                    </Hint>
                 ))}
             </div>
         );

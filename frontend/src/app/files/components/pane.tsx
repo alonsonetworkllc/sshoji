@@ -1,12 +1,11 @@
 import { ArrowRightLeft, House } from 'lucide-react';
-import * as m from 'motion/react-m';
+import { useState } from 'react';
 import { usePlaceName } from '@/app/files/use-place-name';
 import type { Pane } from '@/app/files/use-pane';
 import type { HostReport } from '@/app/hosts/types';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
 import type { Workspace } from '@/app/workspace/types';
 import { IconButton } from '@/components/ui/button/icon-button';
-import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { FolderPath } from './folder-path';
 import { PlaceButton } from './place-button';
@@ -28,6 +27,7 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
     const { t } = useLocalize();
     const nameOf = usePlaceName();
     const { place, location, problem, opening, selected, enter } = pane;
+    const [failure, setFailure] = useState<string>();
     const picker = { pane, other, report, workspace };
 
     if (!place)
@@ -41,9 +41,22 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
         );
 
     const name = nameOf(place);
+    const destination = other.place && other.location && !other.problem ? nameOf(other.place) : undefined;
+
+    function copySelected() {
+        copy(
+            pane,
+            other,
+            selected.map(({ path }) => path),
+        );
+    }
 
     return (
-        <section className="pane" aria-label={t('files.files', { place: name })}>
+        <section
+            className="pane"
+            aria-label={t('files.files', { place: name })}
+            onPointerDownCapture={() => setFailure(undefined)}
+        >
             <header>
                 <PlaceButton {...picker} />
                 {location && !problem && (
@@ -67,26 +80,26 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
                         pane={pane}
                         label={t('files.files', { place: name })}
                         disabled={busy}
+                        destination={destination}
                         onDrop={(paths, folder) => copy(other, pane, paths, folder)}
+                        onCopy={copySelected}
+                        onFailure={setFailure}
                     />
                     <footer>
-                        <SelectionDetail selected={selected.map(({ entry }) => entry)} />
+                        {failure ? (
+                            <small role="alert">{failure}</small>
+                        ) : (
+                            <SelectionDetail selected={selected.map(({ entry }) => entry)} />
+                        )}
                         {other.place && (
-                            <m.button
-                                type="button"
-                                disabled={busy || !selected.length || !other.location || !!other.problem}
-                                onClick={() =>
-                                    copy(
-                                        pane,
-                                        other,
-                                        selected.map(({ path }) => path),
-                                    )
-                                }
-                                {...press}
+                            <IconButton
+                                className="accent"
+                                label={t('files.copyFrom', { from: name, to: nameOf(other.place) })}
+                                disabled={busy || !selected.length || !destination}
+                                onClick={copySelected}
                             >
                                 <ArrowRightLeft aria-hidden="true" />
-                                <span>{t('files.copyTo', { place: nameOf(other.place) })}</span>
-                            </m.button>
+                            </IconButton>
                         )}
                     </footer>
                 </>

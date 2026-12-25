@@ -46,6 +46,13 @@ export async function listFolder(id: string, path: string): Promise<FileEntry[] 
     return folder?.entries ?? fileError(error);
 }
 
+/** Shows an item of this device in Finder. */
+export async function revealItem(id: string, path: string): Promise<FileError | undefined> {
+    const [, error] = await attempt(() => invoke('reveal_item', { id, path }));
+
+    return error ? fileError(error) : undefined;
+}
+
 export async function copyItems(
     id: string,
     request: CopyRequest,

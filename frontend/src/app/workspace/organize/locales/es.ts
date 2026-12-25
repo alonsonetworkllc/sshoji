@@ -178,6 +178,7 @@ export const es: typeof en = {
     saveNote: 'Guardar anotación',
     deleteNote: 'Eliminar anotación',
     group: 'Nombre del grupo',
+    inGroup: 'En el grupo {name}',
     newGroup: 'Nuevo grupo',
     groupLimit: 'Escribe un nombre de grupo de hasta 80 caracteres.',
     deleteGroup: 'Eliminar grupo',

@@ -16,24 +16,24 @@ The first time you open **Files**, the left pane opens the home folder on This M
 
 Opening a host uses the same planning, server key check and authentication as a connection test, but keeps the session and starts SFTP on it. It runs no shell command. If more than one key is assigned, the pane asks which one to use. Rust gives the window a location ID and holds the session itself. Changing the place closes the old location, and a running copy keeps its own reference until it finishes.
 
-A folder's contents load when you expand it or open it as the top of the pane. **Reload** rereads the folders already loaded. Drag selected items to the other pane, or use **Copy to**. Dropping on a folder row copies into that folder. Dropping elsewhere copies into the folder the pane shows.
+A folder's contents load when you expand it or open it as the top of the pane. **Reload** rereads the folders already loaded. Drag selected items to the other pane, or use the copy button below the tree. Dropping on a folder row copies into that folder. Dropping elsewhere copies into the folder the pane shows. Right-click a row to copy it or its path, or empty space for the open folder. This Mac also offers **Show in Finder**.
 
 ```mermaid
 flowchart TD
     %% source: docs/design/ssh-workspace.md
     %% source: frontend/src/app/files/machine.ts
-    %% source: frontend/src/app/files/components/conflict-dialog.tsx
+    %% source: frontend/src/app/files/components/copy-question.tsx
     %% source: frontend/src/app/files/use-files.ts
     %% source: src-tauri/src/domains/files/use_cases/copy.rs
     %% source: src-tauri/src/domains/files/use_cases/copy/plan.rs
     accTitle: Copy items to the other pane
-    accDescr: Rust checks for taken names before it writes. The user chooses once for all of them.
-    A["copy_items reads both sides"] --> B{"Are any top-level names taken?"}
+    accDescr: Rust checks for taken names and changes to the SSH folder here before it writes. The user answers once for the whole copy.
+    A["copy_items reads both sides"] --> B{"Are names taken, or would ~/.ssh on this Mac change?"}
     B -->|No| E["Write each file to a hidden temporary name"]
-    B -->|Yes| C["Return the names without writing"]
-    C --> D{"ConflictDialog"}
+    B -->|Yes| C["Return the question without writing"]
+    C --> D{"CopyQuestion"}
     D -->|Cancel| Z["Nothing changes"]
-    D -->|Skip, Keep both or Replace| P["copy_items plans again with that choice"]
+    D -->|Copy, Skip, Keep both or Replace| P["copy_items plans again with that choice"]
     P --> E
     E --> F["Set permissions and modified time"]
     F --> G["Rename to the final name"]
@@ -49,12 +49,13 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 
 | Path | Responsibility |
 |---|---|
-| [`frontend/src/app/files/machine.ts`](../../frontend/src/app/files/machine.ts) | Track one copy at a time, from the first attempt through conflicts, progress and cancellation. |
-| [`frontend/src/app/files/components/`](../../frontend/src/app/files/components) | Show the panes, folder trees, place picker, progress and conflict dialog. |
+| [`frontend/src/app/files/machine.ts`](../../frontend/src/app/files/machine.ts) | Track one copy at a time, from the first attempt through questions, progress and cancellation. |
+| [`frontend/src/app/files/components/`](../../frontend/src/app/files/components) | Show the panes, folder trees, place picker, context menu, progress and copy question. |
+| [`frontend/src/app/files/file-types.ts`](../../frontend/src/app/files/file-types.ts) | Pick an icon for a file from its name or ending, using Material Icon Theme. |
 | [`frontend/src/app/files/drag.ts`](../../frontend/src/app/files/drag.ts) | Carry selected items from one pane to the other. |
-| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, copy, cancel and close. |
-| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders and run copies. |
-| [`src-tauri/src/domains/files/use_cases/copy/plan.rs`](../../src-tauri/src/domains/files/use_cases/copy/plan.rs) | Find name conflicts and refuse impossible copies before anything is written. |
+| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, show in Finder, copy, cancel and close. |
+| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders, show items in Finder and run copies. |
+| [`src-tauri/src/domains/files/use_cases/copy/plan.rs`](../../src-tauri/src/domains/files/use_cases/copy/plan.rs) | Find name conflicts and changes to `~/.ssh` on This Mac, and refuse impossible copies, before anything is written. |
 | [`src-tauri/src/domains/files/disk/`](../../src-tauri/src/domains/files/disk) | Give local and SFTP file systems one interface. |
 | [`frontend/tests/files.test.tsx`](../../frontend/tests/files.test.tsx) | Cover browsing, selection, dragging and conflict choices. |
 | [`src-tauri/src/domains/files/tests.rs`](../../src-tauri/src/domains/files/tests.rs) | Cover copy planning and copies between local folders. |
@@ -62,8 +63,8 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 
 ## Constraints
 
-- **`~/.ssh` has no special protection**, on This Mac or on a host. A copy can add files there without asking. After **Replace**, it can overwrite any file in a folder the account can write to, even a read-only one, including `config`, `known_hosts`, `authorized_keys` and private keys. Files makes no backup, shows no diff and does not validate keys or their permissions. A private key copied from a file that others can read keeps those permission bits.
-- The conflict dialog lists only the top-level names. Replacing a folder overwrites matching files inside it without naming them.
+- **A copy into `~/.ssh` on This Mac only warns.** The check covers the folder, anything inside it, a link to it and an item that would merge into it. A link elsewhere inside the copied items is not checked. A host's `~/.ssh` gets no warning. After **Replace**, a copy can overwrite any file in a folder the account can write to, even a read-only one, including `config`, `known_hosts`, `authorized_keys` and private keys. Files makes no backup, shows no diff and does not validate keys or their permissions. A private key copied from a file that others can read keeps those permission bits.
+- The question lists only the top-level names. Replacing a folder overwrites matching files inside it without naming them.
 - A file cannot replace an existing folder, or a folder an existing file. Either clash refuses the whole copy before anything is written.
 - **Replace** skips an item that would replace itself, and refuses the copy if the item and the one it replaces contain each other. Copying a folder into itself is allowed and copies what it held at the start.
 - Links are copied as links. Devices, sockets and other special files are skipped and counted. Permission bits and modified times carry over, but setuid, setgid and sticky bits do not. A folder that already exists keeps its own permissions.

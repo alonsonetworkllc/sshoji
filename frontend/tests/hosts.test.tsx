@@ -719,8 +719,8 @@ it('opens the selected source block and cancels without changing the file', asyn
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.getByDisplayValue('server.example.org')).toBeDefined();
     await user.type(screen.getByLabelText('Alias'), '-new');
-    expect(screen.getByTitle('~/Work Keys/aws.pem')).toBeDefined();
-    expect(screen.getByTitle('~/.ssh/fallback')).toBeDefined();
+    expect(screen.getByText('aws.pem')).toBeDefined();
+    expect(screen.getByText('fallback')).toBeDefined();
     expect(screen.queryByDisplayValue('~/Work Keys/aws.pem')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('table').textContent).toContain('reports');

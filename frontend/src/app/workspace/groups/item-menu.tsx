@@ -1,30 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { attempt } from '@logosdx/utils';
-import {
-    Menu,
-    MenuContent,
-    MenuContextTrigger,
-    MenuItem,
-    MenuSeparator,
-    MenuSub,
-    MenuSubContent,
-    MenuSubTrigger,
-} from '@ui-sdk/react/menu';
-import {
-    Check,
-    ChevronRight,
-    CircleOff,
-    Copy,
-    Fingerprint,
-    Folder,
-    FolderMinus,
-    KeyRound,
-    Palette,
-    Trash2,
-} from 'lucide-react';
+import { MenuSeparator } from '@ui-sdk/react/menu';
+import { Check, CircleOff, Copy, Fingerprint, Folder, FolderMinus, KeyRound, Palette, Trash2 } from 'lucide-react';
 import { iconCategories, iconGroups, MachineIcon } from '@/app/workspace/organize/components/icon';
 import { groupsFor, toggled } from '@/app/workspace/rules';
 import type { Workspace, WorkspaceAction } from '@/app/workspace/types';
+import { ContextMenu } from '@/components/ui/menu/context-menu';
+import { ContextMenuItem } from '@/components/ui/menu/context-menu-item';
+import { ContextSubmenu } from '@/components/ui/menu/context-submenu';
 import { useLocalize } from '@/core/providers';
 import { useItemDrag } from './drag';
 
@@ -91,119 +74,98 @@ export function ItemMenu({
         }
     }
 
+    const items = (
+        <>
+            {copyValue && (
+                <ContextMenuItem icon={<Copy aria-hidden="true" />} onSelect={() => void copy(copyValue)}>
+                    {t(kind === 'key' ? 'organize.copyPath' : 'organize.copyAlias')}
+                </ContextMenuItem>
+            )}
+            {kind === 'key' && fingerprint && (
+                <ContextMenuItem icon={<Fingerprint aria-hidden="true" />} onSelect={() => void copy(fingerprint)}>
+                    {t('organize.copyFingerprint')}
+                </ContextMenuItem>
+            )}
+            {kind === 'key' && onAssign && (
+                <ContextMenuItem icon={<KeyRound aria-hidden="true" />} onSelect={onAssign}>
+                    {t('organize.assignHosts')}
+                </ContextMenuItem>
+            )}
+            {(copyValue || (kind === 'key' && (fingerprint || onAssign))) && (active || canOrganize) && (
+                <MenuSeparator />
+            )}
+            {active && (
+                <ContextMenuItem
+                    icon={<FolderMinus aria-hidden="true" />}
+                    onSelect={() => update(icon, toggled(groups, active.id))}
+                >
+                    {t('organize.removeFrom')} {active.name}
+                </ContextMenuItem>
+            )}
+            {canOrganize && available.length > 0 && (
+                <ContextSubmenu icon={<Folder aria-hidden="true" />} label={t('organize.groups')}>
+                    {available.map((group) => (
+                        <ContextMenuItem
+                            key={group.id}
+                            icon={groups.includes(group.id) && <Check aria-hidden="true" />}
+                            onSelect={() => update(icon, toggled(groups, group.id))}
+                        >
+                            {group.name}
+                        </ContextMenuItem>
+                    ))}
+                </ContextSubmenu>
+            )}
+            {canOrganize && (
+                <ContextSubmenu icon={<Palette aria-hidden="true" />} label={t('organize.icon')}>
+                    <ContextMenuItem
+                        icon={<CircleOff aria-hidden="true" />}
+                        checked={!icon}
+                        onSelect={() => update('', groups)}
+                    >
+                        {t('organize.none')}
+                    </ContextMenuItem>
+                    {iconCategories.map((category) => (
+                        <ContextSubmenu key={category} label={t(`organize.iconCategories.${category}`)}>
+                            {iconGroups[category].map((name) => (
+                                <ContextMenuItem
+                                    key={name}
+                                    icon={<MachineIcon name={name} />}
+                                    checked={icon === name}
+                                    onSelect={() => update(name, groups)}
+                                >
+                                    {t(`organize.icons.${name}`)}
+                                </ContextMenuItem>
+                            ))}
+                        </ContextSubmenu>
+                    ))}
+                </ContextSubmenu>
+            )}
+            {((kind === 'host' && onDelete) || (kind === 'key' && onTrash)) && (
+                <>
+                    <MenuSeparator />
+                    <ContextMenuItem
+                        destructive
+                        icon={<Trash2 aria-hidden="true" />}
+                        onSelect={kind === 'key' ? onTrash : onDelete}
+                    >
+                        {t(kind === 'key' ? 'organize.trashKey' : 'organize.deleteHost')}
+                    </ContextMenuItem>
+                </>
+            )}
+        </>
+    );
+
     return (
-        <Menu>
-            <MenuContextTrigger
-                disabled={
-                    disabled || (!canOrganize && !onDelete && !copyValue && !(kind === 'key' && (onTrash || onAssign)))
-                }
-                className="group-item"
-                {...pointer}
-            >
+        <ContextMenu
+            items={items}
+            disabled={
+                disabled || (!canOrganize && !onDelete && !copyValue && !(kind === 'key' && (onTrash || onAssign)))
+            }
+        >
+            <div className="group-item" {...pointer}>
                 {children}
                 {copyFailed && <small role="alert">{t('organize.copyFailed')}</small>}
-            </MenuContextTrigger>
-            <MenuContent>
-                {copyValue && (
-                    <MenuItem value="copy" onSelect={() => void copy(copyValue)}>
-                        <Copy aria-hidden="true" />
-                        <span>{t(kind === 'key' ? 'organize.copyPath' : 'organize.copyAlias')}</span>
-                    </MenuItem>
-                )}
-                {kind === 'key' && fingerprint && (
-                    <MenuItem value="copy-fingerprint" onSelect={() => void copy(fingerprint)}>
-                        <Fingerprint aria-hidden="true" />
-                        <span>{t('organize.copyFingerprint')}</span>
-                    </MenuItem>
-                )}
-                {kind === 'key' && onAssign && (
-                    <MenuItem value="assign" onSelect={onAssign}>
-                        <KeyRound aria-hidden="true" />
-                        <span>{t('organize.assignHosts')}</span>
-                    </MenuItem>
-                )}
-                {(copyValue || (kind === 'key' && (fingerprint || onAssign))) && (active || canOrganize) && (
-                    <MenuSeparator />
-                )}
-                {active && (
-                    <MenuItem value="remove-active" onSelect={() => update(icon, toggled(groups, active.id))}>
-                        <FolderMinus aria-hidden="true" />
-                        <span>
-                            {t('organize.removeFrom')} {active.name}
-                        </span>
-                    </MenuItem>
-                )}
-                {canOrganize && available.length > 0 && (
-                    <MenuSub>
-                        <MenuSubTrigger>
-                            <Folder aria-hidden="true" />
-                            <span>{t('organize.groups')}</span>
-                            <ChevronRight className="trailing" aria-hidden="true" />
-                        </MenuSubTrigger>
-                        <MenuSubContent>
-                            {available.map((group) => (
-                                <MenuItem
-                                    key={group.id}
-                                    value={group.id}
-                                    onSelect={() => update(icon, toggled(groups, group.id))}
-                                >
-                                    <span className="mark">
-                                        {groups.includes(group.id) && <Check aria-hidden="true" />}
-                                    </span>
-                                    <span>{group.name}</span>
-                                </MenuItem>
-                            ))}
-                        </MenuSubContent>
-                    </MenuSub>
-                )}
-                {canOrganize && (
-                    <MenuSub>
-                        <MenuSubTrigger>
-                            <Palette aria-hidden="true" />
-                            <span>{t('organize.icon')}</span>
-                            <ChevronRight className="trailing" aria-hidden="true" />
-                        </MenuSubTrigger>
-                        <MenuSubContent>
-                            <MenuItem value="icon:none" onSelect={() => update('', groups)}>
-                                <CircleOff aria-hidden="true" />
-                                <span>{t('organize.none')}</span>
-                                {!icon && <Check className="trailing" aria-hidden="true" />}
-                            </MenuItem>
-                            {iconCategories.map((category) => (
-                                <MenuSub key={category}>
-                                    <MenuSubTrigger>
-                                        <span className="mark" />
-                                        <span>{t(`organize.iconCategories.${category}`)}</span>
-                                        <ChevronRight className="trailing" aria-hidden="true" />
-                                    </MenuSubTrigger>
-                                    <MenuSubContent>
-                                        {iconGroups[category].map((name) => (
-                                            <MenuItem
-                                                key={name}
-                                                value={`icon:${name}`}
-                                                onSelect={() => update(name, groups)}
-                                            >
-                                                <MachineIcon name={name} />
-                                                <span>{t(`organize.icons.${name}`)}</span>
-                                                {icon === name && <Check className="trailing" aria-hidden="true" />}
-                                            </MenuItem>
-                                        ))}
-                                    </MenuSubContent>
-                                </MenuSub>
-                            ))}
-                        </MenuSubContent>
-                    </MenuSub>
-                )}
-                {((kind === 'host' && onDelete) || (kind === 'key' && onTrash)) && (
-                    <>
-                        <MenuSeparator />
-                        <MenuItem className="destructive" value="delete" onSelect={kind === 'key' ? onTrash : onDelete}>
-                            <Trash2 aria-hidden="true" />
-                            <span>{t(kind === 'key' ? 'organize.trashKey' : 'organize.deleteHost')}</span>
-                        </MenuItem>
-                    </>
-                )}
-            </MenuContent>
-        </Menu>
+            </div>
+        </ContextMenu>
     );
 }

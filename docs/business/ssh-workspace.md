@@ -43,3 +43,5 @@ A user can request one bounded SSH authentication attempt for a configured host 
 
 
 Users can browse the files on a host over SSH as an expandable tree, with the facts `ls -la` shows. Two panes sit side by side. Each shows a host or this Mac, never the same one on both sides. Dragging files or folders from one pane to the other copies them.
+
+Warn before a copy changes `~/.ssh` on this Mac. Do not block it.

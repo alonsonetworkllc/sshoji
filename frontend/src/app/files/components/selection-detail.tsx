@@ -1,5 +1,6 @@
 import { formatDate, formatSize, modeOf } from '@/app/files/rules';
 import type { FileEntry } from '@/app/files/types';
+import { Hint } from '@/components/ui/tooltip/hint';
 import { useLocalize } from '@/core/providers';
 
 interface Props {
@@ -28,5 +29,9 @@ export function SelectionDetail({ selected }: Props) {
 
     const detail = facts.filter(Boolean).join(' · ');
 
-    return <small title={detail}>{detail}</small>;
+    return (
+        <Hint text={t('files.detail', { detail })}>
+            <small>{detail}</small>
+        </Hint>
+    );
 }

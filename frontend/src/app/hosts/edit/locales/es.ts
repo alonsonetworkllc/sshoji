@@ -6,6 +6,7 @@ export const es: typeof en = {
     connection: 'Conexión',
     summary: 'Deja los ajustes en blanco para omitirlos.',
     additional: 'Directivas adicionales',
+    target: 'El equipo que estás editando: {alias}',
     hidden: 'Valor oculto',
     show: 'Mostrar {name}',
     saveDraft: 'Guardar',

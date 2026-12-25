@@ -22,7 +22,7 @@ export function SegmentedField({ label, options, onChange }: Props) {
                 onLeave={field.handleBlur}
             />{' '}
             {error && (
-                <small id={id} role="alert">
+                <small id={id} role="alert" data-slot="field-error">
                     {error}
                 </small>
             )}

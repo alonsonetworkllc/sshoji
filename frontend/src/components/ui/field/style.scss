@@ -113,6 +113,7 @@
     }
 
     .field {
+        position: relative;
         display: grid;
         gap: var(--space-2);
         min-width: 0;
@@ -175,10 +176,21 @@
         [data-slot='field-description'] {
             color: var(--muted);
         }
+        // Floats under the field, so the form stays where it is when a value turns invalid.
         [data-slot='field-error'] {
-            padding-inline-start: var(--space-2);
-            border-inline-start: var(--focus);
+            position: absolute;
+            z-index: 2;
+            inset-block-start: calc(100% + var(--space-1));
+            inset-inline-start: 0;
+            max-width: 100%;
+            padding: var(--space-1) var(--space-2);
             overflow-wrap: anywhere;
+            pointer-events: none;
+            color: var(--danger);
+            background: var(--paper);
+            border: 1px solid currentColor;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow);
         }
     }
 }

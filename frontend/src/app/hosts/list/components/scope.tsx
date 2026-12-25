@@ -8,6 +8,7 @@ import { TestDraft } from '@/app/hosts/edit/components/test-draft';
 import { InspectorFields } from './inspector-fields';
 import type { HostBlock } from '@/app/hosts/types';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
+import { CopyButton } from '@/components/ui/copy/copy-button';
 import { useLocalize } from '@/core/providers';
 import type { OrganizationIndex } from '../use-organization';
 import { MachineIcon } from '@/app/workspace/organize/components/icon';
@@ -65,19 +66,24 @@ export function Scope({
                     </span>
                 )}
                 <div className="title">
-                    {!allHosts && editor && !editor.multiple ? (
-                        <editor.form.AppField name="alias">
-                            {(field) => (
-                                <field.TextField
-                                    label={t('editor.alias')}
-                                    placeholder={!block ? t('editor.create') : undefined}
-                                    required
-                                />
-                            )}
-                        </editor.form.AppField>
-                    ) : (
-                        <h2>{allHosts ? t('hosts.allHosts') : (editor?.defaults.alias ?? name)}</h2>
-                    )}
+                    <div className="heading">
+                        {!allHosts && editor && !editor.multiple ? (
+                            <editor.form.AppField name="alias">
+                                {(field) => (
+                                    <field.TextField
+                                        label={t('editor.alias')}
+                                        placeholder={!block ? t('editor.create') : undefined}
+                                        required
+                                    />
+                                )}
+                            </editor.form.AppField>
+                        ) : (
+                            <h2>{allHosts ? t('hosts.allHosts') : (editor?.defaults.alias ?? name)}</h2>
+                        )}
+                        {block && !allHosts && aliases.length === 1 && (
+                            <CopyButton value={aliases[0]} name={t('editor.alias')} />
+                        )}
+                    </div>
                     <small>
                         {pattern && `${t('hosts.rule')} · `}
                         {block && `${block.file}:${block.line}`}

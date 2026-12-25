@@ -18,6 +18,7 @@ export const en = {
         hideSidebar: 'Hide sidebar',
         showSidebar: 'Show sidebar',
         total: 'Total',
+        reloadHint: 'Reload to show the latest changes',
         reload: 'Reload',
         workspace: 'Workspace',
         copy: 'Copy {name}',
@@ -44,6 +45,10 @@ export const en = {
         },
     },
     hosts: {
+        setAt: 'Set in {location}',
+        openHost: 'Open {alias} in Hosts',
+        declaredAt: '{name}, declared in {location}',
+        connectsTo: 'Connects to {destination}',
         allHosts: 'All Hosts',
         filter: 'Filter by group',
         allGroups: 'All groups',

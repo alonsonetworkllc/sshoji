@@ -11,8 +11,8 @@ use std::{
 };
 
 pub enum Plan {
-    /// Names the caller must decide about first.
-    Taken(Vec<String>),
+    /// Names in use and a change to `~/.ssh` are for the caller to decide about first.
+    Ask { names: Vec<String>, ssh: bool },
     /// Every folder comes before its contents.
     Ready { steps: Vec<Step>, skipped: u64 },
 }
@@ -39,6 +39,7 @@ impl Step {
 pub fn execute(
     from: &dyn Disk,
     to: &dyn Disk,
+    home: &Path,
     request: &CopyRequest,
     cancelled: &AtomicBool,
 ) -> Result<Plan, Stop> {
@@ -103,8 +104,9 @@ pub fn execute(
             merge,
         });
     }
-    if !taken.is_empty() {
-        return Ok(Plan::Taken(taken));
+    let ssh = request.existing == Existing::Ask && changes_ssh(to, home, request)?;
+    if !taken.is_empty() || (ssh && !pending.is_empty()) {
+        return Ok(Plan::Ask { names: taken, ssh });
     }
 
     pending.reverse();
@@ -131,6 +133,28 @@ pub fn execute(
         steps.push(step);
     }
     Ok(Plan::Ready { steps, skipped })
+}
+
+/// Whether the copy puts anything in `~/.ssh` on this computer.
+fn changes_ssh(to: &dyn Disk, home: &Path, request: &CopyRequest) -> Result<bool, FileError> {
+    if to.address().is_some() {
+        return Ok(false);
+    }
+    let folder = to.resolve(Path::new(&request.folder))?;
+    let ssh = to.resolve(home)?.join(".ssh");
+    // The folder can be a link to one kept elsewhere, or not exist yet.
+    let real = match to.resolve(&ssh) {
+        Ok(real) => real,
+        Err(FileError::NotFound) => ssh.clone(),
+        Err(error) => return Err(error),
+    };
+    Ok(folder.starts_with(&real)
+        || request
+            .paths
+            .iter()
+            .filter_map(|path| Path::new(path).file_name())
+            .map(|name| folder.join(name))
+            .any(|target| ssh.starts_with(&target) || real.starts_with(&target)))
 }
 
 /// Fails when the source and the item it replaces contain each other, which would change the source.

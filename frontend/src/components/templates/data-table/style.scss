@@ -162,6 +162,15 @@
                     flex: 1;
                     min-width: var(--bar);
                 }
+                .heading {
+                    display: flex;
+                    align-items: center;
+                    gap: var(--space-1);
+
+                    > :first-child {
+                        min-width: 0;
+                    }
+                }
                 h2 {
                     font: var(--title);
                     letter-spacing: var(--tracking-title);
