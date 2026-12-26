@@ -1,24 +1,23 @@
 # sshoji brand files
 
-A sliding paper door, moved aside, opens onto a beach. Sand and sea meet at one straight edge and warm light falls on the floor. Write the name in lowercase: sshoji.
+A sliding paper door stands half open onto plain red. A ninja's shadow shows through the paper, with a sword on the back and a tied headband. It is a shadow, so it has no eyes or other detail. Write the name in lowercase: sshoji.
 
 | File | Use |
 |---|---|
 | `icon-light.svg`, `icon-dark.svg` | App icon, 64 px and larger. Drawn on Apple's 1024 px grid with its margin. |
-| `icon-small-light.svg`, `icon-small-dark.svg` | App icon below 64 px. The door has two panes, and the straight edges inside the tile fall on whole pixels at 16 and 32 px. |
+| `icon-small-light.svg`, `icon-small-dark.svg` | App icon below 64 px. The shadow is only a head and shoulders, without the lattice, and the straight edges inside the frame fall on whole pixels at 16 and 32 px. |
 | `lockup-light.svg`, `lockup-dark.svg` | Mark and name, for light and dark backgrounds |
-| `mark-black.svg`, `mark-white.svg` | One color. The cut-out shapes are transparent and the opening is plain. |
+| `mark-black.svg`, `mark-white.svg` | One color. The paper and the opening are transparent. |
 | `mark-small-black.svg`, `mark-small-white.svg` | One color, below 64 px |
 
 ## Colors
 
 | Part | Light | Dark |
 |---|---|---|
-| Wood tile | `#4a2c1a` | `#60402a` |
-| Door panes | `#c08f68` | `#cf9f79` |
-| Sand | `#ffeed6` | `#ffeed6` |
-| Sea | `#5aa5d8` | `#74b9e8` |
-| Light on the floor | `#f2b04c` | `#f2b04c` |
+| Frame and lattice | `#1d1c1e` | `#3d3b3f` |
+| Paper | `#f5efe4` | `#f5efe4` |
+| Shadow | `#5f5953` | `#5f5953` |
+| Opening | `#e2492f` | `#e2492f` |
 | Name | `#1d1d1f` | `#f5f5f7` |
 
 The app's own blue is in `frontend/src/components/styles/tokens/index.css`.

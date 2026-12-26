@@ -4,7 +4,7 @@ description: What users can configure and organize in the SSH desktop workspace.
 
 # SSH workspace
 
-The app is called sshoji, always in lowercase. Its icon is a sliding paper door that opens onto a beach, and its accent color is ocean blue. It runs on macOS and Linux, and its text names the system it runs on.
+The app is called sshoji, always in lowercase. Its icon is a ninja's shadow behind a sliding paper door, and its accent color is ocean blue. It runs on macOS and Linux, and its text names the system it runs on.
 
 
 ## Open and install
