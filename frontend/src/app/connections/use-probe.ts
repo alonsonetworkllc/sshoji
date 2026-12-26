@@ -2,6 +2,15 @@ import { attempt } from '@logosdx/utils';
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { useEffect, useRef, useState } from 'react';
 
+const HINT_MS = 4000;
+/** Lets the hint fade out before its text changes. */
+const FADE_MS = 300;
+
+/** A pass is only true for a moment. A failure stays, so its reason can still be read. */
+function passed(result: unknown) {
+    return result === 'success' || (typeof result === 'object' && result !== null && 'reachable' in result);
+}
+
 /** Runs one connection check and drops its result when the target changes. */
 export function useProbe<Result>(command: string, input: InvokeArgs) {
     const key = JSON.stringify(input);
@@ -13,9 +22,13 @@ export function useProbe<Result>(command: string, input: InvokeArgs) {
     useEffect(() => {
         if (!result) return;
 
-        const timer = setTimeout(() => setOpen(false), 4000);
+        const close = setTimeout(() => setOpen(false), HINT_MS);
+        const reset = passed(result) ? setTimeout(() => setResult(undefined), HINT_MS + FADE_MS) : undefined;
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(close);
+            clearTimeout(reset);
+        };
     }, [result]);
 
     useEffect(() => {

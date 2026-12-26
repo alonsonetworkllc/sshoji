@@ -1,7 +1,8 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { PingHost } from '@/app/connections/components/ping-host';
 import { TestConnection } from '@/app/connections/template';
 import { en } from '@/app/connections/locales/en';
 import { es } from '@/app/connections/locales/es';
@@ -10,6 +11,7 @@ import { Providers } from '@/core/providers';
 afterEach(() => {
     cleanup();
     clearMocks();
+    vi.useRealTimers();
 });
 
 it('tests only after a click and sends the configured host identity', async () => {
@@ -71,6 +73,49 @@ it('sends the unsaved draft and drops its result once the draft changes', async 
         </Providers>,
     );
     expect(screen.getByRole('button', { name: 'Test unsaved changes' }).dataset.result).toBe('test');
+});
+
+it.each([
+    ['success', 'test'],
+    ['timeout', 'timeout'],
+])('after a moment, %s shows as %s', async (outcome, later) => {
+    vi.useFakeTimers();
+    mockIPC(() => outcome);
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={2} />
+        </Providers>,
+    );
+
+    const test = screen.getByRole('button', { name: 'Test connection' });
+
+    await act(async () => {
+        fireEvent.click(test);
+        await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(test.dataset.result).toBe(outcome);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(test.dataset.result).toBe(later);
+});
+
+it('returns a passed ping to its own icon', async () => {
+    vi.useFakeTimers();
+    mockIPC(() => ({ reachable: 23 }));
+    render(
+        <Providers>
+            <PingHost revision="rev" row={2} />
+        </Providers>,
+    );
+
+    const ping = screen.getByRole('button', { name: 'Ping' });
+
+    await act(async () => {
+        fireEvent.click(ping);
+        await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(ping.dataset.result).toBe('success');
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(ping.dataset.result).toBe('test');
 });
 
 it('reports timeouts without losing the action to retry', async () => {

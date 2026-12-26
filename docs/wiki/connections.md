@@ -41,7 +41,7 @@ The button stays disabled while the request runs. Its icon and tooltip report th
 
 | Path | Responsibility |
 |---|---|
-| [`frontend/src/app/connections/`](../../frontend/src/app/connections) | Test button, request state and English and Spanish messages. Files shows the same messages when a host cannot be opened. |
+| [`frontend/src/app/connections/`](../../frontend/src/app/connections) | Test button, request state and English and Spanish messages. A passed check returns to its normal icon after a few seconds; a failure stays until the next check. Files shows the same messages when a host cannot be opened. |
 | [`src-tauri/src/domains/connections/use_cases/test_connection.rs`](../../src-tauri/src/domains/connections/use_cases/test_connection.rs) | Read the current or drafted host report and return the test outcome. |
 | [`src-tauri/src/domains/connections/planner.rs`](../../src-tauri/src/domains/connections/planner.rs) | Resolve inherited settings and check the selected identity. |
 | [`src-tauri/src/domains/connections/transport.rs`](../../src-tauri/src/domains/connections/transport.rs) | Check file permissions, enforce the network deadline and authenticate. |
