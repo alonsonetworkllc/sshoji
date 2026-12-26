@@ -270,11 +270,17 @@ fn pings_the_effective_host_and_port_without_a_user_or_key() {
     );
     assert!(listener.accept().is_ok());
 
+    // A process started by another test can briefly hold a copy of the socket.
     drop(listener);
-    assert_eq!(
-        ping::execute(home.path(), &revision, 0),
-        PingOutcome::Unreachable
-    );
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        let result = ping::execute(home.path(), &revision, 0);
+        if result == PingOutcome::Unreachable {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "{result:?}");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
 }
 
 #[test]
