@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { HostList } from '@/app/hosts/list/template';
 import { useHostList } from '@/app/hosts/list/use-host-list';
 import type { HostReport } from '@/app/hosts/types';
+import { organizable } from '@/app/workspace/rules';
 import type { Machine } from '@/app/workspace/types';
 import { Providers } from '@/core/providers';
 import { mockIPC, unused } from './ipc';
@@ -118,6 +119,14 @@ afterEach(async () => {
     await act(async () => {});
     vi.restoreAllMocks();
     clearMocks();
+});
+
+it('connects once to a host that two selected blocks declare', () => {
+    const one = machine('one');
+    const block = { id: 'one', icon: '', groups: [], removable: true };
+    const { machines } = organizable('host', [block, block], { machines: [one, machine('two')], groups: [] });
+
+    expect(machines).toEqual([one]);
 });
 
 it('reviews the selected hosts file by file when Delete is pressed, and skips those it cannot delete', async () => {
