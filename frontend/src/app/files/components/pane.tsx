@@ -1,5 +1,6 @@
-import { ArrowRightLeft, House } from 'lucide-react';
+import { ArrowRightLeft, FolderPlus, House, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { parentPath } from '@/app/files/rules';
 import { usePlaceName } from '@/app/files/use-place-name';
 import type { Pane } from '@/app/files/use-pane';
 import type { HostReport } from '@/app/hosts/types';
@@ -8,6 +9,7 @@ import type { Workspace } from '@/app/workspace/types';
 import { IconButton } from '@/components/ui/button/icon-button';
 import { useLocalize } from '@/core/providers';
 import { FolderPath } from './folder-path';
+import { NameDialog, type Naming } from './name-dialog';
 import { PlaceButton } from './place-button';
 import { PaneProblem } from './problem';
 import { SelectionDetail } from './selection-detail';
@@ -20,14 +22,16 @@ export interface PaneProps {
     mappings: KeyMappings;
     workspace: Workspace | null | undefined;
     copy: (from: Pane, to: Pane, paths: string[], folder?: string) => void;
+    remove: (pane: Pane) => void;
     busy: boolean;
 }
 
-export function FilePane({ pane, other, report, mappings, workspace, copy, busy }: PaneProps) {
+export function FilePane({ pane, other, report, mappings, workspace, copy, remove, busy }: PaneProps) {
     const { t } = useLocalize();
     const nameOf = usePlaceName();
     const { place, location, problem, opening, selected, enter } = pane;
     const [failure, setFailure] = useState<string>();
+    const [naming, setNaming] = useState<Naming>();
     const picker = { pane, other, report, workspace };
 
     if (!place)
@@ -42,6 +46,10 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
 
     const name = nameOf(place);
     const destination = other.place && other.location && !other.problem ? nameOf(other.place) : undefined;
+
+    function rename() {
+        setNaming({ folder: parentPath(selected[0].path), current: selected[0].entry.name });
+    }
 
     function copySelected() {
         copy(
@@ -83,6 +91,9 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
                         destination={destination}
                         onDrop={(paths, folder) => copy(other, pane, paths, folder)}
                         onCopy={copySelected}
+                        onNewFolder={(folder) => setNaming({ folder })}
+                        onRename={rename}
+                        onDelete={() => remove(pane)}
                         onFailure={setFailure}
                     />
                     <footer>
@@ -91,6 +102,20 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
                         ) : (
                             <SelectionDetail selected={selected.map(({ entry }) => entry)} />
                         )}
+                        <IconButton label={t('files.newFolder')} onClick={() => setNaming({ folder: pane.root })}>
+                            <FolderPlus aria-hidden="true" />
+                        </IconButton>
+                        <IconButton label={t('files.rename')} disabled={busy || selected.length !== 1} onClick={rename}>
+                            <Pencil aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                            className="danger"
+                            label={t(place.alias ? 'files.delete' : 'files.trash')}
+                            disabled={busy || !selected.length}
+                            onClick={() => remove(pane)}
+                        >
+                            <Trash2 aria-hidden="true" />
+                        </IconButton>
                         {other.place && (
                             <IconButton
                                 className="accent"
@@ -102,6 +127,7 @@ export function FilePane({ pane, other, report, mappings, workspace, copy, busy 
                             </IconButton>
                         )}
                     </footer>
+                    {naming && <NameDialog {...naming} pane={pane} close={() => setNaming(undefined)} />}
                 </>
             )}
         </section>

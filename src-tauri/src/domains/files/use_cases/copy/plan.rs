@@ -1,6 +1,7 @@
 use super::{Stop, check, collides, find};
 use crate::domains::files::{
     disk::{Details, Disk},
+    guard,
     types::{CopyRequest, Existing, FileError, Kind},
 };
 use std::{
@@ -137,24 +138,12 @@ pub fn execute(
 
 /// Whether the copy puts anything in `~/.ssh` on this computer.
 fn changes_ssh(to: &dyn Disk, home: &Path, request: &CopyRequest) -> Result<bool, FileError> {
-    if to.address().is_some() {
-        return Ok(false);
-    }
     let folder = to.resolve(Path::new(&request.folder))?;
-    let ssh = to.resolve(home)?.join(".ssh");
-    // The folder can be a link to one kept elsewhere, or not exist yet.
-    let real = match to.resolve(&ssh) {
-        Ok(real) => real,
-        Err(FileError::NotFound) => ssh.clone(),
-        Err(error) => return Err(error),
-    };
-    Ok(folder.starts_with(&real)
-        || request
-            .paths
-            .iter()
-            .filter_map(|path| Path::new(path).file_name())
-            .map(|name| folder.join(name))
-            .any(|target| ssh.starts_with(&target) || real.starts_with(&target)))
+    let names = request
+        .paths
+        .iter()
+        .filter_map(|path| Path::new(path).file_name());
+    guard::changes_ssh(to, home, names.map(|name| folder.join(name)))
 }
 
 /// Fails when the source and the item it replaces contain each other, which would change the source.

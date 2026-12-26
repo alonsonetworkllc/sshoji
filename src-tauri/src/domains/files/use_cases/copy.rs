@@ -14,9 +14,9 @@ use std::{
 mod plan;
 
 pub(in crate::domains::files) const BUFFER: usize = 256 * 1024;
-const REPORT_EVERY: Duration = Duration::from_millis(100);
+pub(super) const REPORT_EVERY: Duration = Duration::from_millis(100);
 
-enum Stop {
+pub(super) enum Stop {
     Cancelled,
     Failed(FileError),
 }
@@ -34,9 +34,9 @@ pub fn execute(
     request: &CopyRequest,
     progress: impl FnMut(Progress),
 ) -> Result<CopyResult, FileError> {
-    let running = copies.start(&request.id)?;
     let from = locations.get(&request.from)?;
     let to = locations.get(&request.to)?;
+    let running = copies.start(&request.id, [from.address(), to.address()])?;
     let result = plan::execute(&*from, &*to, home, request, &running.cancelled).and_then(|plan| {
         let (steps, skipped) = match plan {
             Plan::Ask { names, ssh } => return Ok(CopyResult::Ask { names, ssh }),
@@ -62,7 +62,7 @@ pub fn execute(
     }
 }
 
-fn check(cancelled: &AtomicBool) -> Result<(), Stop> {
+pub(super) fn check(cancelled: &AtomicBool) -> Result<(), Stop> {
     if cancelled.load(Ordering::Relaxed) {
         return Err(Stop::Cancelled);
     }
@@ -70,7 +70,7 @@ fn check(cancelled: &AtomicBool) -> Result<(), Stop> {
 }
 
 /// The kind of item at `path`, if there is one. A link counts as itself.
-fn find(disk: &dyn Disk, path: &Path) -> Result<Option<Kind>, FileError> {
+pub(super) fn find(disk: &dyn Disk, path: &Path) -> Result<Option<Kind>, FileError> {
     match disk.inspect(path) {
         Ok(details) => Ok(Some(details.kind)),
         Err(FileError::NotFound) => Ok(None),
@@ -131,7 +131,8 @@ impl<P: FnMut(Progress)> Copy<'_, P> {
         }
         if step.details.kind == Kind::Folder {
             if current.is_none() {
-                self.to.create_folder(&step.target)?;
+                // Only its owner can open it until it is finished.
+                self.to.create_folder(&step.target, 0o700)?;
             }
             return Ok(current.is_none());
         }

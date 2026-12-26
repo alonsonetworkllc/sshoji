@@ -4,7 +4,7 @@ use super::{
     types::*,
     use_cases::{
         copy::{self, BUFFER},
-        list, open, reveal,
+        create_folder, delete, list, open, rename, reveal,
     },
 };
 use std::{
@@ -572,9 +572,494 @@ fn speaks_the_agreed_json() {
             to_value(CopyResult::Cancelled),
             json!({ "status": "cancelled" }),
         ),
+        (
+            to_value(DeleteResult::Confirm { ssh: true }),
+            json!({ "status": "confirm", "ssh": true }),
+        ),
+        (
+            to_value(DeleteResult::Deleted {
+                removed: 2,
+                left: vec!["a".into()],
+                cancelled: false,
+                error: Some(FileError::Denied),
+            }),
+            json!({ "status": "deleted", "removed": 2, "left": ["a"], "cancelled": false, "error": "denied" }),
+        ),
+        (to_value(Change::Confirm), json!("confirm")),
+        (to_value(Change::Done), json!("done")),
         (to_value(FileError::NotFolder), json!("notFolder")),
         (to_value(Kind::Folder), json!("folder")),
     ] {
         assert_eq!(value.unwrap(), expected);
     }
+}
+
+fn item(folder: &Path, name: &str) -> Item {
+    Item {
+        folder: text(folder),
+        name: name.into(),
+    }
+}
+
+fn deleted(
+    removed: u64,
+    left: &[&str],
+    error: Option<FileError>,
+) -> Result<DeleteResult, FileError> {
+    Ok(DeleteResult::Deleted {
+        removed,
+        left: left.iter().map(|&name| name.into()).collect(),
+        cancelled: false,
+        error,
+    })
+}
+
+const CONFIRMED: Result<Change, FileError> = Ok(Change::Done);
+
+impl Bench {
+    /// The stand-in for the Trash keeps what it gets in `target`, away from the user's own Trash.
+    pub fn delete(
+        &self,
+        items: Vec<Item>,
+        confirmed: bool,
+        progress: impl FnMut(Progress),
+    ) -> Result<DeleteResult, FileError> {
+        let request = DeleteRequest {
+            id: "delete".into(),
+            location: self.from.clone(),
+            items,
+            confirmed,
+        };
+        let trash = |path: &Path| {
+            fs::rename(path, self.target.join(path.file_name().unwrap()))
+                .map_err(|_| FileError::Trash)
+        };
+        delete::execute(
+            &self.locations,
+            &self.copies,
+            &self.home,
+            &request,
+            trash,
+            progress,
+        )
+    }
+
+    fn delete_names(&self, names: &[&str]) -> Result<DeleteResult, FileError> {
+        let items = names.iter().map(|name| item(&self.source, name));
+        self.delete(items.collect(), true, |_| {})
+    }
+
+    fn rename(&self, item: &Item, name: &str, confirmed: bool) -> Result<Change, FileError> {
+        rename::execute(
+            &self.locations,
+            &self.copies,
+            &self.home,
+            &self.from,
+            item,
+            name,
+            confirmed,
+        )
+    }
+
+    fn create_folder(&self, item: &Item, confirmed: bool) -> Result<Change, FileError> {
+        create_folder::execute(&self.locations, &self.home, &self.from, item, confirmed)
+    }
+}
+
+pub(super) fn renames_without_replacing(bench: &Bench) {
+    let root = &bench.source;
+    put(&root.join("notes"), "mine", 0o444, 1);
+    put(&root.join("taken"), "theirs", 0o644, 1);
+    fs::create_dir(root.join("folder")).unwrap();
+    symlink("nowhere", root.join("broken")).unwrap();
+    symlink("folder", root.join("link")).unwrap();
+    let before = tree(root);
+
+    for taken in ["taken", "folder", "broken", "link"] {
+        let result = bench.rename(&item(root, "notes"), taken, false);
+        assert_eq!(result, Err(FileError::Exists), "{taken}");
+    }
+    for name in ["", ".", "..", "a/b", "/tmp/a", "a\0b"] {
+        let result = bench.rename(&item(root, "notes"), name, false);
+        assert_eq!(result, Err(FileError::Name), "{name:?}");
+        let result = bench.rename(&item(root, name), "new", false);
+        assert_eq!(result, Err(FileError::Name), "{name:?}");
+    }
+    let result = bench.rename(&item(root, "missing"), "new", false);
+    assert_eq!(result, Err(FileError::NotFound));
+    assert_eq!(
+        bench.rename(&item(root, "notes"), "notes", false),
+        CONFIRMED
+    );
+    assert_eq!(tree(root), before);
+
+    assert_eq!(
+        bench.rename(&item(root, "notes"), "Notes", false),
+        CONFIRMED
+    );
+    assert_eq!(bench.rename(&item(root, "folder"), "a b", false), CONFIRMED);
+    assert_eq!(bench.rename(&item(root, "link"), "other", false), CONFIRMED);
+    let names: Vec<_> = tree(root).into_keys().collect();
+    assert_eq!(names, ["Notes", "a b", "broken", "other", "taken"]);
+    assert_eq!(fs::read(root.join("Notes")).unwrap(), b"mine");
+    assert_eq!(
+        fs::read_link(root.join("other")).unwrap(),
+        Path::new("folder")
+    );
+}
+
+pub(super) fn creates_folders_without_replacing(bench: &Bench) {
+    let root = &bench.source;
+    put(&root.join("file"), "", 0o644, 1);
+    symlink("nowhere", root.join("broken")).unwrap();
+    fs::create_dir(root.join("usual")).unwrap();
+    assert_eq!(bench.create_folder(&item(root, "new"), false), CONFIRMED);
+    let mode = |name| fs::metadata(root.join(name)).unwrap().mode();
+    assert_eq!(mode("new"), mode("usual"));
+    for name in ["new", "file", "broken"] {
+        let result = bench.create_folder(&item(root, name), false);
+        assert_eq!(result, Err(FileError::Exists), "{name}");
+    }
+    for name in ["", ".", "..", "a/b", "a\0b"] {
+        let result = bench.create_folder(&item(root, name), false);
+        assert_eq!(result, Err(FileError::Name), "{name:?}");
+    }
+    let result = bench.create_folder(&item(&root.join("missing"), "new"), false);
+    assert_eq!(result, Err(FileError::NotFound));
+    let relative = item(Path::new("source"), "new");
+    assert_eq!(
+        bench.create_folder(&relative, false),
+        Err(FileError::Failed)
+    );
+
+    mode_of(root, 0o555);
+    let created = bench.create_folder(&item(root, "denied"), false);
+    let renamed = bench.rename(&item(root, "file"), "denied", false);
+    mode_of(root, 0o755);
+    assert_eq!(created, Err(FileError::Denied));
+    assert!(renamed.is_err());
+    assert!(root.join("file").exists());
+}
+
+/// `home` is where the location starts: the user's folder here or on the host.
+pub(super) fn refuses_the_home_folder(bench: &Bench, home: &Path) {
+    let link = bench.source.join("way-home");
+    symlink(home, &link).unwrap();
+    let parent = home.parent().unwrap();
+    let name = home.file_name().unwrap().to_str().unwrap();
+    let above = parent.file_name().unwrap().to_str().unwrap();
+    for protected in [
+        item(parent, name),
+        item(parent.parent().unwrap(), above),
+        item(&bench.source.join("way-home").join(".."), name),
+    ] {
+        for confirmed in [false, true] {
+            let result = bench.delete(
+                vec![
+                    item(&bench.source, "way-home"),
+                    item(protected.folder.as_ref(), &protected.name),
+                ],
+                confirmed,
+                |_| {},
+            );
+            assert_eq!(result, Err(FileError::Protected));
+        }
+        let result = bench.rename(&protected, "elsewhere", true);
+        assert_eq!(result, Err(FileError::Protected));
+    }
+    for (folder, name) in [
+        ("/", ""),
+        ("/", "."),
+        ("/", ".."),
+        ("/", "/"),
+        ("/usr", ".."),
+    ] {
+        let result = bench.delete(vec![item(Path::new(folder), name)], true, |_| {});
+        assert_eq!(result, Err(FileError::Name), "{folder} {name}");
+    }
+    assert!(home.exists());
+
+    // The link is an item of its own, so only the link goes.
+    assert!(matches!(
+        bench.delete_names(&["way-home"]),
+        Ok(DeleteResult::Deleted { removed: 1, .. })
+    ));
+    assert!(link.symlink_metadata().is_err());
+    assert!(home.exists());
+}
+
+pub(super) fn deletes_for_good_without_following_links(bench: &Bench) {
+    let root = &bench.source;
+    let outside = &bench.target;
+    put(&outside.join("kept"), "kept", 0o644, 1);
+    fs::create_dir_all(root.join("project/deep")).unwrap();
+    put(&root.join("project/deep/read-only"), "", 0o444, 1);
+    put(&root.join("project/a b"), "", 0o644, 1);
+    symlink(outside, root.join("project/link")).unwrap();
+    symlink("nowhere", root.join("project/deep/broken")).unwrap();
+    pipe(&root.join("project/pipe"));
+    symlink(outside, root.join("link")).unwrap();
+    put(&root.join("file"), "", 0o644, 1);
+    put(&root.join("other"), "", 0o644, 1);
+
+    let items = || {
+        ["project", "link", "file"]
+            .map(|name| item(root, name))
+            .into()
+    };
+    let before = tree(root);
+    let asked = bench.delete(items(), false, |_| panic!("nothing runs before the answer"));
+    assert_eq!(asked, Ok(DeleteResult::Confirm { ssh: false }));
+    assert_eq!(tree(root), before);
+
+    let mut seen = Vec::new();
+    let result = bench.delete(items(), true, |update| seen.push(update));
+    assert_eq!(result, deleted(9, &[], None));
+    assert_eq!((seen[0].done, seen[0].total), (0, 9));
+    assert_eq!(tree(root).into_keys().collect::<Vec<_>>(), ["other"]);
+    assert_eq!(tree(outside).into_keys().collect::<Vec<_>>(), ["kept"]);
+    assert_eq!(bench.delete_names(&["file"]), deleted(0, &[], None));
+
+    // An item listed through a linked folder is the real one.
+    let through = root.join("way");
+    symlink(outside, &through).unwrap();
+    let result = bench.delete(vec![item(&through, "kept")], true, |_| {});
+    assert_eq!(result, deleted(1, &[], None));
+    assert!(through.symlink_metadata().is_ok());
+    assert!(tree(outside).is_empty());
+}
+
+pub(super) fn deletes_the_rest_when_an_item_is_already_gone(bench: &Bench) {
+    let root = &bench.source;
+    put(&root.join("first"), "", 0o644, 1);
+    put(&root.join("last"), "", 0o644, 1);
+    let items = || {
+        vec![
+            item(root, "first"),
+            item(root, "gone"),
+            item(&root.join("gone"), "inside"),
+            item(root, "last"),
+        ]
+    };
+    let asked = bench.delete(items(), false, |_| {});
+    assert_eq!(asked, Ok(DeleteResult::Confirm { ssh: false }));
+    assert_eq!(bench.delete(items(), true, |_| {}), deleted(2, &[], None));
+    assert!(tree(root).is_empty());
+}
+
+pub(super) fn reports_what_it_could_not_delete(bench: &Bench) {
+    let root = &bench.source;
+    for folder in ["locked", "hidden", "open"] {
+        fs::create_dir_all(root.join(folder).join("inner")).unwrap();
+        put(&root.join(folder).join("inner/file"), "", 0o644, 1);
+        put(&root.join(folder).join("beside"), "", 0o644, 1);
+    }
+    mode_of(&root.join("locked/inner"), 0o555);
+    mode_of(&root.join("hidden/inner"), 0o000);
+    let result = bench.delete_names(&["locked", "hidden", "open"]);
+    mode_of(&root.join("locked/inner"), 0o755);
+    mode_of(&root.join("hidden/inner"), 0o755);
+    assert_eq!(
+        result,
+        deleted(6, &["locked", "hidden"], Some(FileError::Denied))
+    );
+    let names: Vec<_> = tree(root).into_keys().collect();
+    assert_eq!(
+        names,
+        [
+            "hidden",
+            "hidden/inner",
+            "hidden/inner/file",
+            "locked",
+            "locked/inner",
+            "locked/inner/file"
+        ]
+    );
+}
+
+pub(super) fn stops_deleting_midway(bench: &Bench) {
+    let root = &bench.source;
+    fs::create_dir(root.join("many")).unwrap();
+    for at in 0..5 {
+        put(&root.join(format!("many/{at}")), "", 0o644, 1);
+    }
+    put(&root.join("next"), "", 0o644, 1);
+    let items = ["many", "next"].map(|name| item(root, name)).into();
+    let result = bench.delete(items, true, |_| bench.copies.cancel("delete"));
+    assert_eq!(
+        result,
+        Ok(DeleteResult::Deleted {
+            removed: 1,
+            left: vec!["many".into(), "next".into()],
+            cancelled: true,
+            error: None,
+        })
+    );
+    assert_eq!(fs::read_dir(root.join("many")).unwrap().count(), 4);
+    assert!(root.join("next").exists());
+}
+
+pub(super) fn never_deletes_through_a_folder_that_became_a_link(bench: &Bench) {
+    let (root, outside) = (&bench.source, &bench.target);
+    for base in [&root.join("project"), outside] {
+        fs::create_dir_all(base.join("deep")).unwrap();
+        put(&base.join("deep/file"), "", 0o644, 1);
+    }
+    let before = tree(outside);
+    let mut swapped = false;
+    let result = bench.delete(vec![item(root, "project")], true, |_| {
+        if !swapped {
+            swapped = true;
+            fs::rename(root.join("project"), root.join("moved")).unwrap();
+            symlink(outside, root.join("project")).unwrap();
+        }
+    });
+    assert_eq!(result, deleted(0, &["project"], Some(FileError::Failed)));
+    assert_eq!(tree(outside), before);
+    assert!(root.join("moved/deep/file").exists());
+}
+
+#[test]
+fn renames_here() {
+    renames_without_replacing(&Bench::new());
+}
+
+#[test]
+fn creates_folders_here() {
+    creates_folders_without_replacing(&Bench::new());
+}
+
+#[test]
+fn refuses_the_home_folder_here() {
+    let bench = Bench::new();
+    refuses_the_home_folder(&bench, &bench.home);
+
+    // A home folder that is reached through a link is protected at both ends.
+    let mut bench = Bench::new();
+    let real = bench.home.join("real");
+    fs::create_dir(&real).unwrap();
+    let link = bench.home.join("link");
+    symlink(&real, &link).unwrap();
+    let root = std::mem::replace(&mut bench.home, link);
+    for name in ["real", "link"] {
+        let result = bench.delete(vec![item(&root, name)], true, |_| {});
+        assert_eq!(result, Err(FileError::Protected), "{name}");
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn protects_the_home_folder_under_another_case() {
+    let mut bench = Bench::new();
+    let home = bench.home.join("home");
+    fs::create_dir(&home).unwrap();
+    let root = std::mem::replace(&mut bench.home, home);
+    if root.join("HOME").exists() {
+        let result = bench.delete(vec![item(&root, "HOME")], true, |_| {});
+        assert_eq!(result, Err(FileError::Protected));
+    }
+}
+
+#[test]
+fn deletes_the_rest_when_an_item_is_already_gone_here() {
+    deletes_the_rest_when_an_item_is_already_gone(&Bench::new());
+}
+
+#[test]
+fn moves_whole_items_to_the_trash_here() {
+    let bench = Bench::new();
+    let root = &bench.source;
+    let outside = bench.home.join("outside");
+    fs::create_dir(&outside).unwrap();
+    put(&outside.join("kept"), "", 0o644, 1);
+    fs::create_dir(root.join("project")).unwrap();
+    put(&root.join("project/read-only"), "text", 0o444, 1);
+    symlink(&outside, root.join("link")).unwrap();
+    put(&root.join("stuck"), "", 0o644, 1);
+    fs::create_dir(bench.target.join("stuck")).unwrap();
+
+    let mut totals = Vec::new();
+    let items = ["project", "stuck", "link"]
+        .map(|name| item(root, name))
+        .into();
+    let result = bench.delete(items, true, |update| totals.push(update.total));
+    assert_eq!(result, deleted(2, &["stuck"], Some(FileError::Trash)));
+    assert_eq!(totals, [3]);
+    assert_eq!(tree(root).into_keys().collect::<Vec<_>>(), ["stuck"]);
+    assert_eq!(
+        fs::read(bench.target.join("project/read-only")).unwrap(),
+        b"text"
+    );
+    assert_eq!(fs::read_link(bench.target.join("link")).unwrap(), outside);
+    assert!(outside.join("kept").exists());
+}
+
+#[test]
+fn asks_before_managing_the_ssh_folder_here() {
+    let bench = Bench::new();
+    let ssh = bench.home.join(".ssh");
+    let confirm = Ok(Change::Confirm);
+    assert_eq!(
+        bench.create_folder(&item(&bench.home, ".ssh"), false),
+        confirm
+    );
+    assert!(!ssh.exists());
+    assert_eq!(
+        bench.create_folder(&item(&bench.home, ".ssh"), true),
+        CONFIRMED
+    );
+
+    put(&ssh.join("config"), "", 0o600, 1);
+    symlink(&ssh, bench.source.join("link")).unwrap();
+    for folder in [&ssh, &bench.source.join("link")] {
+        let config = item(folder, "config");
+        assert_eq!(bench.create_folder(&item(folder, "new"), false), confirm);
+        assert_eq!(bench.rename(&config, "old", false), confirm);
+        let asked = bench.delete(vec![config], false, |_| {});
+        assert_eq!(asked, Ok(DeleteResult::Confirm { ssh: true }));
+    }
+    put(&bench.home.join("file"), "", 0o600, 1);
+    let folder = item(&bench.home, ".ssh");
+    assert_eq!(bench.rename(&folder, "old", false), confirm);
+    let asked = bench.delete(vec![item(&bench.home, "file"), folder], false, |_| {});
+    assert_eq!(asked, Ok(DeleteResult::Confirm { ssh: true }));
+    let link = vec![item(&bench.source, "link")];
+    assert_eq!(
+        bench.delete(link, false, |_| {}),
+        Ok(DeleteResult::Confirm { ssh: false })
+    );
+    assert_eq!(tree(&ssh).into_keys().collect::<Vec<_>>(), ["config"]);
+
+    assert_eq!(bench.rename(&item(&ssh, "config"), "old", true), CONFIRMED);
+    // Giving an item this name makes it the SSH folder.
+    fs::remove_dir_all(&ssh).unwrap();
+    fs::create_dir(bench.home.join("backup")).unwrap();
+    let backup = item(&bench.home, "backup");
+    assert_eq!(bench.rename(&backup, ".ssh", false), confirm);
+}
+
+#[test]
+fn keeps_changes_and_copies_of_one_place_apart() {
+    let bench = Bench::new();
+    let file = || item(&bench.source, "file");
+    put(&bench.source.join("file"), "", 0o644, 1);
+    let host = Some("192.0.2.1:22".parse().unwrap());
+
+    let copy = bench.copies.start("running", [host, None]).unwrap();
+    assert_eq!(
+        bench.delete(vec![file()], true, |_| {}),
+        Err(FileError::Busy)
+    );
+    assert_eq!(bench.rename(&file(), "new", true), Err(FileError::Busy));
+    assert!(bench.copies.start("copy", [None, None]).is_ok());
+    drop(copy);
+
+    let elsewhere = bench.copies.start("running", [host, host]).unwrap();
+    assert_eq!(bench.rename(&file(), "new", true), CONFIRMED);
+    drop(elsewhere);
+
+    let result = bench.delete(vec![item(&bench.source, "new")], true, |_| {
+        assert_eq!(bench.copy(&["new"], Existing::Ask), Err(FileError::Busy));
+    });
+    assert_eq!(result, deleted(1, &[], None));
 }

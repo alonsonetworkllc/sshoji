@@ -63,6 +63,21 @@ pub struct CopyRequest {
     pub existing: Existing,
 }
 
+/// An item by the folder it was listed in and its name there.
+#[derive(Deserialize)]
+pub struct Item {
+    pub folder: String,
+    pub name: String,
+}
+
+pub struct DeleteRequest {
+    pub id: String,
+    pub location: String,
+    pub items: Vec<Item>,
+    pub confirmed: bool,
+}
+
+/// Bytes for a copy, items for a deletion.
 #[derive(Clone, Debug, Serialize)]
 pub struct Progress {
     pub done: u64,
@@ -85,11 +100,42 @@ pub enum CopyResult {
     Cancelled,
 }
 
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DeleteResult {
+    /// Nothing is deleted before the user agrees. `ssh` tells of a change to `~/.ssh` here.
+    Confirm { ssh: bool },
+    Deleted {
+        removed: u64,
+        /// The requested items that are still there, all or in part.
+        left: Vec<String>,
+        cancelled: bool,
+        /// The first reason an item was left.
+        error: Option<FileError>,
+    },
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Change {
+    /// The change waits because it touches `~/.ssh` here.
+    Confirm,
+    Done,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FileError {
+    /// A copy or another change uses the same place.
+    Busy,
     Closed,
     Denied,
+    Exists,
+    /// Not usable as the name of an item.
+    Name,
+    /// A home folder, or a folder that holds it.
+    Protected,
+    Trash,
     NotFound,
     NotFolder,
     NoSpace,

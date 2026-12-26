@@ -62,7 +62,7 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 - Private key contents stay in Rust. Generation defaults to Ed25519 without a passphrase. Enable passphrase protection to encrypt the private key.
 - Import, generation, permission repair and Trash require macOS in production. **Fix permissions** sets an eligible private file to `0600`.
-- Only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
+- In Keys, only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
 
 ## Coupling
 
@@ -72,4 +72,4 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 [Connections](connections.md) loads and classifies a key through the key probe before it authenticates. Keys shows its **Test connection** button beside hosts under a private key.
 
-[Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy or overwrite key files, in `~/.ssh` as elsewhere, without the checks described here.
+[Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy, overwrite, rename or move key files to the Trash on This Mac, in `~/.ssh` as elsewhere, and delete them permanently on a host. It does so without the checks described here, so it can remove a key that a host still uses. For `~/.ssh` on This Mac, it only warns first.

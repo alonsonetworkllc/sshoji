@@ -13,10 +13,13 @@ interface Props {
     destination: string | undefined;
     onDrop: (paths: string[], folder: string) => void;
     onCopy: () => void;
+    onNewFolder: (folder: string) => void;
+    onRename: () => void;
+    onDelete: () => void;
     onFailure: (message: string) => void;
 }
 
-export function FileTree({ pane, label, disabled, destination, onDrop, onCopy, onFailure }: Props) {
+export function FileTree({ pane, label, disabled, destination, onDrop, ...menu }: Props) {
     const { t } = useLocalize();
     const { place, root, folders, rows, files, selected, active, expanded, select, toggle, enter } = pane;
     const [background, setBackground] = useState(false);
@@ -122,14 +125,7 @@ export function FileTree({ pane, label, disabled, destination, onDrop, onCopy, o
     }
 
     return (
-        <FileMenu
-            pane={pane}
-            destination={destination}
-            background={background}
-            disabled={disabled}
-            copy={onCopy}
-            onFailure={onFailure}
-        >
+        <FileMenu pane={pane} destination={destination} background={background} disabled={disabled} {...menu}>
             <div
                 role="tree"
                 aria-label={label}

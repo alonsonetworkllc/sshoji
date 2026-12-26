@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CopyQuestion } from '@/app/files/components/copy-question';
+import { DeleteQuestion } from '@/app/files/components/delete-question';
 import { FilePane } from '@/app/files/components/pane';
 import { TransferBar } from '@/app/files/components/transfer-bar';
 import { useFiles } from '@/app/files/use-files';
@@ -20,8 +21,8 @@ interface Props {
 export function Files({ report, mappings, workspace, navigation }: Props) {
     const { t } = useLocalize();
     const files = useFiles(report);
-    const { left, right, copy, question, copying } = files;
-    const shared = { report, mappings, workspace, copy, busy: copying };
+    const { left, right, copy, remove, question, deletion, working } = files;
+    const shared = { report, mappings, workspace, copy, remove, busy: working };
 
     return (
         <section className="files" aria-label={t('files.title')}>
@@ -40,6 +41,7 @@ export function Files({ report, mappings, workspace, navigation }: Props) {
             </div>
             <TransferBar transfer={files} />
             {question && <CopyQuestion {...question} answer={files.answer} close={files.cancel} />}
+            {deletion && <DeleteQuestion {...deletion} confirm={files.confirm} close={files.cancel} />}
         </section>
     );
 }

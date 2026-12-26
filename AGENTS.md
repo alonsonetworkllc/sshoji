@@ -26,7 +26,7 @@ Keep business rules in the domain that owns them. Use idiomatic Rust modules und
 | `clients/` | Shared adapters such as SQLite. Put single-domain clients next to their callers. |
 | `events/` | Contracts shared across domains. Put reactions in the subscribing domain. Call required work directly, not via an event. |
 
-Keep Tauri out of the domains. Rust owns filesystem access, key handling and SQLite. Expose narrow actions rather than accepting arbitrary paths, SQL or commands. Only Files may list and copy the paths a user browses to. Never log key material, passphrases or raw configuration. Use temporary homes and generated fixtures in tests.
+Keep Tauri out of the domains. Rust owns filesystem access, key handling and SQLite. Expose narrow actions rather than accepting arbitrary paths, SQL or commands. Only Files may list, copy, rename and delete the paths a user browses to, or create folders there. Never log key material, passphrases or raw configuration. Use temporary homes and generated fixtures in tests.
 
 ## Checks
 

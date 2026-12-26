@@ -62,4 +62,6 @@ Users can test each forward, whether it is on or off. The test says whether the 
 
 Users can browse the files on a host over SSH as an expandable tree, with the facts `ls -la` shows. Two panes sit side by side. Each shows a host or this Mac, never the same one on both sides. Dragging files or folders from one pane to the other copies them.
 
-Warn before a copy changes `~/.ssh` on this Mac. Do not block it.
+Users can also delete and rename items and create folders in either pane.
+
+Warn before a change made in Files touches `~/.ssh` on this computer. Do not block it.

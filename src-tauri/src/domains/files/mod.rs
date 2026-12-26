@@ -1,5 +1,6 @@
 pub mod copies;
 mod disk;
+mod guard;
 pub mod locations;
 #[cfg(all(test, unix))]
 mod loopback_tests;

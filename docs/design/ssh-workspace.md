@@ -9,7 +9,7 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 ## Goals / Non-goals
 
 
-- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on hosts and copy them between places.
+- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this Mac and on hosts, copy them between places, delete or rename them, and create folders.
 - **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, installing remote keys, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
@@ -30,14 +30,14 @@ Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to mo
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
-In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the copy button below it. Dropping on a folder copies into that folder. Right-click an item to copy it or its path. On this Mac, **Show in Finder** is there too. A copy into `~/.ssh` on this Mac shows a warning and waits for an answer.
+In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the copy button below it. Dropping on a folder copies into that folder. Right-click an item to copy it or its path. On this Mac, **Show in Finder** is there too. **New folder**, **Rename** and **Delete** are in the same menu and below the list. On this Mac, **Move to Trash** takes the place of **Delete**. Deleting always asks first. Any change to `~/.ssh` on this Mac shows a warning and waits for an answer.
 
 ## Business rules
 
 
 - [Hosts](../business/ssh-workspace.md#hosts): edit the original files and keep presentation data in a separate local database.
 - [Keys](../business/ssh-workspace.md#keys): resolve identity paths in both directions and separate key import from host assignment.
-- [Files](../business/ssh-workspace.md#files): show two different places and copy between them.
+- [Files](../business/ssh-workspace.md#files): show two different places, copy between them, and delete, rename and create folders in each.
 - [Connect](../business/ssh-workspace.md#connect): hand the session to the user's own terminal app.
 - [Port forwards](../business/ssh-workspace.md#port-forwards): save them locally and run them only when switched on.
 
@@ -47,6 +47,7 @@ In **Files**, the left pane starts in the home folder on this Mac and the right 
 - The request to put a dropped key in `~/.ssh` does not say to delete the original. Copy rather than move. Moving would need explicit deletion consent and recovery behavior.
 - Groups can overlap. Restricting a machine to one group would prevent organizing by both client and environment.
 - Dragging copies and never moves, so the source stays as it was. When names are taken, ask once for the whole copy: replace, keep both or skip. Replacing a folder keeps the other files inside it.
+- A deletion on this Mac goes to the Trash, so it can be undone. SFTP has no Trash, so a deletion on a host is permanent and the question says so. If an item here cannot go to the Trash, leave it and say why rather than deleting it.
 - The local pane shows everything the user's account can read. A smaller boundary would block ordinary copies from external drives or project folders.
 
 ## Design
@@ -210,9 +211,19 @@ Saving forwards as `LocalForward` lines was rejected. Every connection to the ho
 
 Use SFTP rather than running `ls` on the host. It returns the same facts, does not depend on the remote shell and is not confused by unusual file names. Connecting follows the same rules as a connection test, so a host with unsupported configuration cannot be browsed either. If several keys are assigned, the user picks one.
 
-The webview gets an identifier for each open place, never a session or a key. A command can list a folder, show an item of this Mac in Finder, copy items between two open places, cancel a copy or close a place. No command deletes, renames or edits files.
+The webview gets an identifier for each open place, never a session or a key. A command can list a folder, show an item of this Mac in Finder, copy items between two open places, delete or rename items, create a folder, cancel a copy or deletion, or close a place. No command edits the contents of a file.
+
+To delete, rename or create, the webview sends the folder and the name of each item, never one free path. Rust refuses a name with a separator, `.` and `..`, and refuses to delete or rename the home folder or any folder that contains it. It also asks for the confirmation itself: a request without one changes nothing.
 
 Copies between two hosts pass through this Mac, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
+
+A deletion or a rename does not start while a copy or another change uses the same place. A new folder can be created during a copy, because it cannot disturb one.
+
+To delete a folder on a host, list everything in it first, then remove the contents before the folder. A link is removed as a link and never opened. Before removing the items of a folder, check that the folder is still in its place, so one swapped for a link does not lead the deletion elsewhere. An item the host refuses to delete does not stop the rest, and the result names what is still there. A selected item that is already gone, here or on a host, counts as nothing left to do.
+
+A rename stays in the same folder and never replaces an item. SFTP version 3 leaves that choice to the server, so look for the new name first. On a server that replaces, an item created between the two steps can still be lost.
+
+On Linux, use GLib to move items to the Trash. The app already loads it through GTK, and it knows the Trash of each drive.
 
 ## Alternatives and tradeoffs
 

@@ -1,74 +1,71 @@
 import { assign, fromCallback, sendTo, setup } from 'xstate';
-import { cancelCopy, copyItems } from '@/app/files/api';
-import type { CopyOutcome, CopyProgress, CopyRequest, Existing } from '@/app/files/types';
+import { cancelCopy, copyItems, deleteItems } from '@/app/files/api';
+import type { Job, Outcome, TransferProgress } from '@/app/files/types';
 
 interface Context {
-    job?: CopyRequest;
-    existing: Existing;
-    progress?: CopyProgress;
-    outcome?: CopyOutcome;
+    job?: Job;
+    progress?: TransferProgress;
+    outcome?: Outcome;
 }
 
 type Event =
-    | { type: 'copy'; job: CopyRequest }
-    | { type: 'answer'; existing: Existing }
-    | { type: 'progress'; progress: CopyProgress }
-    | { type: 'finished'; outcome: CopyOutcome }
+    | { type: 'start'; job: Job }
+    | { type: 'progress'; progress: TransferProgress }
+    | { type: 'finished'; outcome: Outcome }
     | { type: 'cancel' }
     | { type: 'dismiss' };
 
-const types: { context: Context; events: Event } = { context: { existing: 'ask' }, events: { type: 'dismiss' } };
+const types: { context: Context; events: Event } = { context: {}, events: { type: 'dismiss' } };
 
 export const transfer = setup({
     types,
 
     actors: {
-        copy: fromCallback<{ type: 'cancel' }, Pick<Context, 'job' | 'existing'>>(({ input, sendBack, receive }) => {
-            const { job, existing } = input;
-
+        job: fromCallback<{ type: 'cancel' }, Job | undefined>(({ input: job, sendBack, receive }) => {
             if (!job) return;
 
             const id = crypto.randomUUID();
+            const onProgress = (progress: TransferProgress) => sendBack({ type: 'progress', progress });
+            const result = job.kind === 'copy' ? copyItems(id, job, onProgress) : deleteItems(id, job, onProgress);
 
             receive(() => void cancelCopy(id));
 
-            void copyItems(id, job, existing, (progress) => sendBack({ type: 'progress', progress })).then((outcome) =>
-                sendBack({ type: 'finished', outcome }),
-            );
+            void result.then((outcome) => sendBack({ type: 'finished', outcome }));
+        }),
+    },
+
+    actions: {
+        begin: assign({
+            job: ({ context, event }) => (event.type === 'start' ? event.job : context.job),
+            progress: undefined,
+            outcome: undefined,
         }),
     },
 
     guards: {
-        undecided: ({ event }) => event.type === 'finished' && event.outcome.status === 'ask',
+        undecided: ({ event }) =>
+            event.type === 'finished' && (event.outcome.status === 'ask' || event.outcome.status === 'confirm'),
     },
 }).createMachine({
-    context: { existing: 'ask' },
+    context: {},
     initial: 'idle',
 
     states: {
         idle: {
             on: {
-                copy: {
-                    target: 'copying',
-                    actions: assign({
-                        job: ({ event }) => event.job,
-                        existing: 'ask',
-                        progress: undefined,
-                        outcome: undefined,
-                    }),
-                },
+                start: { target: 'working', actions: 'begin' },
                 dismiss: { actions: assign({ outcome: undefined }) },
             },
         },
 
-        copying: {
-            invoke: { id: 'copy', src: 'copy', input: ({ context }) => context },
+        working: {
+            invoke: { id: 'job', src: 'job', input: ({ context }) => context.job },
 
             initial: 'running',
 
             states: {
                 running: {
-                    on: { cancel: { target: 'stopping', actions: sendTo('copy', { type: 'cancel' }) } },
+                    on: { cancel: { target: 'stopping', actions: sendTo('job', { type: 'cancel' }) } },
                 },
 
                 stopping: {},
@@ -89,14 +86,8 @@ export const transfer = setup({
 
         asking: {
             on: {
-                answer: {
-                    target: 'copying',
-                    actions: assign({
-                        existing: ({ event }) => event.existing,
-                        progress: undefined,
-                        outcome: undefined,
-                    }),
-                },
+                /** The same job again, with the answer in it. */
+                start: { target: 'working', actions: 'begin' },
                 cancel: { target: 'idle', actions: assign({ outcome: undefined }) },
             },
         },

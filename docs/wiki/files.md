@@ -1,6 +1,6 @@
 ---
 type: Domain
-description: Browse This Mac and SSH hosts side by side and copy files and folders between them.
+description: Browse This Mac and SSH hosts side by side, copy between them, and delete, rename and create folders.
 tags: [ssh, hosts, desktop]
 ---
 
@@ -8,7 +8,7 @@ tags: [ssh, hosts, desktop]
 
 ## What it does
 
-Files shows two folder trees side by side and copies between them. Each pane holds This Mac or a host saved in the SSH configuration. Use it to move files between this computer and a server, or between two servers, without typing a transfer command. It does not create, rename or delete items as actions of their own, but a copy can overwrite files at the destination.
+Files shows two folder trees side by side and copies between them. Each pane holds This Mac or a host saved in the SSH configuration. Use it to move files between this computer and a server, or between two servers, without typing a transfer command. You can also delete or rename items and create folders in either pane. Files does not edit the contents of a file, but a copy can overwrite files at the destination.
 
 ## How it works
 
@@ -43,23 +43,40 @@ flowchart TD
 
 **Keep both** adds a number to the copied item's name, starting at 2. **Skip** leaves out the items whose names are taken. **Replace** merges a folder into the existing one: it overwrites files with the same name inside and leaves other files in place.
 
-Copies between two hosts pass through this computer. Closing the app stops running copies and waits up to 3 seconds for them to remove their temporary files.
+Copies between two hosts pass through this computer. Closing the app stops running copies and deletions, and waits up to 3 seconds for copies to remove their temporary files.
+
+### Delete, rename and create
+
+The three actions are in the context menu and in the buttons below the tree.
+
+| Action | On This Mac | On a host |
+|---|---|---|
+| **Move to Trash** or **Delete** | Asks, then moves each selected item to the Trash whole | Asks, then deletes the items and everything in them for good |
+| **Rename** | Changes the name of one item in its folder | Same |
+| **New folder** | Creates it in the open folder, or in the folder you right-clicked | Same |
+
+The question before a deletion lists the full path of every selected item. On a host, the bar at the bottom shows how many items are gone and can stop the deletion. The result says how many were deleted, names the selected items that are still there and gives the first reason. A selected item that is already gone is skipped without an error. Afterwards the pane reads its folders again.
+
+Rust does nothing on a request that is not confirmed when it is a deletion, or when it changes `~/.ssh` on This Mac.
 
 ## Where it lives
 
 | Path | Responsibility |
 |---|---|
-| [`frontend/src/app/files/machine.ts`](../../frontend/src/app/files/machine.ts) | Track one copy at a time, from the first attempt through questions, progress and cancellation. |
-| [`frontend/src/app/files/components/`](../../frontend/src/app/files/components) | Show the panes, folder trees, place picker, context menu, progress and copy question. |
+| [`frontend/src/app/files/machine.ts`](../../frontend/src/app/files/machine.ts) | Track one copy or deletion at a time, from the first attempt through questions, progress and cancellation. |
+| [`frontend/src/app/files/components/`](../../frontend/src/app/files/components) | Show the panes, folder trees, place picker, context menu, progress, the questions before a copy or deletion, and the name dialog. |
 | [`frontend/src/app/files/file-types.ts`](../../frontend/src/app/files/file-types.ts) | Pick an icon for a file from its name or ending, using Material Icon Theme. |
 | [`frontend/src/app/files/drag.ts`](../../frontend/src/app/files/drag.ts) | Carry selected items from one pane to the other. |
-| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, show in Finder, copy, cancel and close. |
-| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders, show items in Finder and run copies. |
+| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, show in Finder, copy, delete, rename, create a folder, cancel and close. |
+| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders, show items in Finder, run copies and deletions, rename items and create folders. |
 | [`src-tauri/src/domains/files/use_cases/copy/plan.rs`](../../src-tauri/src/domains/files/use_cases/copy/plan.rs) | Find name conflicts and changes to `~/.ssh` on This Mac, and refuse impossible copies, before anything is written. |
+| [`src-tauri/src/domains/files/guard.rs`](../../src-tauri/src/domains/files/guard.rs) | Check names, refuse the home folder and those above it, and notice changes to `~/.ssh` on This Mac. |
+| [`src-tauri/src/domains/files/copies.rs`](../../src-tauri/src/domains/files/copies.rs) | Track running work, so it can be stopped and a deletion or rename does not meet a copy in the same place. |
+| [`src-tauri/src/clients/trash.rs`](../../src-tauri/src/clients/trash.rs) | Move an item to the Trash of macOS or Linux. |
 | [`src-tauri/src/domains/files/disk/`](../../src-tauri/src/domains/files/disk) | Give local and SFTP file systems one interface. |
-| [`frontend/tests/files.test.tsx`](../../frontend/tests/files.test.tsx) | Cover browsing, selection, dragging and conflict choices. |
-| [`src-tauri/src/domains/files/tests.rs`](../../src-tauri/src/domains/files/tests.rs) | Cover copy planning and copies between local folders. |
-| [`src-tauri/src/domains/files/loopback_tests.rs`](../../src-tauri/src/domains/files/loopback_tests.rs) | Exercise SFTP browsing and copies against a local SSH server. |
+| [`frontend/tests/files.test.tsx`](../../frontend/tests/files.test.tsx) | Cover browsing, selection, dragging, conflict choices, deleting, renaming and new folders. |
+| [`src-tauri/src/domains/files/tests.rs`](../../src-tauri/src/domains/files/tests.rs) | Cover copy planning, local copies, deletions, renames and new folders. |
+| [`src-tauri/src/domains/files/loopback_tests.rs`](../../src-tauri/src/domains/files/loopback_tests.rs) | Exercise SFTP browsing, copies, deletions and renames against a local SSH server. |
 
 ## Constraints
 
@@ -70,6 +87,12 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 - Links are copied as links. Devices, sockets and other special files are skipped and counted. Permission bits and modified times carry over, but setuid, setgid and sticky bits do not. A folder that already exists keeps its own permissions.
 - Replacing a remote file takes two renames. If the connection drops between them, the original name can be missing, with the old contents left under a hidden name beside it. A dropped connection can also leave a partial hidden file.
 - Canceling keeps items that were already copied. A request that goes unanswered for 30 seconds closes the location. **Reconnect** returns the pane to the same folder.
+- **A deletion on a host cannot be undone.** Items deleted before you stop it stay deleted.
+- Links are deleted as links, and what they point to stays. The home folder and every folder above it cannot be deleted or renamed, even when you reach them through a linked folder. A link to the home folder can be.
+- An item that cannot go to the Trash, for example on a drive without one, stays where it is. Files never deletes it for good instead.
+- A deletion or rename is refused while a copy or another change uses the same place. The buttons are off while the bar shows a copy or deletion.
+- A name cannot be empty, only spaces, `.` or `..`, or contain `/`. Neither a rename nor a new folder replaces an existing item. Some SFTP servers replace on rename, so an item created there at that same moment can be lost.
+- Deleting or renaming in `~/.ssh` on This Mac only warns, like a copy into it. A host's `~/.ssh` gets no warning.
 - Hosts must meet the same requirements as a connection test, including a known server key and an unlocked private key. For a server that is not in `known_hosts`, **Review server key** opens the same trust dialog. See [Connections](connections.md).
 
 ## Coupling
@@ -77,7 +100,7 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 - [Connections](connections.md) supplies the planner, the authenticated session and the outcome messages shown when a host cannot be opened.
 - [Hosts](hosts.md) supplies the report revision and row that identify a host. Rust rereads the configuration before connecting, so a changed file is refused as stale.
 - [Workspace](workspace.md) keeps Files mounted across tab changes and supplies the groups in the place picker.
-- [Keys](keys.md) imports files dropped from outside the app, even while Files is showing. Only drags between the panes copy files.
+- [Keys](keys.md) imports files dropped from outside the app, even while Files is showing. Only drags between the panes copy files. On macOS both use the same code for the Trash.
 - [Desktop](desktop.md) holds open locations and running copies, sends progress to the window and supplies the drag controls.
 
-See the [workspace design](../design/ssh-workspace.md) for the copy rules and the [business rules](../business/ssh-workspace.md) for what Files must offer and what a host entry means.
+See the [workspace design](../design/ssh-workspace.md) for the rules on copies and other changes and the [business rules](../business/ssh-workspace.md) for what Files must offer and what a host entry means.

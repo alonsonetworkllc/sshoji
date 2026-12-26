@@ -4,14 +4,17 @@ import { en as connections } from '@/app/connections/locales/en';
 import type { Outcome } from '@/app/connections/types';
 import { en } from '@/app/files/locales/en';
 import type {
+    Change,
+    CopyJob,
     CopyOutcome,
-    CopyProgress,
-    CopyRequest,
-    Existing,
+    DeleteJob,
+    DeleteOutcome,
     FileEntry,
     FileError,
+    Item,
     Location,
     PlaceRequest,
+    TransferProgress,
 } from '@/app/files/types';
 
 function isFileError(error: unknown): error is FileError {
@@ -55,12 +58,10 @@ export async function revealItem(id: string, path: string): Promise<FileError | 
 
 export async function copyItems(
     id: string,
-    request: CopyRequest,
-    existing: Existing,
-    onProgress: (progress: CopyProgress) => void,
+    { from, paths, to, folder, existing }: CopyJob,
+    onProgress: (progress: TransferProgress) => void,
 ): Promise<CopyOutcome> {
     const progress = new Channel(onProgress);
-    const { from, paths, to, folder } = request;
 
     const [outcome, error] = await attempt(() =>
         invoke<CopyOutcome>('copy_items', { id, from, paths, to, folder, existing, progress }),
@@ -69,6 +70,38 @@ export async function copyItems(
     return outcome ?? { status: 'failed', error: fileError(error) };
 }
 
+export async function deleteItems(
+    id: string,
+    { location, items, confirmed }: DeleteJob,
+    onProgress: (progress: TransferProgress) => void,
+): Promise<DeleteOutcome> {
+    const progress = new Channel(onProgress);
+
+    const [outcome, error] = await attempt(() =>
+        invoke<DeleteOutcome>('delete_items', { id, location, items, confirmed, progress }),
+    );
+
+    return outcome ?? { status: 'failed', error: fileError(error) };
+}
+
+export async function renameItem(
+    location: string,
+    item: Item,
+    name: string,
+    confirmed: boolean,
+): Promise<Change | FileError> {
+    const [change, error] = await attempt(() => invoke<Change>('rename_item', { location, item, name, confirmed }));
+
+    return change ?? fileError(error);
+}
+
+export async function createFolder(location: string, item: Item, confirmed: boolean): Promise<Change | FileError> {
+    const [change, error] = await attempt(() => invoke<Change>('create_folder', { location, item, confirmed }));
+
+    return change ?? fileError(error);
+}
+
+/** Stops a copy or a deletion. */
 export async function cancelCopy(id: string) {
     await attempt(() => invoke('cancel_copy', { id }));
 }

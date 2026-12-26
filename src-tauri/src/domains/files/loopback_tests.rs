@@ -206,3 +206,28 @@ fn outlives_the_connect_deadline_but_not_a_silent_server() {
     bench.locations.close(&id);
     assert!(started.elapsed() < deadline * 4);
 }
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn deletes_renames_and_creates_folders_over_sftp() {
+    let server = Loopback::start(20);
+    for scenario in [
+        renames_without_replacing,
+        creates_folders_without_replacing,
+        |bench: &Bench| refuses_the_home_folder(bench, &remote_home(bench)),
+        deletes_for_good_without_following_links,
+        deletes_the_rest_when_an_item_is_already_gone,
+        reports_what_it_could_not_delete,
+        stops_deleting_midway,
+        never_deletes_through_a_folder_that_became_a_link,
+    ] {
+        let mut bench = Bench::new();
+        bench.from = connect(&bench, &server);
+        scenario(&bench);
+    }
+}
+
+fn remote_home(bench: &Bench) -> std::path::PathBuf {
+    let disk = bench.locations.get(&bench.from).unwrap();
+    disk.resolve(std::path::Path::new(".")).unwrap()
+}

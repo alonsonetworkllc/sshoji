@@ -14,6 +14,7 @@ fn error(error: io::Error) -> FileError {
     match error.kind() {
         ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => FileError::Denied,
         ErrorKind::NotFound => FileError::NotFound,
+        ErrorKind::AlreadyExists => FileError::Exists,
         ErrorKind::NotADirectory => FileError::NotFolder,
         ErrorKind::StorageFull | ErrorKind::QuotaExceeded => FileError::NoSpace,
         _ => FileError::Failed,
@@ -125,11 +126,12 @@ impl Disk for Local {
         Ok(Box::new(options.open(path).map_err(error)?))
     }
 
-    fn create_folder(&self, path: &Path) -> Result<(), FileError> {
+    #[cfg_attr(not(unix), expect(unused_variables))]
+    fn create_folder(&self, path: &Path, mode: u32) -> Result<(), FileError> {
         #[cfg_attr(not(unix), expect(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, mode);
         builder.create(path).map_err(error)
     }
 
@@ -192,7 +194,7 @@ impl Disk for Local {
             }
         }
         if fs::symlink_metadata(to).is_ok() {
-            return Err(FileError::Failed);
+            return Err(FileError::Exists);
         }
         fs::rename(from, to).map_err(error)
     }
@@ -203,6 +205,10 @@ impl Disk for Local {
 
     fn remove(&self, path: &Path) -> Result<(), FileError> {
         fs::remove_file(path).map_err(error)
+    }
+
+    fn remove_folder(&self, path: &Path) -> Result<(), FileError> {
+        fs::remove_dir(path).map_err(error)
     }
 }
 

@@ -148,7 +148,7 @@ impl Reviews {
     }
 
     pub fn execute(&self, home: &Path, id: &str) -> Result<PathBuf, &'static str> {
-        use objc2_foundation::{NSFileManager, NSURL};
+        use objc2_foundation::NSURL;
 
         let mut pending = self.pending.lock().map_err(|_| "failed")?;
         if pending.as_ref().is_none_or(|(token, _)| token != id) {
@@ -160,9 +160,7 @@ impl Reviews {
             .ok_or("changed")?;
         review.verify(home)?;
         review.check_reference(&url)?;
-        NSFileManager::defaultManager()
-            .trashItemAtURL_resultingItemURL_error(&url, None)
-            .map_err(|_| "failed")?;
+        crate::clients::trash::put_url(&url)?;
         Ok(review.path)
     }
 }

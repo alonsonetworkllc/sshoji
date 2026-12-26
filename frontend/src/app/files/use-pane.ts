@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Outcome } from '@/app/connections/types';
 import { closeLocation, listFolder, openLocation } from '@/app/files/api';
-import { isInside, treeRows, type FileRow, type Folders } from '@/app/files/rules';
+import { childPath, isInside, treeRows, type FileRow, type Folders } from '@/app/files/rules';
 import type { FileEntry, FileError, Location, PlaceRequest } from '@/app/files/types';
 import { isConcrete } from '@/app/hosts/rules';
 import type { HostReport } from '@/app/hosts/types';
@@ -118,6 +118,16 @@ export function usePane(report: HostReport | undefined) {
         if (location) void load(location.id, path);
     }
 
+    /** Reads a folder after an item in it got a name, and selects that item. */
+    function showItem(folder: string, name: string) {
+        const path = childPath(folder, name);
+
+        setChoice({ selected: [path], active: path, anchor: path });
+
+        if (folder === root || expanded.includes(folder)) reload(folder);
+        else toggle(folder);
+    }
+
     function select(path: string, shift = false, add = false) {
         const paths = files.map((row) => row.path);
         const kept = selected.map((row) => row.path);
@@ -150,6 +160,7 @@ export function usePane(report: HostReport | undefined) {
         reload,
         enter,
         toggle,
+        showItem,
         select,
     };
 }

@@ -83,6 +83,9 @@ function openFiles(handlers: Record<string, Handler> = {}) {
     return { user: userEvent.setup(), sent: (command: string) => calls.filter(([name]) => name === command) };
 }
 
+/** The buttons below the list have the same names as the menu items. */
+const inMenu = { selector: '[role="menuitem"], [role="menuitem"] *' };
+
 async function connect(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'web' }));
@@ -453,4 +456,186 @@ it('finds the icon for a file by its name, then by its longest ending', () => {
     expect(fileIcon('settings.toml')?.light).toContain('toml_light.svg');
     expect(fileIcon('pyproject.toml')?.light).toBeUndefined();
     expect(fileIcon('constructor')).toBeUndefined();
+});
+
+it('deletes several items on a host only after a clear answer', async () => {
+    let gone = false;
+
+    const { user, sent } = openFiles({
+        list_folder: ({ id, path }) => ({
+            path,
+            entries: gone && id === 'web' ? [] : (listings[`${String(id)}:${String(path)}`] ?? []),
+        }),
+        delete_items: ({ confirmed }) => {
+            if (!confirmed) return { status: 'confirm', ssh: false };
+
+            gone = true;
+
+            return { status: 'deleted', removed: 7, left: [], cancelled: false, error: null };
+        },
+    });
+
+    const remote = await connect(user);
+    const site = await within(remote).findByRole('treeitem', { name: 'site' });
+
+    await user.click(site);
+    await user.keyboard('{Shift>}');
+    await user.click(within(remote).getByRole('treeitem', { name: 'notes.txt' }));
+    await user.keyboard('{/Shift}');
+    fireEvent.contextMenu(site);
+    await user.click(await screen.findByText('Delete', inMenu));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete permanently?' });
+
+    expect(within(dialog).getByText(/on web .*cannot be restored/)).toBeDefined();
+    expect(within(dialog).getByText('/home/web/site')).toBeDefined();
+    expect(within(dialog).getByText('/home/web/notes.txt')).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(sent('delete_items').map(([, { confirmed }]) => confirmed)).toEqual([false]);
+
+    await user.click(within(remote.closest('section') ?? remote).getByRole('button', { name: 'Delete' }));
+    await user.click(
+        within(await screen.findByRole('dialog', { name: 'Delete permanently?' })).getByRole('button', {
+            name: 'Delete',
+        }),
+    );
+    expect(await screen.findByText('Items deleted: 7')).toBeDefined();
+    expect(sent('delete_items').at(-1)?.[1]).toMatchObject({
+        location: 'web',
+        items: [
+            { folder: '/home/web', name: 'site' },
+            { folder: '/home/web', name: 'notes.txt' },
+        ],
+        confirmed: true,
+    });
+    expect(await screen.findByText('This folder is empty.')).toBeDefined();
+});
+
+it('moves items here to the Trash, warns about the SSH folder and says what was left', async () => {
+    const { user, sent } = openFiles({
+        delete_items: ({ confirmed }) =>
+            confirmed
+                ? { status: 'deleted', removed: 0, left: ['notes.txt'], cancelled: false, error: 'trash' }
+                : { status: 'confirm', ssh: true },
+    });
+
+    await user.click(await screen.findByRole('treeitem', { name: 'notes.txt' }));
+    await user.click(screen.getByRole('button', { name: 'Move to Trash' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Move to Trash?' });
+
+    expect(within(dialog).getByText(/~\/\.ssh/)).toBeDefined();
+    expect(within(dialog).queryByText(/cannot be restored/)).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Move to Trash' }));
+
+    const alert = await screen.findByText(/Still there: notes\.txt/);
+
+    expect(alert.textContent).toContain('could not be moved to the Trash');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(sent('list_folder')).toHaveLength(2);
+});
+
+it('stops a running deletion and says what was left', async () => {
+    let finish = (_: unknown) => {};
+
+    const { user, sent } = openFiles({
+        delete_items: ({ confirmed }) =>
+            confirmed ? new Promise((resolve) => (finish = resolve)) : { status: 'confirm', ssh: false },
+    });
+
+    const remote = await connect(user);
+
+    await user.click(await within(remote).findByRole('treeitem', { name: 'site' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Stop deleting' }));
+    expect(sent('cancel_copy')[0][1].id).toBe(sent('delete_items')[1][1].id);
+
+    await act(async () => finish({ status: 'deleted', removed: 3, left: ['site'], cancelled: true, error: null }));
+    expect(await screen.findByText(/Items deleted: 3.*Stopped.*Still there: site/)).toBeDefined();
+});
+
+it('renames an item, and keeps the dialog open while the name is taken', async () => {
+    let name = 'notes.txt';
+
+    const { user, sent } = openFiles({
+        list_folder: ({ path }) => ({ path, entries: [entry('photo.png'), entry(name)] }),
+        rename_item: (args) => {
+            if (args.name === 'photo.png') return Promise.reject('exists');
+
+            name = String(args.name);
+
+            return 'done';
+        },
+    });
+
+    fireEvent.contextMenu(await screen.findByRole('treeitem', { name: 'notes.txt' }));
+    await user.click(await screen.findByText('Rename', inMenu));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Rename' });
+    const field = within(dialog).getByRole('textbox', { name: 'Name' });
+
+    expect(field).toHaveProperty('value', 'notes.txt');
+    await user.clear(field);
+    await user.type(field, 'photo.png{Enter}');
+    expect(await within(dialog).findByText('This name is already in use.')).toBeDefined();
+    await user.clear(field);
+    await user.type(field, 'a b.txt{Enter}');
+
+    const renamed = await screen.findByRole('treeitem', { name: 'a b.txt' });
+
+    expect(renamed.getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent('rename_item').at(-1)?.[1]).toEqual({
+        location: 'mac',
+        item: { folder: '/Users/me', name: 'notes.txt' },
+        name: 'a b.txt',
+        confirmed: false,
+    });
+});
+
+it('creates a folder after a valid name and an answer about the SSH folder', async () => {
+    const { user, sent } = openFiles({
+        create_folder: ({ confirmed }) => (confirmed ? 'done' : 'confirm'),
+    });
+
+    fireEvent.contextMenu(await screen.findByRole('treeitem', { name: 'Documents' }));
+    await user.click(await screen.findByText('New folder', inMenu));
+
+    const dialog = await screen.findByRole('dialog', { name: 'New folder' });
+    const field = within(dialog).getByRole('textbox', { name: 'Name' });
+
+    expect(within(dialog).getByText('/Users/me/Documents')).toBeDefined();
+    for (const invalid of ['a/b', '..', '  ']) {
+        await user.clear(field);
+        await user.type(field, `${invalid}{Enter}`);
+        expect(await within(dialog).findByText(/Enter a name without/)).toBeDefined();
+    }
+
+    expect(sent('create_folder')).toEqual([]);
+    await user.clear(field);
+    await user.type(field, 'new{Enter}');
+    expect(await within(dialog).findByText(/~\/\.ssh/)).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    // The folder it went into opens, so the user sees the result.
+    expect(await screen.findByRole('treeitem', { name: 'report.csv' })).toBeDefined();
+    expect(sent('create_folder').map(([, args]) => args)).toEqual(
+        [false, true].map((confirmed) => ({
+            location: 'mac',
+            item: { folder: '/Users/me/Documents', name: 'new' },
+            confirmed,
+        })),
+    );
+});
+
+it('creates a folder in the open folder from the button below the list', async () => {
+    const { user, sent } = openFiles({ create_folder: () => 'done' });
+
+    await screen.findByRole('treeitem', { name: 'Documents' });
+    expect(screen.getByRole('button', { name: 'Rename' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Move to Trash' }).hasAttribute('disabled')).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'New folder' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'new{Enter}');
+    expect(sent('create_folder')[0][1]).toMatchObject({ item: { folder: '/Users/me', name: 'new' } });
+    await vi.waitFor(() => expect(sent('list_folder')).toHaveLength(2));
 });

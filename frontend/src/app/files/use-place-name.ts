@@ -4,5 +4,5 @@ import { useLocalize } from '@/core/providers';
 export function usePlaceName() {
     const { t } = useLocalize();
 
-    return ({ alias }: Place) => alias ?? t('files.thisDevice');
+    return ({ alias }: Pick<Place, 'alias'>) => alias ?? t('files.thisDevice');
 }

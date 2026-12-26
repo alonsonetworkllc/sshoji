@@ -1,10 +1,16 @@
-use crate::domains::{
-    connections::{Outcome, use_cases::trust_server::Offers},
-    files::{
-        copies::Copies,
-        locations::Locations,
-        types::{CopyRequest, CopyResult, Existing, FileError, Listing, Opened, Place, Progress},
-        use_cases::{copy, list, open, reveal},
+use crate::{
+    clients::trash,
+    domains::{
+        connections::{Outcome, use_cases::trust_server::Offers},
+        files::{
+            copies::Copies,
+            locations::Locations,
+            types::{
+                Change, CopyRequest, CopyResult, DeleteRequest, DeleteResult, Existing, FileError,
+                Item, Listing, Opened, Place, Progress,
+            },
+            use_cases::{copy, create_folder as create, delete, list, open, rename, reveal},
+        },
     },
 };
 use std::path::PathBuf;
@@ -79,6 +85,84 @@ pub async fn copy_items(
     .map_err(|_| FileError::Failed)?
 }
 
+#[tauri::command]
+pub async fn delete_items(
+    app: tauri::AppHandle,
+    id: String,
+    location: String,
+    items: Vec<Item>,
+    confirmed: bool,
+    progress: Channel<Progress>,
+) -> Result<DeleteResult, FileError> {
+    let home = home().ok_or(FileError::Failed)?;
+    let request = DeleteRequest {
+        id,
+        location,
+        items,
+        confirmed,
+    };
+    spawn_blocking(move || {
+        delete::execute(
+            &app.state::<Locations>(),
+            &app.state::<Copies>(),
+            &home,
+            &request,
+            |path| trash::put(path).map_err(|_| FileError::Trash),
+            |update| {
+                let _ = progress.send(update);
+            },
+        )
+    })
+    .await
+    .map_err(|_| FileError::Failed)?
+}
+
+#[tauri::command]
+pub async fn rename_item(
+    app: tauri::AppHandle,
+    location: String,
+    item: Item,
+    name: String,
+    confirmed: bool,
+) -> Result<Change, FileError> {
+    let home = home().ok_or(FileError::Failed)?;
+    spawn_blocking(move || {
+        rename::execute(
+            &app.state::<Locations>(),
+            &app.state::<Copies>(),
+            &home,
+            &location,
+            &item,
+            &name,
+            confirmed,
+        )
+    })
+    .await
+    .map_err(|_| FileError::Failed)?
+}
+
+#[tauri::command]
+pub async fn create_folder(
+    app: tauri::AppHandle,
+    location: String,
+    item: Item,
+    confirmed: bool,
+) -> Result<Change, FileError> {
+    let home = home().ok_or(FileError::Failed)?;
+    spawn_blocking(move || {
+        create::execute(
+            &app.state::<Locations>(),
+            &home,
+            &location,
+            &item,
+            confirmed,
+        )
+    })
+    .await
+    .map_err(|_| FileError::Failed)?
+}
+
+/// Stops a deletion as well.
 #[tauri::command]
 pub async fn cancel_copy(app: tauri::AppHandle, id: String) {
     let _ = spawn_blocking(move || app.state::<Copies>().cancel(&id)).await;

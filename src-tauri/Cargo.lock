@@ -4319,6 +4319,7 @@ dependencies = [
  "base64 0.22.1",
  "block2",
  "ed25519-dalek",
+ "gio",
  "glob",
  "objc2",
  "objc2-app-kit",

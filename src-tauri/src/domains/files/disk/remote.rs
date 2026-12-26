@@ -1,4 +1,4 @@
-use super::{Details, Disk, Sink, Source, sibling};
+use super::{Details, Disk, Sink, Source, plain, sibling};
 use crate::domains::{
     connections::{Outcome, transport::Connection},
     files::types::{FileError, Kind},
@@ -8,7 +8,7 @@ use std::{
     ffi::OsString,
     io::{self, Read, Write},
     net::{Shutdown, SocketAddr, TcpStream},
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -109,12 +109,6 @@ fn attributes(details: &Details) -> FileStat {
     }
 }
 
-/// A server could answer with a path to make a copy write outside its folder.
-fn plain(name: &Path) -> bool {
-    let mut parts = name.components();
-    matches!(parts.next(), Some(Component::Normal(part)) if part == name.as_os_str())
-}
-
 impl Disk for Remote {
     fn address(&self) -> Option<SocketAddr> {
         Some(self.address)
@@ -148,6 +142,7 @@ impl Disk for Remote {
                 Ok((name, stat)) if plain(&name) => {
                     children.push((name.into_os_string(), details(&stat)));
                 }
+                // A server could answer with a path to make a change reach outside this folder.
                 Ok(_) => return Err(FileError::Failed),
                 // ssh2 reports the end of the folder this way.
                 Err(error) if error.code() == ErrorCode::Session(-16) => return Ok(children),
@@ -171,8 +166,8 @@ impl Disk for Remote {
         Ok(Box::new(RemoteFile { file, remote: self }))
     }
 
-    fn create_folder(&self, path: &Path) -> Result<(), FileError> {
-        self.call(|sftp| sftp.mkdir(path, 0o700))
+    fn create_folder(&self, path: &Path, mode: u32) -> Result<(), FileError> {
+        self.call(|sftp| sftp.mkdir(path, mode as i32))
     }
 
     fn finish_folder(&self, path: &Path, details: &Details) -> Result<(), FileError> {
@@ -199,6 +194,10 @@ impl Disk for Remote {
 
     fn remove(&self, path: &Path) -> Result<(), FileError> {
         self.call(|sftp| sftp.unlink(path))
+    }
+
+    fn remove_folder(&self, path: &Path) -> Result<(), FileError> {
+        self.call(|sftp| sftp.rmdir(path))
     }
 }
 
@@ -239,20 +238,5 @@ impl Sink for RemoteFile<'_> {
             .setstat(attributes(details))
             .and_then(|()| self.file.close())
             .map_err(|error| self.remote.error(&error))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn accepts_only_plain_names_from_a_server() {
-        for name in ["file", ".hidden", "a b", "..."] {
-            assert!(plain(Path::new(name)), "{name}");
-        }
-        for name in ["", ".", "..", "/", "/etc/passwd", "../up", "a/b", "a/"] {
-            assert!(!plain(Path::new(name)), "{name}");
-        }
     }
 }

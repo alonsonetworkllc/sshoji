@@ -1,6 +1,6 @@
 ---
 type: Index
-description: Where SSHUI manages OpenSSH hosts and keys, tests connections, copies files and stores local organization.
+description: Where SSHUI manages OpenSSH hosts and keys, tests connections, copies and manages files, and stores local organization.
 ---
 <wiki-type>repo</wiki-type>
 <scan-sha>15507307b9a26b81c4b92dccb9f45b9228b45642</scan-sha>
@@ -10,7 +10,7 @@ description: Where SSHUI manages OpenSSH hosts and keys, tests connections, copi
 
 ## What this repo is
 
-SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys, test a host’s SSH connection, including unsaved changes, browse and copy files between This Mac and their hosts, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file copies and SQLite.
+SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys, test a host’s SSH connection, including unsaved changes, browse files on This Mac and their hosts, copy them between places, delete or rename them, create folders, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file changes and SQLite.
 
 ## Domains
 
@@ -19,7 +19,7 @@ SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users c
 | hosts | [`src-tauri/src/domains/hosts/`](../../src-tauri/src/domains/hosts) | Inspect and edit OpenSSH host entries | [`docs/wiki/hosts.md`](hosts.md) |
 | keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover, import and generate SSH keys | [`docs/wiki/keys.md`](keys.md) |
 | connections | [`src-tauri/src/domains/connections/`](../../src-tauri/src/domains/connections) | Test SSH authentication for saved hosts and unsaved edits | [`docs/wiki/connections.md`](connections.md) |
-| files | [`src-tauri/src/domains/files/`](../../src-tauri/src/domains/files) | Browse This Mac and SSH hosts and copy between them | [`docs/wiki/files.md`](files.md) |
+| files | [`src-tauri/src/domains/files/`](../../src-tauri/src/domains/files) | Browse This Mac and SSH hosts, copy between them, and delete, rename and create folders | [`docs/wiki/files.md`](files.md) |
 | workspace | [`src-tauri/src/domains/workspace/`](../../src-tauri/src/domains/workspace) | Organize machines in local storage | [`docs/wiki/workspace.md`](workspace.md) |
 | desktop | [`src-tauri/src/apps/desktop/`](../../src-tauri/src/apps/desktop) | Connect the React interface to native actions | [`docs/wiki/desktop.md`](desktop.md) |
 

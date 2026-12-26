@@ -25,6 +25,10 @@ export function childPath(folder: string, name: string) {
     return folder.endsWith('/') ? folder + name : `${folder}/${name}`;
 }
 
+export function parentPath(path: string) {
+    return path.slice(0, path.lastIndexOf('/')) || '/';
+}
+
 export function isInside(path: string, folder: string) {
     return path.startsWith(childPath(folder, ''));
 }
@@ -44,7 +48,7 @@ export function treeRows(folders: Folders, expanded: string[], folder: string, l
     });
 }
 
-/** Copying a folder brings its contents, so leave out anything already inside a chosen folder. */
+/** Copying or deleting a folder includes its contents, so leave out anything already inside a chosen folder. */
 export function outermost(paths: string[]) {
     return paths.filter((path) => !paths.some((folder) => isInside(path, folder)));
 }
