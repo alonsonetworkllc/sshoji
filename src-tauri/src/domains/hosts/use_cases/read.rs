@@ -4,7 +4,7 @@ use std::path::Path;
 use sha2::{Digest, Sha256};
 
 use super::super::repositories::config::write;
-use super::super::repositories::config::{Config, Failure, FileId};
+use super::super::repositories::config::{BYTE_LIMIT, Config, Failure, FileId};
 use super::super::types::{
     Code, DeclaredOption, Diagnostic, EditError, EditReason, HostBlock, HostReport, Kind, Setting,
     Source, Status,
@@ -77,6 +77,18 @@ pub(super) fn with_replacement(
     }
     drafted.revision = report.revision;
     Ok(drafted)
+}
+
+/// Whether SSHUI could still read the whole config with one source holding different text.
+pub(super) fn complete(home: &Path, source: &Source, text: &str) -> bool {
+    let mut drafted = HostReport::default();
+    match read(home, &mut drafted, Some(Replacement { source, text })) {
+        Ok(()) => {
+            let size: usize = drafted.sources.iter().map(|source| source.text.len()).sum();
+            drafted.diagnostics.is_empty() && size <= BYTE_LIMIT
+        }
+        Err(failure) => matches!(failure, Failure::Missing),
+    }
 }
 
 fn annotate(home: &Path, report: &mut HostReport) {

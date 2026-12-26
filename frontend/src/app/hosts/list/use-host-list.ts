@@ -10,11 +10,18 @@ import { useSettings } from '@/app/workspace/settings/use-settings';
 
 const NOTICE_MS = 8000;
 
+interface SavedNotice {
+    backup: string | null;
+    version: number;
+    restored: boolean;
+}
+
 export function useHostList(paused = false, group = '') {
     const [result, setResult] = useState<HostReport | ReadFailure>();
     const [loading, setLoading] = useState(true);
     const [session, setSession] = useState<EditorSession>();
-    const [backup, setBackup] = useState<string | null>();
+    const [notice, setNotice] = useState<SavedNotice>();
+    const [browsing, setBrowsing] = useState(false);
     const [pending, setPending] = useState(false);
 
     useEffect(() => {
@@ -35,12 +42,12 @@ export function useHostList(paused = false, group = '') {
     }, [loading]);
 
     useEffect(() => {
-        if (backup === undefined) return;
+        if (!notice) return;
 
-        const timer = setTimeout(() => setBackup(undefined), session ? 0 : NOTICE_MS);
+        const timer = setTimeout(() => setNotice(undefined), session ? 0 : NOTICE_MS);
 
         return () => clearTimeout(timer);
-    }, [backup, session]);
+    }, [notice, session]);
 
     const report = typeof result === 'string' ? undefined : result;
 
@@ -57,7 +64,7 @@ export function useHostList(paused = false, group = '') {
     function create() {
         if (!report || loading || report.createReason || session) return;
 
-        setBackup(undefined);
+        setNotice(undefined);
         setSession(editorSession(report));
     }
 
@@ -66,20 +73,27 @@ export function useHostList(paused = false, group = '') {
 
         if (!report || !block || loading || session || block.readOnly) return;
 
-        setBackup(undefined);
+        setNotice(undefined);
         setSession({ ...editorSession(report, block), delete: true });
     }
 
-    function saved({ report, backup, workspacePending }: SaveResult) {
+    function restore(version: number) {
+        if (!report || loading || session) return;
+
+        setSession({ ...editorSession(report), restore: version });
+    }
+
+    function saved({ report, backup, version, workspacePending }: SaveResult) {
         setPending(workspacePending);
         setResult(report);
-        setBackup(backup);
+        setNotice({ backup, version, restored: !!session?.restore });
+        setBrowsing(false);
         setSession(undefined);
     }
 
     function reload() {
         setPending(false);
-        setBackup(undefined);
+        setNotice(undefined);
         setLoading(true);
     }
 
@@ -99,7 +113,10 @@ export function useHostList(paused = false, group = '') {
             if (refresh) reload();
         },
         saved,
-        backup: session ? undefined : backup,
+        restore,
+        browsing,
+        setBrowsing,
+        notice: session ? undefined : notice,
         canCreate: report?.createReason === null,
         createReason: report?.createReason,
         status: typeof result === 'string' ? result : displayStatus(result),

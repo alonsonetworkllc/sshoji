@@ -432,7 +432,7 @@ it('refreshes key links after a host edit and preserves other explicit identitie
             if (command === 'save_host') {
                 paths.shift();
                 revision = 'saved';
-                return { report: report(), backup: null, workspacePending: false };
+                return { report: report(), backup: null, version: 1, workspacePending: false };
             }
 
             throw new Error(command);
@@ -538,6 +538,7 @@ it('refreshes key links after a host edit and preserves other explicit identitie
     expect(await within(panel).findByRole('button', { name: '~/.ssh/second' })).toBeDefined();
     expect(within(panel).getByText('alpha')).toBeDefined();
     expect(panel.textContent).not.toContain('~/.ssh/first');
+    expect(within(panel).getByRole('button', { name: 'Undo' })).toBeDefined();
 });
 
 it('retains the selected source block and only its visible aliases’ inherited keys when filtering', async () => {

@@ -5,6 +5,7 @@ import { Additional } from '@/app/hosts/edit/components/additional';
 import { Review } from '@/app/hosts/edit/components/review';
 import { Identities } from '@/app/hosts/edit/components/identities';
 import type { HostEditorProps } from '@/app/hosts/edit/machine';
+import { reviewOnly } from '@/app/hosts/rules';
 import { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { Callout } from '@/components/ui/callout/callout';
 import { useLocalize } from '@/core/providers';
@@ -42,7 +43,8 @@ export function HostEditor(props: HostEditorProps) {
         needsReload,
     } = editor;
 
-    if (props.session.delete) return <Review editor={editor} preview={preview} deleting />;
+    if (reviewOnly(props.session))
+        return <Review editor={editor} preview={preview} mode={props.session.restore ? 'restore' : 'delete'} />;
 
     return (
         <>

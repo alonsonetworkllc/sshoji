@@ -377,7 +377,7 @@ it('keeps duplicate fingerprints separate and searches declared paths', async ()
 });
 
 it('removes only the selected declaration through review and approval', async () => {
-    const saved: SaveResult = { report, backup: null, workspacePending: false };
+    const saved: SaveResult = { report, backup: null, version: 1, workspacePending: false };
     const invoke = vi.fn((command: string) =>
         command === 'save_host'
             ? saved
@@ -482,6 +482,7 @@ it.each(['staging', 'work'])('retains the selected declaration when the second a
     const saved: SaveResult = {
         report: { ...hostReport, blocks: [report.blocks[0], { ...other, line: 6 }] },
         backup: null,
+        version: 1,
         workspacePending: false,
     };
     const invoke = vi.fn((command: string) =>

@@ -10,6 +10,34 @@ pub enum WorkspaceError {
     Failed,
 }
 
+/// What a save did to a host's configuration file.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Change {
+    Add,
+    Edit,
+    Rename,
+    Delete,
+    Restore,
+}
+
+/// A configuration file as it was before one save.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedVersion {
+    pub id: i64,
+    pub file: String,
+    pub alias: String,
+    pub change: Change,
+    pub saved_at: i64,
+    /// The private copy of the file. None if the save created it.
+    #[serde(skip)]
+    pub(crate) backup: Option<String>,
+    /// Fingerprint of the file the save wrote.
+    #[serde(skip)]
+    pub(crate) after: Vec<u8>,
+}
+
 #[derive(Serialize)]
 pub struct Workspace {
     pub machines: Vec<Machine>,

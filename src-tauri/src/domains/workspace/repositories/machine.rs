@@ -4,6 +4,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
 use super::super::types::{Annotation, Forward, Group, Key, Machine, Workspace, WorkspaceError};
+use super::version::Link;
 
 /// Holds for a machine with nothing to move to another host. A star or last connection alone does not count.
 const EMPTY: &str = "description = '' AND icon = '' AND color = ''
@@ -93,6 +94,48 @@ pub fn create<'a>(
 
 pub fn detach(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
     tx.execute("UPDATE machine SET attached = 0 WHERE id = ?", [id])?;
+    Ok(())
+}
+
+/// Put machines back on the aliases they had when a version of `file` was current.
+pub fn relink(file: &str, links: &[Link], tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    // Hosts in other files keep a machine they have. The restore did not change them.
+    let mut movable = tx.prepare(
+        "SELECT EXISTS (SELECT 1 FROM machine WHERE id = ?1 AND (attached = 0 OR file = ?2 AND ?2 = ?3))
+         AND (?2 = ?3 OR NOT EXISTS (SELECT 1 FROM machine WHERE alias = ?4 AND attached = 1))",
+    )?;
+    let mut moves = Vec::new();
+    for link in links {
+        if movable.query_row([&link.machine, file, &link.file, &link.alias], |row| {
+            row.get(0)
+        })? {
+            moves.push(link);
+        }
+    }
+    // Free every alias first, because two machines may trade names.
+    for link in &moves {
+        tx.execute(
+            "UPDATE machine SET attached = 0 WHERE attached = 1 AND (id = ?1 OR alias = ?2)",
+            [&link.machine, &link.alias],
+        )?;
+    }
+    for link in &moves {
+        attach(&link.file, &link.alias, &link.machine, tx)?;
+    }
+    for link in links {
+        tx.execute(
+            "INSERT INTO machine(id, file, alias, favorite, last_connected)
+             SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS
+             (SELECT 1 FROM machine WHERE id = ?1 OR (attached = 1 AND alias = ?3))",
+            params![
+                link.machine,
+                link.file,
+                link.alias,
+                link.favorite,
+                link.last_connected
+            ],
+        )?;
+    }
     Ok(())
 }
 

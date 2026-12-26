@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
-import { formatDate, formatSize, modeOf, type FileRow } from '@/app/files/rules';
+import { formatDate } from '@/shared/format-date';
+import { formatSize, modeOf, type FileRow } from '@/app/files/rules';
 import { useLocalize } from '@/core/providers';
 import { FileGlyph } from './file-glyph';
 

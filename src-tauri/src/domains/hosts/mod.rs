@@ -12,3 +12,5 @@ pub mod use_cases;
 mod edit_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod version_tests;

@@ -24,6 +24,8 @@ erDiagram
     MACHINE ||--o{ ANNOTATION : receives
     MACHINE ||--o| PENDING_RENAME : awaits
     MACHINE ||--o{ MEMBERSHIP : participates_in
+    SAVED_VERSION ||--o{ VERSION_LINK : remembers
+    SAVED_VERSION ||--o| PENDING_RESTORE : awaits
     GROUP_NAME ||--o{ MEMBERSHIP : includes
     GROUP_NAME ||--o{ KEY_MEMBERSHIP : includes
     KEY_METADATA ||--o{ KEY_MEMBERSHIP : participates_in
@@ -49,6 +51,15 @@ An SSH file replacement and a SQLite transaction cannot commit together. Before 
 
 With no pending rename, Rust looks for the stored alias. In every case, the alias must be unique across the report and still in the same file. A matching destination alone never transfers notes.
 
+### Keeping notes through an undo
+
+Each saved version lists the machines attached just before the save. A restore records a pending restore, and the next complete report applies it once if the file holds the restored text.
+
+- In the restored file, each listed machine returns to its alias. A machine that took the alias since is detached, not merged.
+- In other files, a machine returns only if it is detached and its alias is free.
+- A machine attached in another file since then stays there.
+- A machine discarded because it only had a star or last connection is created again with both.
+
 ## Where it lives
 
 | Path | Responsibility |
@@ -59,6 +70,7 @@ With no pending rename, Rust looks for the stored alias. In every case, the alia
 | [`frontend/src/app/workspace/api.ts`](../../frontend/src/app/workspace/api.ts) | Send the host revision with each desktop request. |
 | [`src-tauri/src/domains/workspace/use_cases/organize.rs`](../../src-tauri/src/domains/workspace/use_cases/organize.rs) | Validate changes and return the updated snapshot. |
 | [`src-tauri/src/domains/workspace/use_cases/rename.rs`](../../src-tauri/src/domains/workspace/use_cases/rename.rs) | Match aliases and recover interrupted renames. |
+| [`src-tauri/src/domains/workspace/use_cases/versions.rs`](../../src-tauri/src/domains/workspace/use_cases/versions.rs) | Record saves, list earlier versions and return machines after a restore. |
 | [`src-tauri/src/domains/workspace/repositories/`](../../src-tauri/src/domains/workspace/repositories) | Maintain the SQLite schema, machine identities, memberships and note numbers. |
 | [`src-tauri/src/domains/workspace/tests.rs`](../../src-tauri/src/domains/workspace/tests.rs) | Cover persistence, rollback and alias recovery. |
 | [`frontend/tests/organize.test.tsx`](../../frontend/tests/organize.test.tsx) | Cover separate note drafts, group selection and reassignment. |
@@ -68,7 +80,7 @@ With no pending rename, Rust looks for the stored alias. In every case, the alia
 ## Constraints
 
 - Wildcards and negations do not identify machines. Matching ignores ASCII case, so `work` and `WORK` cannot claim separate records.
-- Diagnostics or an unreadable or malformed report stop reconciliation. An incomplete report cannot clear a pending rename.
+- Diagnostics or an unreadable or malformed report stop reconciliation. An incomplete report cannot clear a pending rename or restore.
 - Reassignment requires an attached target with no description, icon, color, notes or memberships. The detached machine keeps its ID and takes the target’s file and alias. The workspace never merges records.
 
 ## Coupling

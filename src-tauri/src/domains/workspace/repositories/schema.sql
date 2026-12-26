@@ -72,3 +72,30 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS key_folder (
     path TEXT PRIMARY KEY NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS saved_version (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    file TEXT NOT NULL,
+    alias TEXT NOT NULL,
+    change TEXT NOT NULL CHECK (change IN ('add', 'edit', 'rename', 'delete', 'restore')),
+    saved_at INTEGER NOT NULL,
+    backup TEXT UNIQUE,
+    after_hash BLOB NOT NULL
+);
+
+-- The machine may be gone. Its star and last connection then come back from here.
+CREATE TABLE IF NOT EXISTS version_link (
+    version_id INTEGER NOT NULL REFERENCES saved_version(id) ON DELETE CASCADE,
+    machine_id TEXT NOT NULL,
+    file TEXT NOT NULL,
+    alias TEXT NOT NULL,
+    favorite INTEGER NOT NULL,
+    last_connected INTEGER,
+    PRIMARY KEY (version_id, machine_id)
+);
+
+CREATE TABLE IF NOT EXISTS pending_restore (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    version_id INTEGER NOT NULL REFERENCES saved_version(id) ON DELETE CASCADE,
+    after_hash BLOB NOT NULL
+);

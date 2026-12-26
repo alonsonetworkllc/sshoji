@@ -65,6 +65,8 @@ pub fn run() -> tauri::Result<()> {
             commands::keys::trash_key,
             commands::hosts::read_host_block,
             commands::hosts::preview_host_block,
+            commands::hosts::read_versions,
+            commands::hosts::preview_restore,
             commands::hosts::save_host,
             commands::workspace::read_workspace,
             commands::workspace::update_machine,

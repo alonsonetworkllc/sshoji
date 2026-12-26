@@ -43,9 +43,22 @@ export const es: typeof en = {
     removeIdentity: 'Quitar archivo de identidad {number}',
     preview: 'Vista previa de los cambios',
     previewing: 'Preparando la vista previa…',
-    review: 'Revisar cambios',
-    location: 'Ubicación del host tras guardar',
-    deletion: 'Solo se eliminará este bloque de host. Los archivos de claves se conservarán.',
+    reviews: {
+        edit: 'Revisar cambios',
+        delete: 'Eliminar host',
+        restore: 'Restaurar versión anterior',
+    },
+    locations: {
+        edit: 'Ubicación del host tras guardar',
+        delete: 'Solo se eliminará este bloque de host. Los archivos de claves se conservarán.',
+        restore: 'Deja este archivo como estaba antes de guardar.',
+    },
+    restoreRemoves: 'Este archivo no existía antes de guardar. Al restaurar se eliminará.',
+    restoreLater:
+        'El archivo ha cambiado desde que se guardó. Al restaurar también se deshacen los cambios posteriores que se muestran aquí.',
+    restoreChanged: 'La configuración cambió. No se restauró nada. Cancela e inténtalo de nuevo.',
+    restoreSame: 'El archivo ya coincide con esta versión.',
+    restore: 'Restaurar',
     earlier: 'Es posible que las reglas anteriores tengan prioridad. Revisa estas ubicaciones antes de guardar:',
     removed: 'Eliminado',
     added: 'Añadido',
@@ -75,6 +88,9 @@ export const es: typeof en = {
             'No se puede actualizar el vínculo del equipo. Revisa el almacenamiento y vuelve a la vista previa. No se modificó el archivo SSH.',
         noChanges: 'No hay cambios que mostrar.',
         limit: 'El cambio supera el límite de tamaño o de entradas. Redúcelo e inténtalo de nuevo.',
+        backupUnavailable:
+            'La copia de seguridad de esta versión falta o no es seguro leerla. Revisa los archivos de ~/.sshui/backups.',
+        incomplete: 'SSHUI no podría leer toda la configuración con esta versión, así que no se restauró.',
         failed: 'No se pudo completar la solicitud. Revisa la configuración antes de intentarlo de nuevo.',
     },
 };

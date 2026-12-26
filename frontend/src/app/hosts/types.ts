@@ -46,6 +46,8 @@ export type EditError =
     | 'workspaceUnavailable'
     | 'noChanges'
     | 'limit'
+    | 'backupUnavailable'
+    | 'incomplete'
     | 'failed';
 
 export interface HostDraft {
@@ -65,6 +67,8 @@ export interface BlockRequest {
 
 export interface EditorSession extends BlockRequest {
     delete?: boolean;
+    /** The saved version to put back. */
+    restore?: number;
     draft: HostDraft;
     source?: Source & { repeated: boolean };
 }
@@ -78,9 +82,23 @@ export interface HostPreview extends Source {
     id: string;
     diff: { kind: 'remove' | 'add'; line: number; text: string }[];
     earlier: string[];
+    changed?: boolean;
+    removesFile?: boolean;
 }
 
+/** The state of a file before one save. */
+export interface SavedVersion {
+    id: number;
+    file: string;
+    alias: string;
+    change: 'add' | 'edit' | 'rename' | 'delete' | 'restore';
+    savedAt: number;
+}
+
+export type ReviewMode = 'edit' | 'delete' | 'restore';
+
 export interface SaveResult {
+    version: number;
     backup: string | null;
     workspacePending: boolean;
     report: HostReport;

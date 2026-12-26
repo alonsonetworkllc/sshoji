@@ -360,6 +360,26 @@ pub(super) fn header(change: &patch::Change) -> Result<Vec<String>, EditError> {
     }
 }
 
+/// Compare two whole files. Line endings are drawn only when the diff would otherwise hide them.
+pub(super) fn compare(before: &str, after: &str) -> Result<Vec<DiffLine>, EditError> {
+    if before == after {
+        return Err(EditError::NoChanges);
+    }
+    let crlf = |text: &str| text.contains("\r\n");
+    let bare = |text: &str| {
+        text.split_inclusive('\n')
+            .any(|line| line.ends_with('\n') && !line.ends_with("\r\n"))
+    };
+    if !(crlf(before) && bare(after) || bare(before) && crlf(after)) {
+        match diff(before, after, 1) {
+            Err(EditError::NoChanges) => (),
+            result => return result,
+        }
+    }
+    let draw = |text: &str| text.replace('\r', "␍").replace('\n', "␊\n");
+    diff(&draw(before), &draw(after), 1)
+}
+
 fn diff(before: &str, after: &str, line: usize) -> Result<Vec<DiffLine>, EditError> {
     let old = before.lines().count();
     let new = after.lines().count();

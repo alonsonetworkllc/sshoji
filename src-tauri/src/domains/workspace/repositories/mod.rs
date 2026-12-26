@@ -8,6 +8,7 @@ use crate::clients::sqlite;
 pub mod key_folder;
 pub mod machine;
 pub mod settings;
+pub mod version;
 
 impl From<Error> for WorkspaceError {
     fn from(error: Error) -> Self {

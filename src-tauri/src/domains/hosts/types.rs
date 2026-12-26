@@ -137,6 +137,8 @@ pub enum EditError {
     WorkspaceUnavailable,
     NoChanges,
     Limit,
+    BackupUnavailable,
+    Incomplete,
 }
 
 #[derive(Deserialize)]
@@ -178,19 +180,28 @@ pub struct DiffLine {
     pub text: String,
 }
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HostPreview {
     pub id: String,
     pub file: String,
     pub line: usize,
     pub diff: Vec<DiffLine>,
     pub earlier: Vec<String>,
+    /// The file is no longer what the save being undone wrote.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub changed: bool,
+    /// The file did not exist before the save being undone.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub removes_file: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveResult {
     pub workspace_pending: bool,
+    /// Identifies the state before this save, so it can be undone.
+    pub version: i64,
     pub backup: Option<String>,
     pub report: HostReport,
 }

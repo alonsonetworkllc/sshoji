@@ -1,6 +1,14 @@
 import { attempt } from '@logosdx/utils';
 import { invoke } from '@tauri-apps/api/core';
-import type { BlockRequest, BlockView, EditorSession, HostPreview, HostReport, SaveResult } from '@/app/hosts/types';
+import type {
+    BlockRequest,
+    BlockView,
+    EditorSession,
+    HostPreview,
+    HostReport,
+    SavedVersion,
+    SaveResult,
+} from '@/app/hosts/types';
 
 export type ReadFailure = 'homeUnavailable' | 'readFailed' | 'failed';
 
@@ -34,6 +42,16 @@ export function previewHost(session: EditorSession) {
 
 export function previewDeleteHost(session: BlockRequest) {
     return edit<HostPreview>('preview_delete_host', { session });
+}
+
+export function previewRestore(version: number) {
+    return edit<HostPreview>('preview_restore', { version });
+}
+
+export async function readVersions(): Promise<SavedVersion[] | null> {
+    const [versions] = await attempt(() => invoke<SavedVersion[]>('read_versions'));
+
+    return versions;
 }
 
 export function saveHost(id: string) {

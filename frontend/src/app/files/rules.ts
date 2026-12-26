@@ -76,9 +76,3 @@ export function formatSize(bytes: number, locale: string) {
         maximumFractionDigits: 1,
     }).format(bytes / 1000 ** step);
 }
-
-export function formatDate(seconds: number | null, locale: string) {
-    if (seconds === null) return '';
-
-    return new Date(seconds * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-}

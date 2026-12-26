@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
 use std::fs::{File, Metadata, TryLockError};
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind, Read, Write};
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::path::{Component, Path};
 
@@ -12,12 +12,14 @@ use rustix::io::Errno;
 use rustix::process::geteuid;
 use uuid::Uuid;
 
-use super::super::{Directory, FileId};
-use super::EditError::{Stale, Unsafe, WriteFailed};
+use super::super::{BYTE_LIMIT, Directory, FileId, decode};
+use super::EditError::{BackupUnavailable, Stale, Unsafe, WriteFailed};
 use super::{EditError, Source};
 
 #[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 pub(crate) mod private;
+
+const BACKUPS: &str = "~/.sshui/backups/";
 
 fn path_error(error: io::Error) -> EditError {
     match error.kind() {
@@ -189,6 +191,31 @@ pub fn check(home: &Path, source: &Source) -> Result<(), EditError> {
     Ok(())
 }
 
+/// Read one recorded copy, refusing links and anything another user could have changed.
+pub fn read_copy(home: &Path, label: &str) -> Result<String, EditError> {
+    let (folder, name) = label
+        .strip_prefix(BACKUPS)
+        .and_then(|path| path.split_once('/'))
+        .filter(|(_, name)| !name.contains('/'))
+        .ok_or(BackupUnavailable)?;
+    let read = || {
+        let copies = backups(&open_home(home)?, false)?.ok_or(Stale)?;
+        let copies = child(&copies, folder, false, true)?.ok_or(Stale)?;
+        let (file, _) = copies.file(name.as_ref()).map_err(path_error)?;
+        protected(&file, true)?;
+        let mut bytes = Vec::new();
+        file.take(BYTE_LIMIT as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(path_error)?;
+        Ok::<_, EditError>(bytes)
+    };
+    read()
+        .ok()
+        .filter(|bytes| bytes.len() <= BYTE_LIMIT)
+        .and_then(decode)
+        .ok_or(BackupUnavailable)
+}
+
 struct Pending {
     dir: Directory,
     name: String,
@@ -248,11 +275,13 @@ impl Drop for Pending {
 }
 
 /// Commit one reviewed source, returning the location of its private original.
+/// No text removes the file. `record` learns that location before the source changes and can refuse.
 pub fn replace(
     home: &Path,
     source: &Source,
     alias: &str,
-    text: &str,
+    text: Option<&str>,
+    record: impl FnOnce(Option<&str>) -> Result<(), EditError>,
 ) -> Result<Option<String>, EditError> {
     let folder = folder(alias);
     let root = open_home(home)?;
@@ -274,12 +303,23 @@ pub fn replace(
     } else {
         None
     };
-    let mut staged = Pending::create(dir, format!(".sshui-{}.tmp", Uuid::new_v4()), text)?;
+    let mut staged = text
+        .map(|text| {
+            Pending::create(dir, format!(".sshui-{}.tmp", Uuid::new_v4()), text)
+                .map(|staged| (staged, text))
+        })
+        .transpose()?;
+    let label = backup
+        .as_ref()
+        .map(|copy| format!("{BACKUPS}{folder}/{}", copy.name));
+    record(label.as_deref())?;
 
     if let Some(copy) = &backup {
         verify_bytes(&copy.file, &source.text)?;
     }
-    verify_bytes(&staged.file, text)?;
+    if let Some((staged, text)) = &staged {
+        verify_bytes(&staged.file, text)?;
+    }
     if let Some(file) = &original {
         verify_bytes(file, &source.text)?;
     }
@@ -292,21 +332,28 @@ pub fn replace(
         copy.verify(&copies, &source.text)?;
     }
     let parent = target(&current, source, false)?.ok_or(Stale)?;
-    staged.verify(&parent, text)?;
+    if let Some((staged, text)) = &staged {
+        staged.verify(&parent, text)?;
+    }
     named_file(&parent, name, source.id, &source.text, false)?;
-    let flags = if source.id.is_none() {
-        RenameFlags::NOREPLACE
-    } else {
-        RenameFlags::empty()
-    };
-    let fd = &staged.dir.0;
-    renameat_with(fd, staged.name.as_str(), fd, name, flags).map_err(|error| match error {
+    let failed = |error| match error {
         Errno::EXIST | Errno::NOENT => Stale,
         _ => WriteFailed,
-    })?;
-    staged.keep = true;
-    Ok(backup.as_mut().map(|copy| {
+    };
+    if let Some((staged, _)) = &mut staged {
+        let flags = if source.id.is_none() {
+            RenameFlags::NOREPLACE
+        } else {
+            RenameFlags::empty()
+        };
+        let fd = &staged.dir.0;
+        renameat_with(fd, staged.name.as_str(), fd, name, flags).map_err(failed)?;
+        staged.keep = true;
+    } else {
+        unlinkat(&parent.0, name, AtFlags::empty()).map_err(failed)?;
+    }
+    if let Some(copy) = &mut backup {
         copy.keep = true;
-        format!("~/.sshui/backups/{folder}/{}", copy.name)
-    }))
+    }
+    Ok(label)
 }

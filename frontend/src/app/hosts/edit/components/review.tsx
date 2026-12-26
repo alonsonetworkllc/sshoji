@@ -1,6 +1,6 @@
 import * as m from 'motion/react-m';
 import { Changes } from '@/app/hosts/edit/components/changes';
-import type { HostPreview } from '@/app/hosts/types';
+import type { HostPreview, ReviewMode } from '@/app/hosts/types';
 import type { useEditHost } from '../use-edit-host';
 import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { Callout } from '@/components/ui/callout/callout';
@@ -13,18 +13,26 @@ import './review.scss';
 interface Props {
     editor: ReturnType<typeof useEditHost>;
     preview: HostPreview | null;
-    deleting?: boolean;
+    mode?: ReviewMode;
 }
 
-export function Review({ editor, preview, deleting = false }: Props) {
+export function Review({ editor, preview, mode = 'edit' }: Props) {
     const { t } = useLocalize();
     const { saving, save, reviewTrigger, error } = editor;
     const back = preview ? editor.back : editor.cancel;
+    const deleting = mode === 'delete';
+    const restoring = mode === 'restore';
+
+    let message = error && t(`editor.errors.${error}`);
+
+    if (error === 'stale') message = t(restoring ? 'editor.restoreChanged' : 'editor.deleteChanged');
+
+    if (error === 'noChanges' && restoring) message = t('editor.restoreSame');
 
     return (
         <ActionDialog
             className="review"
-            title={t(deleting ? 'organize.deleteHost' : 'editor.review')}
+            title={t(`editor.reviews.${mode}`)}
             busy={saving}
             aria-busy={saving || editor.previewing}
             close={back}
@@ -34,15 +42,13 @@ export function Review({ editor, preview, deleting = false }: Props) {
         >
             <div className="content">
                 {editor.impact && <Callout>{t(editor.impact)}</Callout>}
-                {preview && <Changes preview={preview} deleting={deleting} />}
+                {preview && <Changes preview={preview} mode={mode} />}
                 {!preview && !error && <p role="status">{t('editor.previewing')}</p>}
-                {!preview && error && (
-                    <p role="alert">{t(error === 'stale' ? 'editor.deleteChanged' : `editor.errors.${error}`)}</p>
-                )}
+                {!preview && message && <p role="alert">{message}</p>}
             </div>
             <FormActions>
                 <m.button type="button" className="back" disabled={saving} onClick={back} {...press}>
-                    {t(deleting ? 'app.cancel' : 'editor.back')}
+                    {t(mode === 'edit' ? 'editor.back' : 'app.cancel')}
                 </m.button>
                 {preview && deleting && (
                     <m.button
@@ -63,7 +69,8 @@ export function Review({ editor, preview, deleting = false }: Props) {
                         disabled={saving}
                         onClick={() => save(preview.id)}
                     >
-                        {t(saving ? 'editor.saving' : 'editor.save')}
+                        {saving && t('editor.saving')}
+                        {!saving && t(restoring ? 'editor.restore' : 'editor.save')}
                     </ShortcutButton>
                 )}
             </FormActions>

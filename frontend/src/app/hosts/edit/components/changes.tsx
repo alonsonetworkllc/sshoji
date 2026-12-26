@@ -1,20 +1,27 @@
 import { FileText } from 'lucide-react';
-import type { HostPreview } from '@/app/hosts/types';
+import type { HostPreview, ReviewMode } from '@/app/hosts/types';
 import { Callout } from '@/components/ui/callout/callout';
 import { useLocalize } from '@/core/providers';
 
-export function Changes({ preview, deleting }: { preview: HostPreview; deleting?: boolean }) {
+interface Props {
+    preview: HostPreview;
+    mode: ReviewMode;
+}
+
+export function Changes({ preview, mode }: Props) {
     const { t } = useLocalize();
 
     return (
         <>
             <p className="location">
                 <FileText aria-hidden="true" />
-                {t(deleting ? 'editor.deletion' : 'editor.location')}
+                {t(`editor.locations.${mode}`)}
                 <code dir="ltr">
                     {preview.file}:{preview.line}
                 </code>
             </p>
+            {preview.removesFile && <Callout>{t('editor.restoreRemoves')}</Callout>}
+            {preview.changed && <Callout>{t('editor.restoreLater')}</Callout>}
             {preview.earlier.length > 0 && (
                 <Callout>
                     <p>{t('editor.earlier')}</p>

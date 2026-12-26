@@ -12,7 +12,7 @@ Users can view and edit existing SSH configurations and create new ones. They ca
 
 Users can edit a whole `Host` block, including `Host *`. The **All directives** dialog shows each setting, explains its effect and lets users enter a value without adding a field first. Applied settings appear in the host view and editor.
 
-When users save, they review the file diff in a dialog over their draft.
+When users save, they review the file diff in a dialog over their draft. They can undo a saved change by restoring the backup made before it.
 
 Deleting a host declaration requires review. `Host *` applies to all hosts. An identity file in the inspector opens the key or can be replaced, not edited as free text.
 

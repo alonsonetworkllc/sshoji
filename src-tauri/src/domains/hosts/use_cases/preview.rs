@@ -1,12 +1,16 @@
 use std::path::Path;
 use std::sync::Mutex;
 
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::super::types::{
     BlockSession, BlockView, EditError, HostBlock, HostPreview, HostReport, Kind, Source,
 };
 use super::{block, patch, read};
+use crate::domains::hosts::repositories::config::write;
+use crate::domains::workspace::types::{Change, WorkspaceError};
+use crate::domains::workspace::use_cases::versions;
 
 // Only a single-use ID can authorize the exact replacement held here.
 #[derive(Default)]
@@ -18,7 +22,10 @@ pub(super) struct Pending {
     pub source: Source,
     pub rename: Option<(usize, Vec<String>)>,
     pub alias: String,
-    pub text: String,
+    pub change: Change,
+    pub restores: Option<i64>,
+    /// None removes the file.
+    pub text: Option<String>,
 }
 
 fn select<'a>(
@@ -77,7 +84,7 @@ pub fn delete(
         file: target.file.clone(),
         line: change.line,
         diff: change.diff,
-        earlier: Vec::new(),
+        ..HostPreview::default()
     };
     *pending = Some(Pending {
         id: preview.id.clone(),
@@ -85,7 +92,66 @@ pub fn delete(
         revision: report.revision,
         source: report.sources.swap_remove(index),
         rename: None,
-        text: change.text,
+        change: Change::Delete,
+        restores: None,
+        text: Some(change.text),
+    });
+    Ok(preview)
+}
+
+/// Preview the whole file as it was before one recorded save, against what it holds now.
+pub fn restore(
+    home: &Path,
+    data: Option<&Path>,
+    reviews: &Reviews,
+    id: i64,
+) -> Result<HostPreview, EditError> {
+    let mut pending = reviews.0.lock().map_err(|_| EditError::Unsafe)?;
+    *pending = None;
+    let data = data.ok_or(EditError::WorkspaceUnavailable)?;
+    let version = versions::find(data, id).map_err(|error| match error {
+        WorkspaceError::Stale => EditError::BackupUnavailable,
+        _ => EditError::WorkspaceUnavailable,
+    })?;
+    let mut report = read::execute(home);
+    if !report.diagnostics.is_empty() {
+        return Err(EditError::ReadOnly);
+    }
+    let index = report
+        .sources
+        .iter()
+        .position(|source| source.label() == version.file)
+        .ok_or(EditError::ReadOnly)?;
+    let source = &report.sources[index];
+    write::check(home, source)?;
+    let text = version
+        .backup
+        .map(|label| write::read_copy(home, &label))
+        .transpose()?;
+    let after = text.as_deref().unwrap_or_default();
+    let diff = block::compare(&source.text, after)?;
+    // Saves need a complete read, so an incomplete result could not be undone.
+    if !read::complete(home, source, after) {
+        return Err(EditError::Incomplete);
+    }
+    let preview = HostPreview {
+        id: Uuid::new_v4().to_string(),
+        file: version.file,
+        line: diff.first().map_or(1, |line| line.line),
+        diff,
+        earlier: Vec::new(),
+        changed: Sha256::digest(&source.text)[..] != version.after[..],
+        removes_file: text.is_none(),
+    };
+    *pending = Some(Pending {
+        id: preview.id.clone(),
+        alias: version.alias,
+        revision: report.revision,
+        source: report.sources.swap_remove(index),
+        rename: None,
+        change: Change::Restore,
+        restores: Some(id),
+        text,
     });
     Ok(preview)
 }
@@ -167,17 +233,25 @@ pub fn execute(
             })
             .map(|block| format!("{}:{}", block.file, block.line))
             .collect(),
+        ..HostPreview::default()
     };
+    let rename = session
+        .row
+        .filter(|&row| report.blocks[row].aliases != aliases)
+        .map(|row| (row, aliases));
     *pending = Some(Pending {
         id: preview.id.clone(),
         revision: report.revision,
         alias,
-        rename: session
-            .row
-            .filter(|&row| report.blocks[row].aliases != aliases)
-            .map(|row| (row, aliases)),
+        change: match (session.row, &rename) {
+            (None, _) => Change::Add,
+            (_, Some(_)) => Change::Rename,
+            _ => Change::Edit,
+        },
+        rename,
+        restores: None,
         source: report.sources.swap_remove(index),
-        text: change.text,
+        text: Some(change.text),
     });
     Ok(preview)
 }

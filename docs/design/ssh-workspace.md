@@ -103,7 +103,11 @@ flowchart TD
     G -->|Success| H["Read both views again"]
 ```
 
-The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original as a numbered copy in the host's folder, such as `~/.sshui/backups/work/3.conf`, outside the include tree. The save confirmation shows the backup path. To undo a change, compare that backup with the current file and restore the desired lines.
+The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original as a numbered copy in the host's folder, such as `~/.sshui/backups/work/3.conf`, outside the include tree. The save confirmation shows the backup path and **Undo**.
+
+**Undo** and **Earlier versions** put a whole file back as it was before a save. **Earlier versions** lists the last 100 saves, so undo also works after a restart. Both show the diff against the current file and need approval like any other save. The review says when the file changed after that save, because restoring also undoes those changes. If the save created the file, restoring removes it. A restore is itself a save with a backup, so it can be undone.
+
+The interface sends a version ID, never a path. SSHUI records each backup in the workspace database just before it replaces the file. It refuses a backup that is missing, is a link or can be changed by another user, and a version that would leave the configuration incomplete. Backup files are never deleted, including those of saves that have left the list.
 
 ### Organize machines
 
@@ -124,6 +128,8 @@ erDiagram
     MACHINE ||--o| PENDING_RENAME : awaits
     MACHINE ||--o{ MEMBERSHIP : participates_in
     MACHINE ||--o{ PORT_FORWARD : is_reached_through
+    SAVED_VERSION ||--o{ VERSION_LINK : remembers
+    SAVED_VERSION ||--o| PENDING_RESTORE : awaits
     GROUP_NAME ||--o{ MEMBERSHIP : includes
     GROUP_NAME ||--o{ KEY_MEMBERSHIP : includes
     KEY_METADATA ||--o{ KEY_MEMBERSHIP : participates_in
@@ -131,7 +137,7 @@ erDiagram
 
 Give each annotated or grouped machine a stable local identity independent of file position and destination. Store an optional description and icon on that identity. Number annotations within their machine. Retain the link through an in-app rename. Never infer a match from a shared destination. If the link becomes ambiguous, hold the metadata for explicit reassignment.
 
-A database transaction cannot commit a file replacement. Record the pending association before a rename and reconcile it against the saved source on restart. If SQLite is unavailable, keep readable hosts visible and block changes requiring metadata reconciliation until recovery. Never report both stores saved when only one succeeded.
+A database transaction cannot commit a file replacement. Record the pending association before a rename and reconcile it against the saved source on restart. Each saved version also remembers which machine each alias belonged to. A restore records itself the same way and, once the file holds the restored text, returns those machines to their aliases. If SQLite is unavailable, keep readable hosts visible and block changes requiring metadata reconciliation until recovery. Never report both stores saved when only one succeeded.
 
 ### Discover and assign keys
 

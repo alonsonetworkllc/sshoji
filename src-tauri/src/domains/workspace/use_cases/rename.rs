@@ -6,9 +6,10 @@ use sha2::{Digest, Sha256};
 
 use super::super::repositories::{machine, transaction};
 use super::super::types::WorkspaceError;
+use super::versions;
 use crate::domains::hosts::types::{HostReport, Kind, Status};
 
-type Aliases<'a> = HashMap<String, Option<(&'a str, &'a str)>>;
+pub(super) type Aliases<'a> = HashMap<String, Option<(&'a str, &'a str)>>;
 
 fn literal(alias: &str) -> bool {
     !alias.is_empty() && !alias.starts_with('!') && !alias.contains(['*', '?'])
@@ -89,6 +90,7 @@ fn synchronize(
     mut entries: Aliases<'_>,
     tx: &Transaction<'_>,
 ) -> Result<(), WorkspaceError> {
+    versions::relink(report, &entries, tx)?;
     for binding in machine::bindings(tx)? {
         let mut expected = Some(binding.alias.as_str());
         if let Some(pending) = &binding.pending {

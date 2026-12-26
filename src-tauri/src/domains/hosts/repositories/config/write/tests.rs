@@ -4,10 +4,19 @@ use std::path::Path;
 
 use tempfile::{TempDir, tempdir};
 
-use super::{EditError, Source, check, replace};
+use super::{EditError, Source, check};
 
 const ORIGINAL: &str = "# original\r\nHost old\r\n";
 const CHANGED: &str = "# original\r\nHost new\r\n";
+
+fn replace(
+    home: &Path,
+    source: &Source,
+    alias: &str,
+    text: &str,
+) -> Result<Option<String>, EditError> {
+    super::replace(home, source, alias, Some(text), |_| Ok(()))
+}
 
 fn missing() -> Source {
     Source {
@@ -272,4 +281,29 @@ fn accepts_the_home_delete_denial_but_refuses_extended_grants() {
         replace(home.path(), &source, "fixture", CHANGED),
         Err(EditError::Unsafe)
     );
+}
+
+#[test]
+fn a_refused_record_or_a_change_during_it_keeps_the_file_and_no_copy() {
+    let (home, source) = fixture("config");
+    let config = home.path().join(".ssh/config");
+    let copies = home.path().join(".sshui/backups/fixture");
+    for text in [Some(CHANGED), None] {
+        let refused = super::replace(home.path(), &source, "fixture", text, |label| {
+            assert_eq!(label, Some("~/.sshui/backups/fixture/1.conf"));
+            Err(EditError::WorkspaceUnavailable)
+        });
+        assert_eq!(refused, Err(EditError::WorkspaceUnavailable));
+        assert_eq!(fs::read_to_string(&config).unwrap(), ORIGINAL);
+
+        let changed = super::replace(home.path(), &source, "fixture", text, |_| {
+            fs::write(&config, CHANGED).unwrap();
+            Ok(())
+        });
+        assert_eq!(changed, Err(EditError::Stale));
+        assert_eq!(fs::read_to_string(&config).unwrap(), CHANGED);
+        assert_eq!(fs::read_dir(&copies).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(home.path().join(".ssh")).unwrap().count(), 1);
+        fs::write(&config, ORIGINAL).unwrap();
+    }
 }

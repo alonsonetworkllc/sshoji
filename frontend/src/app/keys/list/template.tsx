@@ -70,6 +70,7 @@ export function KeyList(props: KeyListProps) {
                         onChoose={choose}
                     />
                 </SectionHeader>
+                {!session && props.notice}
                 {picker === 'failed' && <p role="alert">{t('keys.chooseFailed')}</p>}
                 {inventory === undefined && <p role="status">{t('keys.loading')}</p>}
                 {inventory === null && <p role="alert">{t('keys.failed')}</p>}

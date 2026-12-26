@@ -1,6 +1,7 @@
 import { Folder, KeyRound, PanelLeft, Server } from 'lucide-react';
 import { useState } from 'react';
 import { Files } from '@/app/files/template';
+import { SavedNotice } from '@/app/hosts/list/components/saved-notice';
 import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
@@ -140,6 +141,7 @@ export function Workspace() {
                                 refreshing={refreshing}
                                 onReload={hosts.reload}
                                 onSaved={hosts.saved}
+                                notice={<SavedNotice hosts={hosts} disabled={editing || saving} />}
                                 editing={!!hosts.session || hosts.organization.editing}
                                 onEditingChange={setEditingKey}
                             />

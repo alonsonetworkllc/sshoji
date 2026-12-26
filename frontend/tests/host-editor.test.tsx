@@ -96,7 +96,12 @@ it('never offers a normal edit when preparing a deletion fails', async () => {
     expect(invoke).toHaveBeenCalledTimes(1);
 });
 it('saves a deletion only after approval of its preview', async () => {
-    const result: SaveResult = { backup: '~/.sshui/backups/config', workspacePending: false, report: reloaded };
+    const result: SaveResult = {
+        backup: '~/.sshui/backups/config',
+        version: 1,
+        workspacePending: false,
+        report: reloaded,
+    };
     const invoke = vi.fn((command: string) => (command === 'save_host' ? result : preview));
     mockIPC(invoke);
     const { user, onSaved } = openEditor({ ...session, delete: true });
@@ -317,6 +322,7 @@ it('previews identities in the chosen order without moving the wrong entry at ei
 
 it('retains a stale draft, requires a new review and saves only the newly approved diff', async () => {
     const saved: SaveResult = {
+        version: 1,
         workspacePending: false,
         backup: '~/.ssh/backup',
         report: { ...reloaded, revision: 'committed' },

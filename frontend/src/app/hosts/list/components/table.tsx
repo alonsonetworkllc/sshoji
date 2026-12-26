@@ -49,7 +49,8 @@ export function HostTable({
     const { report, session, reset, forwards } = hosts;
     const { settings } = hosts.settings;
     const { local, editing, saving } = hosts.organization;
-    const selected = session?.row;
+    // Null while a new host is being added.
+    const selected = session?.restore ? undefined : session?.row;
     const { t } = useLocalize();
 
     const { hostSort, sortReversed } = settings ?? { hostSort: 'config', sortReversed: false };
@@ -129,10 +130,10 @@ export function HostTable({
             selectedId={selectedHost}
             request={request}
             onSelect={onSelect}
-            locked={editing || session?.row === null}
+            locked={editing || selected === null}
             detailOverrideLabel={t('editor.create')}
             detailOverride={
-                session?.row === null && report ? (
+                selected === null && report ? (
                     <Inspector
                         report={report}
                         hosts={hosts}

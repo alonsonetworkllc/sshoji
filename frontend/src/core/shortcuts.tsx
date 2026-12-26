@@ -13,6 +13,7 @@ export interface Shortcuts {
     cancel: Keypress;
     new: Keypress;
     reload: Keypress;
+    undo: Keypress;
     back: Keypress;
     forward: Keypress;
 }
@@ -22,15 +23,17 @@ interface Binding {
     matches: (event: KeyboardEvent) => boolean;
 }
 
+function inText(target: EventTarget | null) {
+    return target instanceof Element && !!target.closest('input, textarea, [contenteditable="true"]');
+}
+
 /** Command with a bracket or Option with an arrow. In text, Option with an arrow moves by word. */
 function travels({ key, metaKey, ctrlKey, altKey, shiftKey, target }: KeyboardEvent, bracket: string, arrow: string) {
     if (ctrlKey || shiftKey) return false;
 
     if (metaKey) return !altKey && key === bracket;
 
-    const typing = target instanceof Element && target.closest('input, textarea, [contenteditable="true"]');
-
-    return altKey && key === arrow && !typing;
+    return altKey && key === arrow && !inText(target);
 }
 
 function command({ key, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent, letter: string) {
@@ -49,6 +52,11 @@ export const bindings: Record<keyof Shortcuts, Binding> = {
     reload: {
         keys: 'Meta+R Control+R',
         matches: (event) => command(event, 'r'),
+    },
+    undo: {
+        keys: 'Meta+Z Control+Z',
+        // Text fields keep their own undo.
+        matches: (event) => command(event, 'z') && !inText(event.target),
     },
     cancel: {
         keys: 'Escape',
@@ -126,6 +134,8 @@ function onKeyDown(event: KeyboardEvent) {
 
         if (!event.repeat) send(name, target);
     }
+
+    if (bindings.undo.matches(event) && !menu && !event.repeat && send('undo', target)) event.preventDefault();
 
     // Open dialogs and menus close themselves on Escape.
     if (!bindings.cancel.matches(event) || event.repeat) return;

@@ -1,4 +1,5 @@
-import { formatDate, formatSize, modeOf } from '@/app/files/rules';
+import { formatDate } from '@/shared/format-date';
+import { formatSize, modeOf } from '@/app/files/rules';
 import type { FileEntry } from '@/app/files/types';
 import { Hint } from '@/components/ui/tooltip/hint';
 import { useLocalize } from '@/core/providers';

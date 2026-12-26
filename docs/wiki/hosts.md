@@ -51,6 +51,17 @@ SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and u
 
 **Delete host** uses `preview_delete_host` for a writable block with a single literal alias. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
 
+### Undoing a save
+
+`write::replace` records each save through `versions::record` after the backup exists and before the file changes. The record holds the backup path, a hash of the new text and the machine attached to each alias. **Undo** in the save confirmation (Cmd+Z or Ctrl+Z outside text fields) and **Earlier versions** both send a version ID to `preview_restore`. It compares the whole file with its backup and returns an ordinary preview for `save_host`. A diff that differs only in line endings shows them as `␍` and `␊`.
+
+- `changed` means the file no longer holds what that save wrote.
+- `removesFile` means the save created the file, so restoring deletes it after backing it up.
+- `backupUnavailable` means the backup is missing, unsafe or not a configuration. `incomplete` means the restored text would leave the config with diagnostics.
+- If replacement fails, the record is removed.
+
+[Workspace](workspace.md) returns local details to the restored aliases.
+
 ## Where it lives
 
 | Path | Responsibility |
@@ -58,19 +69,21 @@ SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and u
 | [`frontend/src/app/hosts/list/`](../../frontend/src/app/hosts/list) | Show declarations, match aliases to local details and retain the original row. |
 | [`frontend/src/app/hosts/list/use-config-polling.ts`](../../frontend/src/app/hosts/list/use-config-polling.ts) | Pick up changes made outside the app and decide when to pause. |
 | [`frontend/src/app/hosts/edit/machine.ts`](../../frontend/src/app/hosts/edit/machine.ts) | Manage the draft, review, approval and conflict recovery. |
+| [`frontend/src/app/hosts/versions/`](../../frontend/src/app/hosts/versions) | List earlier versions and open one for review. |
 | [`frontend/src/app/hosts/directives/`](../../frontend/src/app/hosts/directives) | Keep directive controls and block text in sync. |
 | [`frontend/src/app/hosts/api.ts`](../../frontend/src/app/hosts/api.ts) | Invoke desktop commands and locate a stale target in a fresh report. |
 | [`src-tauri/src/domains/hosts/use_cases/read.rs`](../../src-tauri/src/domains/hosts/use_cases/read.rs) | Expand includes, record diagnostics and determine edit restrictions and revision. |
 | [`src-tauri/src/domains/hosts/use_cases/preview.rs`](../../src-tauri/src/domains/hosts/use_cases/preview.rs) | Resolve the target and retain proposed file contents for approval. `draft` builds the same contents in memory for a connection test. |
 | [`src-tauri/src/domains/hosts/use_cases/block.rs`](../../src-tauri/src/domains/hosts/use_cases/block.rs), [`src-tauri/src/domains/hosts/use_cases/patch.rs`](../../src-tauri/src/domains/hosts/use_cases/patch.rs) | Validate edits, check alias collisions and build the replacement text and diff. |
 | [`src-tauri/src/domains/hosts/use_cases/save.rs`](../../src-tauri/src/domains/hosts/use_cases/save.rs) | Recheck sources and coordinate replacement with alias changes. |
+| [`src-tauri/src/domains/hosts/version_tests.rs`](../../src-tauri/src/domains/hosts/version_tests.rs) | Cover undo after each kind of save, outside changes, unsafe backups and interrupted restores. |
 | [`src-tauri/src/domains/hosts/repositories/config/`](../../src-tauri/src/domains/hosts/repositories/config) | Check file safety, back up originals and install staged files. |
 
 ## Constraints
 
 - An incomplete read leaves readable rows visible but blocks writes. A missing main config can become a private file on first approval. An inaccessible or malformed config is not empty.
 - Global and conditional sections, blocks containing `Include` and files included repeatedly are read-only. Block text cannot introduce another `Host`, `Match` or `Include`.
-- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshui/backups/work/3.conf`. Each copy holds the whole file as it was before the save.
+- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshui/backups/work/3.conf`. Each copy holds the whole file as it was before the save. Copies are never deleted. Only the last 100 saves are listed, and copies made before SSHUI recorded versions are not.
 - On other platforms, including Windows, hosts can be viewed but not created, edited or deleted.
 
 ## Coupling
@@ -79,4 +92,4 @@ SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and u
 - [Connections](connections.md) receives the report revision and original row from the inspector for a single literal alias, not a shared header or pattern. For unsaved edits, it receives the edit session and reads the result through `preview::draft`.
 - [Files](files.md) sends the report revision and original row to open a host. It offers the same single literal aliases.
 - [Keys](keys.md) supplies the inventory for opening or replacing an identity in the inspector. Removing an assignment does not delete the key. Keys reuses the host editor, review and save result to assign or remove a key, and links keys to hosts by report revision and row.
-- [Workspace](workspace.md) owns local details per alias. Hosts remain visible without workspace storage, but saving requires workspace access. `workspacePending` means the file was saved but the alias rename still needs reconciliation.
+- [Workspace](workspace.md) owns local details per alias. Hosts remain visible without workspace storage, but saving requires workspace access. `workspacePending` means the file was saved but a rename or restore still needs reconciliation.

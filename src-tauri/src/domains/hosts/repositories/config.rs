@@ -45,6 +45,15 @@ pub struct Expansion {
     pub unreadable: bool,
 }
 
+/// Accept only text that can be a configuration and holds no private key.
+fn decode(bytes: Vec<u8>) -> Option<String> {
+    String::from_utf8(bytes).ok().filter(|text| {
+        !text.contains('\0')
+            && !text.contains("PRIVATE KEY-----")
+            && !text.starts_with("PuTTY-User-Key-File-")
+    })
+}
+
 impl Config {
     pub fn open(home: &Path) -> io::Result<Self> {
         if !home.is_absolute() {
@@ -79,13 +88,7 @@ impl Config {
             return Err(Failure::Problem(Code::Limit));
         }
         self.bytes_left -= count;
-        let text = String::from_utf8(bytes).map_err(|_| Failure::Problem(Code::Malformed))?;
-        if text.contains('\0')
-            || text.contains("PRIVATE KEY-----")
-            || text.starts_with("PuTTY-User-Key-File-")
-        {
-            return Err(Failure::Problem(Code::Malformed));
-        }
+        let text = decode(bytes).ok_or(Failure::Problem(Code::Malformed))?;
         Ok((id, text))
     }
 

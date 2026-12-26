@@ -1,5 +1,5 @@
 import { clearMocks } from '@tauri-apps/api/mocks';
-import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -180,10 +180,17 @@ it('clears the save confirmation by itself', () => {
         mockIPC(() => new Promise(() => {}));
         const { result } = renderHook(useHostList, { wrapper: Providers });
 
-        act(() => result.current.saved({ report, backup: '~/.sshui/backups/work/1.conf', workspacePending: true }));
-        expect(result.current.backup).toBe('~/.sshui/backups/work/1.conf');
+        act(() =>
+            result.current.saved({
+                report,
+                backup: '~/.sshui/backups/work/1.conf',
+                version: 1,
+                workspacePending: true,
+            }),
+        );
+        expect(result.current.notice?.backup).toBe('~/.sshui/backups/work/1.conf');
         act(() => vi.advanceTimersByTime(10_000));
-        expect(result.current.backup).toBeUndefined();
+        expect(result.current.notice).toBeUndefined();
         expect(result.current.pending).toBe(true);
     } finally {
         vi.useRealTimers();
@@ -1198,4 +1205,123 @@ it('keeps valid rows when some lines are malformed and never shows a raw IPC err
     expect(await screen.findByText('Could not load hosts')).toBeDefined();
     expect(screen.queryByText(/sensitive error details/)).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
+});
+
+const version = { id: 7, file, alias: 'reports', change: 'edit', savedAt: 1_700_000_000 };
+
+function mockVersions(answer: (command: string) => unknown = () => undefined) {
+    const calls = vi.fn((command: string, _args?: unknown) => {
+        const given = answer(command);
+
+        if (given !== undefined) return given;
+        if (command === 'read_hosts') return editable;
+        if (command === 'read_workspace') return emptyWorkspace;
+        if (command === 'read_versions') return [version, { ...version, id: 6, alias: 'other', change: 'delete' }];
+        if (command === 'save_host')
+            return { report: editable, version: 8, backup: '~/.sshui/backups/work/2.conf', workspacePending: false };
+        if (command === 'preview_restore')
+            return {
+                id: 'approved',
+                file,
+                line: 9,
+                earlier: [],
+                changed: true,
+                diff: [{ kind: 'add', line: 9, text: '  HostName old.example' }],
+            };
+
+        throw command;
+    });
+
+    mockIPC(calls);
+
+    return calls;
+}
+
+const editable: HostReport = {
+    ...report,
+    diagnostics: [],
+    createReason: null,
+    blocks: report.blocks.map((block) => ({ ...block, readOnly: null })),
+};
+
+it('restores an earlier version only after its changes are approved, and offers to undo that too', async () => {
+    const calls = mockVersions();
+    const user = openHosts();
+    await screen.findByRole('searchbox');
+    await user.click(screen.getByRole('button', { name: 'Earlier versions' }));
+    expect(await screen.findByRole('button', { name: /Before deleting other/ })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: /Before editing reports/ }));
+
+    const review = await screen.findByRole('dialog', { name: 'Restore earlier version' });
+    expect(await within(review).findByText('  HostName old.example', { normalizer: String })).toBeDefined();
+    expect(within(review).getByText(/also undoes the later changes/)).toBeDefined();
+    expect(calls).toHaveBeenCalledWith('preview_restore', { version: 7 });
+    expect(calls.mock.calls.filter(([command]) => command === 'preview_restore')).toHaveLength(1);
+    expect(calls).not.toHaveBeenCalledWith('save_host', expect.anything());
+
+    await user.click(within(review).getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: /Before editing reports/ }));
+    await user.click(await screen.findByRole('button', { name: 'Restore' }));
+    expect(calls).toHaveBeenCalledWith('save_host', { id: 'approved' });
+    expect(await screen.findByText('Earlier version restored.')).toBeDefined();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await screen.findByRole('dialog', { name: 'Restore earlier version' });
+    expect(calls).toHaveBeenLastCalledWith('preview_restore', { version: 8 });
+});
+
+it('undoes a save with the keyboard but leaves undo in a text field alone', async () => {
+    const calls = mockVersions();
+    const user = openHosts();
+    const search = await screen.findByRole('searchbox');
+    await user.click(screen.getByRole('button', { name: 'Earlier versions' }));
+    await user.click(await screen.findByRole('button', { name: /Before editing reports/ }));
+    await user.click(await screen.findByRole('button', { name: 'Restore' }));
+    await screen.findByText('Earlier version restored.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(fireEvent.keyDown(search, { key: 'z', metaKey: true })).toBe(true);
+    expect(calls).not.toHaveBeenCalledWith('preview_restore', { version: 8 });
+    expect(fireEvent.keyDown(document.body, { key: 'z', metaKey: true })).toBe(false);
+    await screen.findByRole('dialog', { name: 'Restore earlier version' });
+    expect(calls).toHaveBeenCalledWith('preview_restore', { version: 8 });
+    expect(fireEvent.keyDown(document.body, { key: 'z', metaKey: true })).toBe(true);
+});
+
+it('explains why a version cannot be restored and says when nothing was restored', async () => {
+    let failure = 'backupUnavailable';
+    mockVersions((command) => {
+        if (command === 'preview_restore' && failure) return Promise.reject(failure);
+        if (command === 'save_host') return Promise.reject('stale');
+
+        return undefined;
+    });
+    const user = openHosts();
+    await screen.findByRole('searchbox');
+    await user.click(screen.getByRole('button', { name: 'Earlier versions' }));
+
+    for (const [error, text] of [
+        ['backupUnavailable', /missing or not safe to read/],
+        ['noChanges', /already matches/],
+    ] satisfies [string, RegExp][]) {
+        failure = error;
+        await user.click(await screen.findByRole('button', { name: /Before editing reports/ }));
+        expect((await screen.findByRole('alert')).textContent).toMatch(text);
+        expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    }
+
+    failure = '';
+    await user.click(await screen.findByRole('button', { name: /Before editing reports/ }));
+    await user.click(await screen.findByRole('button', { name: 'Restore' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Nothing was restored');
+});
+
+it('says when the earlier versions cannot be read', async () => {
+    mockVersions((command) => (command === 'read_versions' ? Promise.reject('failed') : undefined));
+    const user = openHosts();
+    await screen.findByRole('searchbox');
+    await user.click(screen.getByRole('button', { name: 'Earlier versions' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the earlier versions');
 });

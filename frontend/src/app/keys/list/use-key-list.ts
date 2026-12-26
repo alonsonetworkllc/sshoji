@@ -21,6 +21,7 @@ export interface KeyListProps {
     request?: object;
     onSelect?: (id: string, passing: boolean) => void;
     navigation?: ReactNode;
+    notice?: ReactNode;
     onOpenHost?: (block: HostBlock) => void;
     organization?: Organization;
     activeGroup?: string;

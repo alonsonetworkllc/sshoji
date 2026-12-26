@@ -1,4 +1,5 @@
-use crate::domains::{workspace::use_cases::rename, workspace_guard};
+use crate::domains::workspace::use_cases::{rename, versions};
+use crate::domains::workspace_guard;
 use std::path::Path;
 
 use super::super::repositories::config::write;
@@ -23,7 +24,8 @@ pub fn execute(
     if current.revision != review.revision || !current.diagnostics.is_empty() {
         return Err(EditError::Stale);
     }
-    let renamed = review.rename.is_some();
+    let text = review.text.as_deref();
+    let relinks = review.rename.is_some() || review.restores.is_some();
     if let Some((row, aliases)) = review.rename {
         let block = &current.blocks[row];
         rename::prepare(
@@ -33,18 +35,37 @@ pub fn execute(
             &block.aliases,
             &aliases,
             &review.source.text,
-            &review.text,
+            text.unwrap_or_default(),
         )
         .map_err(|_| EditError::WorkspaceUnavailable)?;
     } else {
         // A second replacement would erase the fingerprint needed to recover an interrupted rename.
         rename::reconcile(data, &current).map_err(|_| EditError::WorkspaceUnavailable)?;
     }
-    let replacement = write::replace(home, &review.source, &review.alias, &review.text);
+    let change = versions::NewVersion {
+        file: &review.source.label(),
+        alias: &review.alias,
+        change: review.change,
+        after: text.unwrap_or_default(),
+        restores: review.restores,
+    };
+    let mut version = None;
+    let replacement = write::replace(home, &review.source, &review.alias, text, |backup| {
+        let id = versions::record(data, &change, backup);
+        version = Some(id.map_err(|_| EditError::WorkspaceUnavailable)?);
+        Ok(())
+    });
     let report = read::execute(home);
-    let workspace_pending = renamed && rename::reconcile(data, &report).is_err();
+    let workspace_pending = relinks && rename::reconcile(data, &report).is_err();
+    if replacement.is_err()
+        && let Some(id) = version
+    {
+        // The file did not change, so there is nothing to undo.
+        let _ = versions::forget(data, id);
+    }
     Ok(SaveResult {
         backup: replacement?,
+        version: version.ok_or(EditError::WriteFailed)?,
         report,
         workspace_pending,
     })

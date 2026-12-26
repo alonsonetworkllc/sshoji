@@ -127,7 +127,7 @@ export function useEditHost(props: HostEditorProps) {
         inspecting: waiting || state.matches('inspecting'),
         opening: state.matches('opening'),
         applying: state.matches('applying'),
-        previewing: state.matches('previewing') || state.matches('deleting'),
+        previewing: state.matches('previewing') || state.matches('requesting'),
         saving: state.matches('saving'),
         reloading: state.matches('reloading'),
         needsReload: state.matches('conflict') || state.matches('reloading'),

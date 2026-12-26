@@ -1,0 +1,24 @@
+.saved-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--gutter);
+    background: var(--card);
+    border-bottom: var(--divider);
+
+    > svg {
+        flex: none;
+        color: var(--success);
+    }
+
+    > div {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        font: var(--small);
+        color: var(--muted);
+    }
+}

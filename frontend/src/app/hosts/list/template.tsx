@@ -1,14 +1,15 @@
-import { Check, FileText, Plus, TriangleAlert } from 'lucide-react';
+import { FileText, History, Plus, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { HostEditor } from '@/app/hosts/edit/template';
 import { Organize } from '@/app/workspace/organize/template';
 import { AnimatePresence } from 'motion/react';
-import * as m from 'motion/react-m';
+import { SavedNotice } from '@/app/hosts/list/components/saved-notice';
+import { reviewOnly } from '@/app/hosts/rules';
+import { Versions } from '@/app/hosts/versions/template';
 import { HostTable } from '@/app/hosts/list/components/table';
 import type { useHostList } from '@/app/hosts/list/use-host-list';
 import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
 import type { Inventory } from '@/app/keys/types';
-import { fadeIn, snap } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { useBrowserFocus } from '@/components/templates/data-table/use-browser-focus';
 import { SectionHeader } from '@/components/templates/section-header/section-header';
@@ -43,18 +44,23 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, na
         cancel,
         session,
         saved,
-        backup,
+        restore,
+        browsing,
+        setBrowsing,
         settings,
         connectFailure,
     } = hosts;
 
     const browser = useBrowserFocus(!!session || editing, loading);
-    const standalone = session?.delete ? session : undefined;
+    const standalone = session && reviewOnly(session) ? session : undefined;
     const locked = loading || editingKey || !!session || editing;
 
     return (
         <>
             {standalone && <HostEditor session={standalone} onCancel={cancel} onSaved={saved} />}
+            <AnimatePresence>
+                {browsing && !session && <Versions onRestore={restore} close={() => setBrowsing(false)} />}
+            </AnimatePresence>
             {managing && local && <Organize {...local} machine={null} onClose={() => manage(false)} />}
             <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
                 <SectionHeader
@@ -64,33 +70,22 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, na
                     onReload={reload}
                     disabled={locked}
                 >
+                    {hosts.report && (
+                        <IconButton
+                            label={t('hosts.versions.title')}
+                            onClick={() => setBrowsing(true)}
+                            disabled={locked}
+                        >
+                            <History aria-hidden="true" />
+                        </IconButton>
+                    )}
                     {canCreate && (
                         <IconButton label={t('hosts.newHost')} shortcut="new" onClick={create} disabled={locked}>
                             <Plus aria-hidden="true" />
                         </IconButton>
                     )}
                 </SectionHeader>
-                <AnimatePresence>
-                    {backup !== undefined && (
-                        <m.div
-                            className="notice saved"
-                            role="status"
-                            {...fadeIn}
-                            exit={{ opacity: 0 }}
-                            transition={snap}
-                        >
-                            <Check aria-hidden="true" />
-                            <div>
-                                <strong>{t('hosts.saved')}</strong>
-                                {backup && (
-                                    <p>
-                                        {t('hosts.backup')} <code>{backup}</code>
-                                    </p>
-                                )}
-                            </div>
-                        </m.div>
-                    )}
-                </AnimatePresence>
+                <SavedNotice hosts={hosts} disabled={editingKey || editing} />
                 {pending && !workspace ? (
                     <p role="alert">{t('hosts.pending')}</p>
                 ) : (

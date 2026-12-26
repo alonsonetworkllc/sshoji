@@ -1,4 +1,4 @@
-import type { HostBlock } from '@/app/hosts/types';
+import type { EditorSession, HostBlock } from '@/app/hosts/types';
 import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 
 export function isPattern(alias: string) {
@@ -8,6 +8,11 @@ export function isPattern(alias: string) {
 /** A block for exactly one real host, so it can be tested or deleted. */
 export function isConcrete({ kind, aliases }: HostBlock) {
     return kind === 'host' && aliases.length === 1 && !isPattern(aliases[0]);
+}
+
+/** A session that starts at its review and has nothing to edit. */
+export function reviewOnly(session: EditorSession) {
+    return !!session.delete || !!session.restore;
 }
 
 /** Names each block by its content, so a block keeps its ID when the file is read again. */
