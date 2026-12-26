@@ -9,13 +9,30 @@ use super::super::{
 /// The last key each address presented. Trusting one keeps it, because Files or another host may
 /// still be offering the same server.
 #[derive(Default)]
-pub struct Offers(Mutex<Vec<ServerKey>>);
+pub struct Offers(pub(super) Mutex<Vec<Offer>>);
+
+pub(super) struct Offer {
+    pub(super) server: ServerKey,
+    /// The known_hosts lines the user reviewed. None for a server without a saved key.
+    pub(super) replaced: Option<Vec<String>>,
+}
 
 impl Offers {
     pub fn remember(&self, outcome: &Outcome) {
-        if let (Outcome::UnknownHost(server), Ok(mut offers)) = (outcome, self.0.lock()) {
-            offers.retain(|offer| offer.address != server.address);
-            offers.push(server.clone());
+        let offer = match outcome {
+            Outcome::UnknownHost(server) => Offer {
+                server: server.clone(),
+                replaced: None,
+            },
+            Outcome::ChangedHostKey(changed) => Offer {
+                server: changed.server.clone(),
+                replaced: Some(changed.lines.clone()),
+            },
+            _ => return,
+        };
+        if let Ok(mut offers) = self.0.lock() {
+            offers.retain(|old| old.server.address != offer.server.address);
+            offers.push(offer);
         }
     }
 }
@@ -28,9 +45,13 @@ pub fn execute(
     fingerprint: &str,
 ) -> Result<(), TrustError> {
     let offers = offers.0.lock().map_err(|_| TrustError::Failed)?;
-    let server = offers
+    let offer = offers
         .iter()
-        .find(|offer| offer.address == address && offer.fingerprint == fingerprint)
+        .find(|offer| {
+            offer.replaced.is_none()
+                && offer.server.address == address
+                && offer.server.fingerprint == fingerprint
+        })
         .ok_or(TrustError::Expired)?;
-    known_hosts::add(home, server)
+    known_hosts::add(home, &offer.server)
 }

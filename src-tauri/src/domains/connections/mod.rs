@@ -7,6 +7,7 @@ mod inheritance_tests;
 pub(crate) mod known_hosts;
 #[cfg(all(test, unix))]
 mod loopback_tests;
+mod options;
 pub(crate) mod planner;
 #[cfg(all(test, unix))]
 mod tests;
@@ -50,8 +51,31 @@ pub enum Outcome {
     HostKey,
     UnknownHost(known_hosts::ServerKey),
     /// known_hosts holds another key for this server.
-    ChangedHostKey,
+    ChangedHostKey(Box<known_hosts::ChangedKey>),
     Authentication,
+    /// The private key at this path needs a passphrase that SSHUI does not have yet.
+    LockedIdentity(String),
+    /// The jump server signed SSHUI in but does not let it continue to other servers.
+    ForwardingDenied,
+    JumpLoop,
+    Jump {
+        server: String,
+        problem: Box<Outcome>,
+    },
+}
+
+impl Outcome {
+    /// Names the jump server that has a problem. A question about a server key or a private key
+    /// already names its own subject, and the user answers it the same way for every server.
+    fn at_jump(self, server: &str) -> Self {
+        match self {
+            Self::UnknownHost(_) | Self::ChangedHostKey(_) | Self::LockedIdentity(_) => self,
+            problem => Self::Jump {
+                server: server.into(),
+                problem: Box::new(problem),
+            },
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -60,6 +84,16 @@ pub enum TrustError {
     /// The address has presented another key since, or never presented this one.
     Expired,
     Changed,
+    Failed,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UnlockError {
+    /// No connection has asked for this key's passphrase.
+    Expired,
+    Wrong,
+    Unsupported,
     Failed,
 }
 

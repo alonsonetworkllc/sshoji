@@ -156,7 +156,7 @@ fn replaces_itself(
     let (Some(parent), Some(name)) = (source.parent(), source.file_name()) else {
         return Err(FileError::Failed);
     };
-    if from.address() != to.address() {
+    if from.machine() != to.machine() {
         return Ok(false);
     }
     let source = from.resolve(parent)?.join(name);

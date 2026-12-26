@@ -21,3 +21,12 @@ export function listenForForwards(receive: (statuses: ForwardStatus[]) => void) 
 export function trustServer(address: string, fingerprint: string) {
     return invoke<null>('trust_server', { address, fingerprint });
 }
+
+export function replaceServerKey(address: string, fingerprint: string) {
+    return invoke<null>('replace_server_key', { address, fingerprint });
+}
+
+/** Rust keeps a correct passphrase in memory until SSHUI quits. */
+export function unlockKey(path: string, passphrase: string) {
+    return invoke<null>('unlock_key', { path, passphrase });
+}

@@ -39,7 +39,7 @@ export const es: typeof en = {
     identityNotAssigned: 'La identidad seleccionada no está asignada a este servidor.',
     identityUnavailable: 'No se pudo leer el archivo de identidad de forma segura.',
     identityUnprotected: 'El archivo de identidad no está suficientemente protegido.',
-    identityUnsupported: 'La identidad debe ser una clave privada disponible y desbloqueada en un formato compatible.',
+    identityUnsupported: 'La identidad debe ser una clave privada disponible en un formato compatible.',
     missingSshFolder: 'Aún no existe la carpeta ~/.ssh. Guarda este servidor y pruébalo de nuevo.',
     unreachable: 'No se pudo conectar con el servidor.',
     timeout: 'Se agotó el tiempo de conexión.',
@@ -47,6 +47,44 @@ export const es: typeof en = {
     unknownHost: 'Este servidor aún no está en known_hosts. Prueba de nuevo para revisar su clave.',
     changedHostKey:
         'known_hosts tiene otra clave para este servidor. No te conectes hasta saber por qué cambió la clave.',
+    lockedIdentity: 'La clave {path} está protegida con una frase de contraseña.',
+    jump: 'Servidor de salto {server}:',
+    jumpProblems: {
+        missingUser:
+            'No hay ningún usuario configurado. Agrega uno a su entrada de Host o crea una para este servidor.',
+        missingIdentity:
+            'No hay ningún archivo de identidad configurado. Agrega uno a su entrada de Host o crea una para este servidor.',
+        multipleIdentities: 'Hay varios archivos de identidad configurados. Deja solo uno en su entrada de Host.',
+    },
+    forwardingDenied: 'Aceptó la clave, pero no permite conexiones a otros servidores.',
+    jumpLoop: 'ProxyJump vuelve a un servidor que ya está en el camino.',
+    replace: {
+        title: 'La clave de este servidor cambió',
+        confirm: 'Reemplazar clave',
+        warning:
+            'Alguien podría estar interceptando esta conexión. La clave también puede cambiar al reinstalar el servidor. Comprueba la nueva huella con el responsable del servidor antes de reemplazarla.',
+        saved: 'Guardada en known_hosts:',
+        presented: 'La que muestra ahora el servidor:',
+        effect: 'Al reemplazar, se quitan de ~/.ssh/known_hosts las claves guardadas de arriba para esta dirección y se agrega la nueva.',
+        errors: {
+            expired: 'El servidor mostró otra clave después. Cierra esto e inténtalo de nuevo.',
+            changed: 'known_hosts cambió desde esta revisión. No se reemplazó nada. Cierra esto e inténtalo de nuevo.',
+            failed: 'No se pudo reemplazar la clave en known_hosts. No se cambió nada.',
+        },
+    },
+    passphrase: {
+        title: 'Escribe la frase de contraseña de esta clave',
+        label: 'Frase de contraseña',
+        confirm: 'Desbloquear clave',
+        explain: 'SSHUI la mantiene en memoria hasta que lo cierres y nunca la guarda.',
+        required: 'Escribe la frase de contraseña.',
+        errors: {
+            wrong: 'Esa frase de contraseña no es correcta. Inténtalo de nuevo.',
+            expired: 'SSHUI ya no necesita esta frase de contraseña. Cierra esto e inténtalo de nuevo.',
+            unsupported: 'SSHUI no puede abrir una clave protegida con este tipo de cifrado.',
+            failed: 'No se pudo leer el archivo de la clave.',
+        },
+    },
     trust: {
         title: '¿Confiar en este servidor?',
         confirm: 'Confiar en el servidor',

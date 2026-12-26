@@ -23,6 +23,7 @@ export type Pane = ReturnType<typeof usePane>;
 
 export function usePane(report: HostReport | undefined) {
     const [place, setPlace] = useState<Place>();
+    const [key, setKey] = useState<string | null>(null);
     const [location, setLocation] = useState<Location>();
     const [problem, setProblem] = useState<Outcome | 'closed'>();
     const [root, setRoot] = useState('');
@@ -58,13 +59,14 @@ export function usePane(report: HostReport | undefined) {
         return report && row >= 0 ? { kind: 'host', revision: report.revision, row, path: key } : undefined;
     }
 
-    async function open(next: Place, key: string | null = null) {
+    async function open(next: Place, path: string | null = null) {
         const current = ++generation.current;
         const resume = next.id === place?.id;
 
         if (location) void closeLocation(location.id);
 
         setPlace(next);
+        setKey(path);
         setLocation(undefined);
         setProblem(undefined);
         setFolders({});
@@ -72,7 +74,7 @@ export function usePane(report: HostReport | undefined) {
 
         if (!resume) setExpanded([]);
 
-        const target = request(next, key);
+        const target = request(next, path);
         const result = target ? await openLocation(target) : stale;
 
         if (current !== generation.current) {
@@ -146,6 +148,7 @@ export function usePane(report: HostReport | undefined) {
 
     return {
         place,
+        key,
         location,
         problem,
         root,

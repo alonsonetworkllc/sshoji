@@ -13,6 +13,8 @@ export const en = {
     retry: 'Try again',
     unknownHost: 'This server is not in known_hosts yet.',
     reviewKey: 'Review server key',
+    enterPassphrase: 'Enter passphrase',
+    chooseAnotherKey: 'Choose another key',
     reconnect: 'Reconnect',
     disconnected: 'The connection to {place} was lost.',
     chooseKey: 'This host has several keys. Choose the one to connect with.',

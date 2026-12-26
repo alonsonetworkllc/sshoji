@@ -1,5 +1,5 @@
 use crate::domains::{
-    connections::{Outcome, planner, transport},
+    connections::{Outcome, planner, transport, use_cases::unlock_key::Passphrases},
     files::{
         disk::{Disk, local::Local, remote::Remote},
         locations::Locations,
@@ -12,7 +12,12 @@ use std::{path::Path, sync::Arc, time::Duration};
 /// How long one request may take before the server counts as gone.
 const STALL: Duration = Duration::from_secs(30);
 
-pub fn execute(locations: &Locations, home: &Path, place: &Place) -> Result<Opened, Outcome> {
+pub fn execute(
+    locations: &Locations,
+    passphrases: &Passphrases,
+    home: &Path,
+    place: &Place,
+) -> Result<Opened, Outcome> {
     let (disk, start): (Arc<dyn Disk>, _) = match place {
         Place::Local => (Arc::new(Local), home.to_owned()),
         Place::Host {
@@ -22,7 +27,7 @@ pub fn execute(locations: &Locations, home: &Path, place: &Place) -> Result<Open
         } => {
             let report = read::execute(home);
             let plan = planner::plan(home, &report, revision, *row, path.as_deref())?;
-            let connection = transport::authenticated_session(home, &plan)?;
+            let connection = transport::authenticated_session(home, &plan, passphrases)?;
             let remote = Remote::open(connection, STALL)?;
             let start = remote
                 .resolve(Path::new("."))

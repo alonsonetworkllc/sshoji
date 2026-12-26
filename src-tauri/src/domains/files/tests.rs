@@ -7,6 +7,7 @@ use super::{
         create_folder, delete, list, open, rename, reveal,
     },
 };
+use crate::domains::connections::use_cases::unlock_key::Passphrases;
 use std::{
     collections::BTreeMap,
     fs,
@@ -36,7 +37,9 @@ impl Bench {
         fs::create_dir(&source).unwrap();
         fs::create_dir(&target).unwrap();
         let locations = Locations::default();
-        let id = open::execute(&locations, &root, &Place::Local).unwrap().id;
+        let id = open::execute(&locations, &Passphrases::default(), &root, &Place::Local)
+            .unwrap()
+            .id;
         Self {
             locations,
             copies: Copies::default(),
@@ -594,7 +597,7 @@ fn speaks_the_agreed_json() {
     }
 }
 
-fn item(folder: &Path, name: &str) -> Item {
+pub(super) fn item(folder: &Path, name: &str) -> Item {
     Item {
         folder: text(folder),
         name: name.into(),
@@ -1043,7 +1046,7 @@ fn keeps_changes_and_copies_of_one_place_apart() {
     let bench = Bench::new();
     let file = || item(&bench.source, "file");
     put(&bench.source.join("file"), "", 0o644, 1);
-    let host = Some("192.0.2.1:22".parse().unwrap());
+    let host = Some("192.0.2.1:22");
 
     let copy = bench.copies.start("running", [host, None]).unwrap();
     assert_eq!(

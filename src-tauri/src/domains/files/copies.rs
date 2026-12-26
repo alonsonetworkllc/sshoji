@@ -1,7 +1,6 @@
 use super::types::FileError;
 use std::{
     collections::HashMap,
-    net::SocketAddr,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -18,8 +17,8 @@ pub struct Copies {
 
 struct Job {
     cancelled: Arc<AtomicBool>,
-    /// The disks in use, by [`Disk::address`](super::disk::Disk::address).
-    places: Vec<Option<SocketAddr>>,
+    /// The disks in use, by [`Disk::machine`](super::disk::Disk::machine).
+    places: Vec<Option<String>>,
     alone: bool,
 }
 
@@ -34,24 +33,24 @@ impl Copies {
     pub(super) fn start<'a>(
         &'a self,
         id: &'a str,
-        places: [Option<SocketAddr>; 2],
+        places: [Option<&str>; 2],
     ) -> Result<Running<'a>, FileError> {
-        self.add(id, places.into(), false)
+        self.add(id, &places, false)
     }
 
     /// Starts a change that nothing else may use the same place during.
     pub(super) fn start_alone<'a>(
         &'a self,
         id: &'a str,
-        place: Option<SocketAddr>,
+        place: Option<&str>,
     ) -> Result<Running<'a>, FileError> {
-        self.add(id, vec![place], true)
+        self.add(id, &[place], true)
     }
 
     fn add<'a>(
         &'a self,
         id: &'a str,
-        places: Vec<Option<SocketAddr>>,
+        places: &[Option<&str>],
         alone: bool,
     ) -> Result<Running<'a>, FileError> {
         let mut running = self.running.lock().map_err(|_| FileError::Failed)?;
@@ -59,7 +58,11 @@ impl Copies {
             return Err(FileError::Failed);
         }
         if running.values().any(|job| {
-            (alone || job.alone) && job.places.iter().any(|place| places.contains(place))
+            (alone || job.alone)
+                && job
+                    .places
+                    .iter()
+                    .any(|place| places.contains(&place.as_deref()))
         }) {
             return Err(FileError::Busy);
         }
@@ -68,7 +71,10 @@ impl Copies {
             id.into(),
             Job {
                 cancelled: cancelled.clone(),
-                places,
+                places: places
+                    .iter()
+                    .map(|place| place.map(str::to_owned))
+                    .collect(),
                 alone,
             },
         );

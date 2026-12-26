@@ -173,15 +173,41 @@ Use exclusive creation with user-only protection from the first byte. Reject uns
 ### Test a connection
 
 
-Test the saved configuration, or the unsaved draft while a host is being edited. For a draft, Rust builds the text a save would write and reads the configuration with that text in memory, so the same checks apply and no file changes. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a channel. It does not prove shell or file access.
+Test the saved configuration, or the unsaved draft while a host is being edited. For a draft, Rust builds the text a save would write and reads the configuration with that text in memory, so the same checks apply and no file changes. Rust resolves the selected row against the current report and checks the selected identity. The transport verifies the server against `~/.ssh/known_hosts` before attempting public-key authentication. A successful test closes the connection without opening a shell or a file session. It does not prove shell or file access.
 
 Keep connection planning and establishing an authenticated session separate from the action that uses it. Files reuses these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
 
-Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials.
+Choose a single literal alias with a configured user and one assigned private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. Reject conditional rules, because `Match exec` would run a command.
 
-When `known_hosts` has no entry for the server, stop before authentication and show its address, key type and SHA-256 fingerprint. **Trust server** appends that key to `known_hosts` and tests again. Rust remembers the last key each address presented and accepts only that one, so the webview cannot supply a key. Read `known_hosts` again before writing. Never add a key without asking. If the file holds another key for the address, refuse with no way to continue. Ask the server for a key type already saved for it, so a server with several keys is not reported as changed. Also refuse when a name pattern could apply, because the SSH library does not evaluate patterns.
+**Settings.** Honor a setting, or refuse it by name if ignoring it could change the server, user or key, run something, or weaken trust. Only the first value of a setting counts, as in OpenSSH. Refuse a setting SSHUI does not know without naming it, because the text could hold anything. [`options.rs`](../../src-tauri/src/domains/connections/options.rs) holds the full lists.
 
-A test has a ten-second network deadline. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, unsupported trust markers and unprotected credentials stop the test before authentication.
+| Settings | Decision | Reason |
+|---|---|---|
+| `AddKeysToAgent`, `IdentitiesOnly`, `IdentityAgent`, `UseKeychain` | Accept | SSHUI offers only the configured key, and uses no agent or keychain. |
+| `BatchMode`, `NumberOfPasswordPrompts`, `PasswordAuthentication`, `KbdInteractiveAuthentication`, `GSSAPIAuthentication`, `HostbasedAuthentication` and related settings | Accept | SSHUI signs in with the key and nothing else. |
+| `LocalForward`, `RemoteForward`, `DynamicForward`, `ForwardAgent`, `ForwardX11`, `Tunnel`, `RequestTTY`, `SendEnv`, `SetEnv` and related settings | Accept | SSHUI opens no terminal, starts none of these forwards and sends no variables. |
+| `ControlMaster`, `ControlPath`, `ControlPersist`, `Compression`, `ConnectTimeout`, `ConnectionAttempts`, `ServerAliveInterval`, `TCPKeepAlive`, `IPQoS` and related settings | Accept | They tune a connection. SSHUI always opens its own, with its own limits. |
+| `LogLevel`, `VisualHostKey`, `FingerprintHash`, `IgnoreUnknown`, `Tag`, `CanonicalDomains` and related settings | Accept | They change messages, or matter only with a setting that is refused. |
+| `UpdateHostKeys` | Accept | SSHUI never learns keys from a server. |
+| `AddressFamily`, `HashKnownHosts` | Honor | They limit the addresses to try, and hash the names SSHUI writes to `known_hosts`. |
+| `StrictHostKeyChecking` | Accept `yes` and `ask` | Other values trust a new or changed key without asking. |
+| `PubkeyAuthentication`, `PreferredAuthentications` | Accept if they allow public keys | Otherwise the user turned off the only method SSHUI has. |
+| `CanonicalizeHostname`, `CheckHostIP`, `VerifyHostKeyDNS`, `PermitLocalCommand`, `NoHostAuthenticationForLocalhost`, `NoHostAuthenticationForProxyCommand` | Accept `no` | Other values change the server or how it is trusted, or run a command. |
+| `KnownHostsCommand`, `RevokedHostKeys`, `PKCS11Provider`, `RemoteCommand` | Accept `none` | Other values run something, load a library or hold trust rules SSHUI does not read. |
+| `ProxyCommand`, `LocalCommand`, `SecurityKeyProvider` | Refuse | They run a command or load a library. |
+| `UserKnownHostsFile`, `GlobalKnownHostsFile`, `HostKeyAlias`, `CertificateFile` | Refuse | They change where trust or the identity comes from. |
+| `Ciphers`, `MACs`, `KexAlgorithms`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms`, `CASignatureAlgorithms`, `RequiredRSASize`, `RekeyLimit` | Refuse | They limit the encryption to use, and SSHUI does not apply them. |
+| `BindAddress`, `BindInterface`, `RefuseConnection` | Refuse | They change how, or whether, to reach the server. |
+
+**Jump servers.** Connect through each server in `ProxyJump`, in order. Plan every server before opening a connection. Each one uses its own settings, user and key, and passes the same server key check. A jump written as `user@host:port` keeps that user and port, and takes the rest from the blocks that match its name. If no key can be determined for it, say which jump server lacks one. As in OpenSSH, only the first server in the list can use a `ProxyJump` of its own. Refuse a route that reaches the same server twice. Review an unknown jump server under its own address.
+
+**Protected keys.** Ask for the passphrase in a dialog. Check it against the key file before connecting. Keep a correct one in Rust memory until SSHUI quits, so Files and later tests do not ask again. Never store, log or return it, and wipe it from memory on quit. Accept a passphrase only for a key that a connection asked for, so the webview cannot name other files. After a wrong one, say so and ask again. A route with several protected keys asks for them one after another.
+
+When `known_hosts` has no entry for the server, stop before authentication and show its address, key type and SHA-256 fingerprint. **Trust server** appends that key to `known_hosts` and tests again. Rust remembers the last key each address presented and accepts only that one, so the webview cannot supply a key. Read `known_hosts` again before writing. Never add a key without asking. Ask the server for a key type already saved for it, so a server with several keys is not reported as changed. Also refuse when a name pattern could apply, because the SSH library does not evaluate patterns.
+
+When `known_hosts` holds another key for the address, stop before authentication. Show the address, key type, saved fingerprints and new fingerprint. Warn that someone may be intercepting the connection, and say to check with the owner of the server. **Replace key** removes the saved keys of the same type for that address, or all of its keys if none has that type, and adds the new key. Rust accepts only the key it showed. A line that names several servers loses only this address. Hashed names are matched, and the new entry is hashed if the old one was. Every other line keeps its exact bytes. Write the new file beside the old one, keep its permissions and swap it in. Refuse if the file changed after the review, or if it has a `@revoked` or `@cert-authority` line.
+
+A test allows ten seconds for each server on the way. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, trust markers and key files that others can read stop the test before authentication.
 
 ### Ping a host
 

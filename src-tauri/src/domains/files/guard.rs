@@ -11,7 +11,7 @@ pub fn locate<'a>(
     home: &Path,
     items: &'a [Item],
 ) -> Result<Vec<Option<PathBuf>>, FileError> {
-    let local = disk.address().is_none();
+    let local = disk.machine().is_none();
     let homes = if local {
         vec![home.to_owned(), disk.resolve(home)?]
     } else {
@@ -64,7 +64,7 @@ pub fn changes_ssh(
     home: &Path,
     paths: impl IntoIterator<Item = PathBuf>,
 ) -> Result<bool, FileError> {
-    if disk.address().is_some() {
+    if disk.machine().is_some() {
         return Ok(false);
     }
     let ssh = disk.resolve(home)?.join(".ssh");

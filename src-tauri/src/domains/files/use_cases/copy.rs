@@ -36,7 +36,7 @@ pub fn execute(
 ) -> Result<CopyResult, FileError> {
     let from = locations.get(&request.from)?;
     let to = locations.get(&request.to)?;
-    let running = copies.start(&request.id, [from.address(), to.address()])?;
+    let running = copies.start(&request.id, [from.machine(), to.machine()])?;
     let result = plan::execute(&*from, &*to, home, request, &running.cancelled).and_then(|plan| {
         let (steps, skipped) = match plan {
             Plan::Ask { names, ssh } => return Ok(CopyResult::Ask { names, ssh }),

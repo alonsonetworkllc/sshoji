@@ -7,7 +7,7 @@ use ssh2::{ErrorCode, FileStat, FileType, OpenFlags, OpenType, RenameFlags, Sftp
 use std::{
     ffi::OsString,
     io::{self, Read, Write},
-    net::{Shutdown, SocketAddr, TcpStream},
+    net::{Shutdown, TcpStream},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -17,7 +17,7 @@ use std::{
 pub struct Remote {
     sftp: Sftp,
     stream: TcpStream,
-    address: SocketAddr,
+    machine: String,
     closed: AtomicBool,
 }
 
@@ -29,8 +29,11 @@ struct RemoteFile<'a> {
 impl Remote {
     /// `stall` limits each request, not the life of the session.
     pub fn open(connection: Connection, stall: Duration) -> Result<Self, Outcome> {
-        let Connection { session, stream } = connection;
-        let address = stream.peer_addr().map_err(|_| Outcome::Unreachable)?;
+        let Connection {
+            session,
+            stream,
+            machine,
+        } = connection;
         let _ = stream.set_nodelay(true);
         session.set_timeout(stall.as_millis().min(u32::MAX as u128) as u32);
         let sftp = session.sftp().map_err(|error| match error.code() {
@@ -41,7 +44,7 @@ impl Remote {
         Ok(Self {
             sftp,
             stream,
-            address,
+            machine,
             closed: AtomicBool::new(false),
         })
     }
@@ -110,8 +113,8 @@ fn attributes(details: &Details) -> FileStat {
 }
 
 impl Disk for Remote {
-    fn address(&self) -> Option<SocketAddr> {
-        Some(self.address)
+    fn machine(&self) -> Option<&str> {
+        Some(&self.machine)
     }
 
     fn resolve(&self, path: &Path) -> Result<PathBuf, FileError> {

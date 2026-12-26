@@ -14,7 +14,7 @@ pub fn execute(home: &Path, revision: &str, row: usize) -> PingOutcome {
         Err(outcome) => return outcome,
     };
     let started = Instant::now();
-    match transport::dial(host, port, started + TIMEOUT) {
+    match transport::dial(host, port, started + TIMEOUT, |_| true) {
         Ok(_) => PingOutcome::Reachable((started.elapsed().as_millis() as u64).max(1)),
         Err(Outcome::Timeout) => PingOutcome::Timeout,
         Err(_) => PingOutcome::Unreachable,

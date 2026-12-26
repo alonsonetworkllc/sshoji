@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import * as m from 'motion/react-m';
-import { TrustDialog } from '@/app/connections/components/trust-dialog';
+import { QuestionDialog } from '@/app/connections/components/question-dialog';
+import { questionOf } from '@/app/connections/outcome';
 import type { Outcome } from '@/app/connections/types';
 import { useOutcomeMessage } from '@/app/connections/use-outcome-message';
 import type { Pane, Place } from '@/app/files/use-pane';
@@ -22,11 +23,13 @@ interface Props {
     mappings: KeyMappings;
 }
 
-export function PaneProblem({ pane: { open }, problem, place, report, mappings }: Props) {
+export function PaneProblem({ pane: { open, key }, problem, place, report, mappings }: Props) {
     const { t } = useLocalize();
     const describe = useOutcomeMessage();
     const nameOf = usePlaceName();
-    const [reviewing, setReviewing] = useState(false);
+    const question = problem === 'closed' ? undefined : questionOf(problem);
+    const locked = !!question && 'lockedIdentity' in question;
+    const [asking, setAsking] = useState(locked);
 
     if (problem === 'multipleIdentities') {
         const block = report?.blocks.find(({ aliases }) => aliases.length === 1 && aliases[0] === place.alias);
@@ -48,35 +51,34 @@ export function PaneProblem({ pane: { open }, problem, place, report, mappings }
         );
     }
 
-    if (typeof problem === 'object' && 'unknownHost' in problem) {
-        return (
-            <div className="pane-message">
-                <Callout error>{t('files.unknownHost')}</Callout>
-                <m.button type="button" onClick={() => setReviewing(true)} {...press}>
-                    {t('files.reviewKey')}
-                </m.button>
-                <m.button type="button" onClick={() => void open(place)} {...press}>
-                    {t('files.retry')}
-                </m.button>
-                {reviewing && (
-                    <TrustDialog
-                        server={problem.unknownHost}
-                        close={() => setReviewing(false)}
-                        trusted={() => void open(place)}
-                    />
-                )}
-            </div>
-        );
-    }
-
     const lost = problem === 'closed';
+    let message = lost ? t('files.disconnected', { place: nameOf(place) }) : describe(problem);
+
+    if (question && 'unknownHost' in question) message = t('files.unknownHost');
 
     return (
         <div className="pane-message">
-            <Callout error>{lost ? t('files.disconnected', { place: nameOf(place) }) : describe(problem)}</Callout>
-            <m.button type="button" onClick={() => void open(place)} {...press}>
+            <Callout error>{message}</Callout>
+            {question && (
+                <m.button type="button" onClick={() => setAsking(true)} {...press}>
+                    {t(locked ? 'files.enterPassphrase' : 'files.reviewKey')}
+                </m.button>
+            )}
+            <m.button type="button" onClick={() => void open(place, key)} {...press}>
                 {t(lost ? 'files.reconnect' : 'files.retry')}
             </m.button>
+            {key && (
+                <m.button type="button" onClick={() => void open(place)} {...press}>
+                    {t('files.chooseAnotherKey')}
+                </m.button>
+            )}
+            {question && asking && (
+                <QuestionDialog
+                    question={question}
+                    close={() => setAsking(false)}
+                    answered={() => void open(place, key)}
+                />
+            )}
         </div>
     );
 }

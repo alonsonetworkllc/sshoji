@@ -41,7 +41,7 @@ rfd = "0.15"
 gio = "0.18"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["fs", "process"] }
+rustix = { version = "1", features = ["event", "fs", "process"] }
 
 [target.'cfg(windows)'.dependencies]
 winapi-util = "0.1"

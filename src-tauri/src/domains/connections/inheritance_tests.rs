@@ -23,7 +23,7 @@ Host * !other
     .unwrap();
     let report = read::execute(home.path());
     let selected = plan(home.path(), &report, &report.revision, 1, None).unwrap();
-    assert_eq!(selected.host, "127.0.0.1");
-    assert_eq!(selected.user, "alice");
-    assert_eq!(selected.key, home.path().join(".ssh/shared"));
+    assert_eq!(selected.target.host, "127.0.0.1");
+    assert_eq!(selected.target.user, "alice");
+    assert_eq!(selected.target.key, home.path().join(".ssh/shared"));
 }

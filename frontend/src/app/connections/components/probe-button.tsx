@@ -1,4 +1,13 @@
-import { CircleCheck, CircleX, Clock3, Hourglass, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+    CircleCheck,
+    CircleX,
+    Clock3,
+    Hourglass,
+    LockKeyhole,
+    ShieldAlert,
+    TriangleAlert,
+    type LucideIcon,
+} from 'lucide-react';
 import * as m from 'motion/react-m';
 import type { Probe } from '@/app/connections/use-probe';
 import { StatusHint } from '@/components/ui/tooltip/status-hint';
@@ -31,6 +40,9 @@ const icons = {
     hostKey: ShieldAlert,
     unknownHost: ShieldAlert,
     changedHostKey: ShieldAlert,
+    lockedIdentity: LockKeyhole,
+    forwardingDenied: ShieldAlert,
+    jumpLoop: TriangleAlert,
     authentication: ShieldAlert,
     refused: CircleX,
     unknownName: CircleX,

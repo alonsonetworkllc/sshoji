@@ -17,6 +17,11 @@ pub(crate) struct Loopback {
 
 impl Loopback {
     pub fn start(sessions: u8) -> Self {
+        Self::start_with(sessions, "")
+    }
+
+    /// sshd keeps the first value of each option, so `options` win.
+    pub fn start_with(sessions: u8, options: &str) -> Self {
         let temporary = tempfile::tempdir().unwrap();
         let home = temporary.path().canonicalize().unwrap();
         let ssh = home.join(".ssh");
@@ -44,7 +49,7 @@ impl Loopback {
         drop(listener);
         let user = std::env::var("USER").unwrap();
         let config = home.join("sshd_config");
-        fs::write(&config, format!("Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nAllowTcpForwarding local\nAllowAgentForwarding no\nAllowStreamLocalForwarding no\nLogLevel ERROR\n", host_key.display(), other_host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
+        fs::write(&config, format!("{options}Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nAllowTcpForwarding local\nAllowAgentForwarding no\nAllowStreamLocalForwarding no\nLogLevel ERROR\n", host_key.display(), other_host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
         let server = Command::new("/usr/sbin/sshd")
             .args(["-D", "-e", "-f"])
             .arg(config)
@@ -79,6 +84,23 @@ impl Loopback {
         fixture
     }
 
+    /// Makes this home reach its server through others in this order, each with its own key.
+    pub fn jump_through(&self, jumps: &[(&str, &Loopback)]) {
+        let ssh = self.home.join(".ssh");
+        let read = |path: PathBuf| fs::read_to_string(path).unwrap();
+        let names: Vec<_> = jumps.iter().map(|(name, _)| *name).collect();
+        let mut config = read(ssh.join("config"));
+        config.push_str(&format!(" ProxyJump {}\n", names.join(",")));
+        let mut known_hosts = read(ssh.join("known_hosts"));
+        for (name, server) in jumps {
+            fs::copy(server.home.join(".ssh/client_key"), ssh.join(name)).unwrap();
+            config.push_str(&format!("Host {name}\n HostName 127.0.0.1\n Port {}\n User {}\n IdentityFile ~/.ssh/{name}\n", server.port, server.user));
+            known_hosts.push_str(&read(server.home.join(".ssh/known_hosts")));
+        }
+        fs::write(ssh.join("config"), config).unwrap();
+        fs::write(ssh.join("known_hosts"), known_hosts).unwrap();
+    }
+
     /// Signals every process behind the open connections, not the listener.
     pub fn signal_sessions(&self, signal: &str) {
         let mut parents = vec![self.server.id().to_string()];
@@ -110,6 +132,17 @@ pub(super) fn key(path: &Path) {
     let status = Command::new("ssh-keygen")
         .args(["-q", "-t", "ed25519", "-N", "", "-f"])
         .arg(path)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+/// Gives an unprotected key a passphrase, in the format of `ssh-keygen -m`.
+pub(crate) fn lock(path: &Path, passphrase: &str, format: &str) {
+    let status = Command::new("ssh-keygen")
+        .args(["-q", "-p", "-P", "", "-N", passphrase, "-m", format, "-f"])
+        .arg(path)
+        .stdout(Stdio::null())
         .status()
         .unwrap();
     assert!(status.success());

@@ -13,6 +13,7 @@
     &[data-result='timeout'],
     &[data-result='unsupported'],
     &[data-result='proxied'],
+    &[data-result='lockedIdentity'],
     &[data-result='noAnswer'],
     &[data-result='stale'] {
         color: var(--warning);

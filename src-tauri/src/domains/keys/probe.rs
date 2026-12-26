@@ -13,8 +13,11 @@ use crate::domains::hosts::Directory;
 mod pem;
 #[cfg(test)]
 mod tests;
+mod unlock;
 #[cfg(windows)]
 mod windows;
+
+pub(crate) use unlock::{Locked, unlock};
 
 const MAX_BYTES: u64 = 256 * 1024;
 

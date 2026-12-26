@@ -1,7 +1,10 @@
 use crate::{
     clients::trash,
     domains::{
-        connections::{Outcome, use_cases::trust_server::Offers},
+        connections::{
+            Outcome,
+            use_cases::{trust_server::Offers, unlock_key::Passphrases},
+        },
         files::{
             copies::Copies,
             locations::Locations,
@@ -24,8 +27,13 @@ fn home() -> Option<PathBuf> {
 pub async fn open_location(app: tauri::AppHandle, place: Place) -> Result<Opened, Outcome> {
     let home = home().ok_or(Outcome::Unsupported)?;
     spawn_blocking(move || {
-        open::execute(&app.state::<Locations>(), &home, &place)
-            .inspect_err(|outcome| app.state::<Offers>().remember(outcome))
+        open::execute(
+            &app.state::<Locations>(),
+            &app.state::<Passphrases>(),
+            &home,
+            &place,
+        )
+        .inspect_err(|outcome| app.state::<Offers>().remember(outcome))
     })
     .await
     .map_err(|_| Outcome::Unsupported)?

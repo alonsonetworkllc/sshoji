@@ -318,7 +318,8 @@ impl Reader<'_> {
                     } else if let Directive::Other(values) = directive {
                         blocks[index].directives.push(DeclaredOption {
                             name: raw[..end].into(),
-                            value: super::block::options::summary(&keyword, values),
+                            value: super::block::options::summary(&keyword, values.clone()),
+                            arguments: values,
                             file: file.into(),
                             line,
                         });

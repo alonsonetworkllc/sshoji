@@ -6,6 +6,8 @@ import { PingHost } from '@/app/connections/components/ping-host';
 import { TestConnection } from '@/app/connections/template';
 import { en } from '@/app/connections/locales/en';
 import { es } from '@/app/connections/locales/es';
+import type { Outcome } from '@/app/connections/types';
+import { useAppForm } from '@/core/form';
 import { Providers } from '@/core/providers';
 
 afterEach(() => {
@@ -167,10 +169,19 @@ it('provides specific English and Spanish guidance for common refusals', () => {
     expect(es.multipleIdentities).toContain('Claves');
 });
 
-it.each([
-    ['hostKey', en.hostKey],
-    ['changedHostKey', en.changedHostKey],
-])('never offers to trust a server after %s', async (outcome, message) => {
+it.each<[string, Outcome, string]>([
+    ['an unverified key', 'hostKey', en.hostKey],
+    [
+        'a jump server without a key',
+        { jump: { server: 'bob@gate:2222', problem: 'missingIdentity' } },
+        `Jump server bob@gate:2222: ${en.jumpProblems.missingIdentity}`,
+    ],
+    [
+        'a setting of a jump server',
+        { jump: { server: 'gate', problem: { unsupportedDirective: 'Ciphers' } } },
+        `Jump server gate: ${en.unsupportedDirective} Ciphers`,
+    ],
+])('explains %s without asking anything', async (_name, outcome, message) => {
     mockIPC(() => outcome);
     render(
         <Providers>
@@ -245,4 +256,128 @@ it('explains why a key was not trusted and stops offering it', async () => {
     await user.click(await screen.findByRole('button', { name: 'Trust server' }));
     expect((await screen.findByRole('alert')).textContent).toBe(en.trust.errors.changed);
     expect(screen.queryByRole('button', { name: 'Trust server' })).toBeNull();
+});
+
+const changedHostKey = {
+    address: '[example.com]:2222',
+    algorithm: 'ssh-ed25519',
+    fingerprint: 'SHA256:new',
+    saved: [
+        { address: '[example.com]:2222', algorithm: 'ssh-ed25519', fingerprint: 'SHA256:old' },
+        { address: '[example.com]:2222', algorithm: 'ssh-ed25519', fingerprint: 'SHA256:older' },
+    ],
+};
+
+it('replaces a changed key only after a review that shows both keys and the risk', async () => {
+    const user = userEvent.setup();
+    let replaced = false;
+    const invoke = vi.fn((command: string) => {
+        if (command === 'replace_server_key') replaced = true;
+        else return replaced ? 'success' : { changedHostKey };
+    });
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByRole('dialog', { name: 'The key of this server changed' })).toBeDefined();
+    ['[example.com]:2222', 'SHA256:old', 'SHA256:older', 'SHA256:new', en.replace.warning].forEach((text) =>
+        expect(screen.getByText(text)).toBeDefined(),
+    );
+    expect(screen.queryByRole('button', { name: 'Trust server' })).toBeNull();
+    expect(replaced).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Replace key' }));
+    expect(await screen.findByText('Connected and authenticated.')).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('replace_server_key', {
+        address: '[example.com]:2222',
+        fingerprint: 'SHA256:new',
+    });
+});
+
+it('says that nothing was replaced when known_hosts changed after the review', async () => {
+    const user = userEvent.setup();
+    mockIPC((command) => {
+        if (command === 'replace_server_key') throw 'changed';
+
+        return { changedHostKey };
+    });
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    await user.click(await screen.findByRole('button', { name: 'Replace key' }));
+    expect(await screen.findByText(en.replace.errors.changed)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Replace key' })).toBeNull();
+});
+
+/** The inspector renders the draft test inside the host form. */
+function Editor({ save }: { save: () => void }) {
+    const form = useAppForm({ defaultValues: {}, onSubmit: save });
+    const draft = { alias: 'work', destination: '', user: 'bob', port: '', identities: [] };
+
+    return (
+        <form.AppForm>
+            <form.Form>
+                <TestConnection draft={{ revision: 'rev', row: 2, draft }} />
+            </form.Form>
+        </form.AppForm>
+    );
+}
+
+it('asks for a passphrase again after a wrong one, then tests without sending it or saving the draft', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn();
+    let locked = true;
+    const invoke = vi.fn((command: string, args: unknown) => {
+        if (command !== 'unlock_key') return locked ? { lockedIdentity: '~/.ssh/id' } : 'success';
+
+        if (!JSON.stringify(args).includes('right')) throw 'wrong';
+
+        locked = false;
+    });
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <Editor save={save} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test unsaved changes' }));
+
+    const input = await screen.findByLabelText('Passphrase');
+
+    expect(screen.getByText('~/.ssh/id')).toBeDefined();
+    expect(input.getAttribute('type')).toBe('password');
+
+    await user.type(input, 'guess{Enter}');
+    expect((await screen.findByRole('alert')).textContent).toBe(en.passphrase.errors.wrong);
+
+    await user.type(screen.getByLabelText('Passphrase'), 'right{Enter}');
+    expect(await screen.findByText('Connected and authenticated.')).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('unlock_key', { path: '~/.ssh/id', passphrase: 'right' });
+    expect(JSON.stringify(invoke.mock.calls.filter(([command]) => command !== 'unlock_key'))).not.toContain('right');
+    expect(save).not.toHaveBeenCalled();
+});
+
+it('does not unlock a key without a passphrase', async () => {
+    const user = userEvent.setup();
+    const invoke = vi.fn(() => ({ lockedIdentity: '~/.ssh/id' }));
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    await user.click(await screen.findByRole('button', { name: 'Unlock key' }));
+    expect(await screen.findByText(en.passphrase.required)).toBeDefined();
+    expect(invoke).toHaveBeenCalledTimes(1);
 });

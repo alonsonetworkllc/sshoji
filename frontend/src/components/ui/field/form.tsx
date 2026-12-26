@@ -10,6 +10,8 @@ export function Form({ children }: PropsWithChildren) {
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
+                // A dialog opened from inside another form is still its child in React.
+                event.stopPropagation();
                 void form.handleSubmit();
             }}
         >

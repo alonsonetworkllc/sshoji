@@ -39,7 +39,7 @@ export const en = {
     identityNotAssigned: 'The selected identity is not assigned to this host.',
     identityUnavailable: 'The identity file could not be read safely.',
     identityUnprotected: 'The identity file is not sufficiently protected.',
-    identityUnsupported: 'The identity must be an available, unlocked private key in a supported format.',
+    identityUnsupported: 'The identity must be an available private key in a supported format.',
     missingSshFolder: 'There is no ~/.ssh folder yet. Save this host, then test it.',
     unreachable: 'The server could not be reached.',
     timeout: 'The connection timed out.',
@@ -47,6 +47,42 @@ export const en = {
     unknownHost: 'This server is not in known_hosts yet. Test again to review its key.',
     changedHostKey:
         'known_hosts has a different key for this server. Do not connect until you know why the key changed.',
+    lockedIdentity: 'The key {path} is protected with a passphrase.',
+    jump: 'Jump server {server}:',
+    jumpProblems: {
+        missingUser: 'No user is configured. Add one to its host, or add a host for this server.',
+        missingIdentity: 'No identity file is configured. Add one to its host, or add a host for this server.',
+        multipleIdentities: 'Multiple identity files are configured. Keep only one in its host.',
+    },
+    forwardingDenied: 'It accepted the key but does not allow connections to other servers.',
+    jumpLoop: 'ProxyJump leads back to a server that is already on the way.',
+    replace: {
+        title: 'The key of this server changed',
+        confirm: 'Replace key',
+        warning:
+            'Someone may be intercepting this connection. The key can also change when the server is reinstalled. Check the new fingerprint with the owner of the server before you replace it.',
+        saved: 'Saved in known_hosts:',
+        presented: 'Shown by the server now:',
+        effect: 'Replacing removes the saved keys above from ~/.ssh/known_hosts for this address and adds the new one.',
+        errors: {
+            expired: 'The server has since shown another key. Close this and try again.',
+            changed: 'known_hosts changed since this review. Nothing was replaced. Close this and try again.',
+            failed: 'Could not replace the key in known_hosts. Nothing was changed.',
+        },
+    },
+    passphrase: {
+        title: 'Enter the passphrase of this key',
+        label: 'Passphrase',
+        confirm: 'Unlock key',
+        explain: 'SSHUI keeps it in memory until you quit, and never saves it.',
+        required: 'Enter the passphrase.',
+        errors: {
+            wrong: 'That passphrase is wrong. Try again.',
+            expired: 'SSHUI no longer needs this passphrase. Close this and try again.',
+            unsupported: 'SSHUI cannot open a key protected with this kind of encryption.',
+            failed: 'The key file could not be read.',
+        },
+    },
     trust: {
         title: 'Trust this server?',
         confirm: 'Trust server',

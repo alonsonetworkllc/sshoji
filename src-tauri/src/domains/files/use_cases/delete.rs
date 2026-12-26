@@ -30,7 +30,7 @@ pub fn execute(
     mut progress: impl FnMut(Progress),
 ) -> Result<DeleteResult, FileError> {
     let disk = locations.get(&request.location)?;
-    let running = copies.start_alone(&request.id, disk.address())?;
+    let running = copies.start_alone(&request.id, disk.machine())?;
     let cancelled = &*running.cancelled;
     let paths = guard::locate(&*disk, home, &request.items)?;
     if !request.confirmed {
@@ -38,7 +38,7 @@ pub fn execute(
         return Ok(DeleteResult::Confirm { ssh });
     }
 
-    let local = disk.address().is_none();
+    let local = disk.machine().is_none();
     let plans = paths
         .into_iter()
         .map(|path| {

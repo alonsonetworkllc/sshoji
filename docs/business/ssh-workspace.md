@@ -37,7 +37,7 @@ Groups apply to both hosts and keys by default. Users can choose either scope, c
 ## Connection tests
 
 
-A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. The user can add a new server to `known_hosts`. Run no remote command, local hooks or forwarding. Do not prompt for credentials or silently try other keys.
+A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. The user can add a new server to `known_hosts`. If a server shows a different key than the saved one, the user can replace the saved key after reviewing both and a warning about interception. Never trust a different key silently. Connect through configured jump servers, and verify each one with its own user and key. If a key has a passphrase, ask for it and keep it only in memory until SSHUI quits. Run no remote command, local hooks or forwarding, except the connection a jump server opens to the next server. Do not silently try other keys.
 
 A user can also ping a host without a key. It only checks that the host's port answers.
 

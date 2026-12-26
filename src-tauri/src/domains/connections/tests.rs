@@ -1,6 +1,8 @@
 use super::known_hosts::ServerKey;
 use super::use_cases::ping;
+use super::use_cases::replace_server_key;
 use super::use_cases::trust_server::{self, Offers};
+use super::use_cases::unlock_key::{self, Passphrases};
 use super::*;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -31,9 +33,9 @@ fn plans_only_selected_declared_key_and_current_revision() {
         Some("~/.ssh/two"),
     )
     .unwrap();
-    assert_eq!(selected.host, "127.0.0.1");
-    assert_eq!(selected.port, 2222);
-    assert_eq!(selected.key, home.path().join(".ssh/two"));
+    assert_eq!(selected.target.host, "127.0.0.1");
+    assert_eq!(selected.target.port, 2222);
+    assert_eq!(selected.target.key, home.path().join(".ssh/two"));
     assert!(matches!(
         plan(home.path(), &report, "stale", 0, Some("~/.ssh/two")),
         Err(Outcome::Stale)
@@ -78,7 +80,9 @@ fn plans_an_edited_host_in_an_included_file_without_writing() {
         &session(&revision, Some(1), "bob", "~/.ssh/two"),
     )
     .unwrap();
-    let target = plan(home.path(), &report, &revision, row, None).unwrap();
+    let target = plan(home.path(), &report, &revision, row, None)
+        .unwrap()
+        .target;
     assert_eq!(
         (target.host.as_str(), target.user.as_str(), target.port),
         ("127.0.0.1", "bob", 2222)
@@ -89,12 +93,15 @@ fn plans_an_edited_host_in_an_included_file_without_writing() {
     // Clearing the user falls through to the inherited one, as it would after a save.
     let (report, row) =
         preview::draft(home.path(), &session(&revision, Some(1), "", "~/.ssh/two")).unwrap();
-    let target = plan(home.path(), &report, &revision, row, None).unwrap();
+    let target = plan(home.path(), &report, &revision, row, None)
+        .unwrap()
+        .target;
     assert_eq!(target.user, "fallback");
 
     fs::write(&file, format!("{saved}\n")).unwrap();
     assert!(matches!(
         execute_draft(
+            &Passphrases::default(),
             home.path(),
             &session(&revision, Some(1), "bob", "~/.ssh/two")
         ),
@@ -113,7 +120,9 @@ fn plans_a_new_host_with_and_without_a_config_file() {
         let revision = read::execute(home.path()).revision;
         let (report, row) =
             preview::draft(home.path(), &session(&revision, None, "bob", "~/.ssh/id")).unwrap();
-        let target = plan(home.path(), &report, &revision, row, None).unwrap();
+        let target = plan(home.path(), &report, &revision, row, None)
+            .unwrap()
+            .target;
         assert_eq!(target.user, "bob");
         assert_eq!(config.exists(), exists);
     }
@@ -124,7 +133,11 @@ fn explains_a_new_host_without_an_ssh_directory() {
     let home = tempfile::tempdir().unwrap();
     let revision = read::execute(home.path()).revision;
     assert!(matches!(
-        execute_draft(home.path(), &session(&revision, None, "bob", "~/.ssh/id")),
+        execute_draft(
+            &Passphrases::default(),
+            home.path(),
+            &session(&revision, None, "bob", "~/.ssh/id")
+        ),
         Outcome::MissingSshFolder
     ));
     assert!(!home.path().join(".ssh").exists());
@@ -133,7 +146,7 @@ fn explains_a_new_host_without_an_ssh_directory() {
 #[test]
 fn plans_a_host_after_its_unsupported_directive_is_removed() {
     let home = fixture(
-        "Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/one\n ProxyJump gate\n",
+        "Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/one\n Ciphers aes128-ctr\n",
     );
     let report = read::execute(home.path());
     assert!(matches!(
@@ -144,7 +157,9 @@ fn plans_a_host_after_its_unsupported_directive_is_removed() {
     edited.text =
         Some("Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/one\n".into());
     let (drafted, row) = preview::draft(home.path(), &edited).unwrap();
-    let target = plan(home.path(), &drafted, &report.revision, row, None).unwrap();
+    let target = plan(home.path(), &drafted, &report.revision, row, None)
+        .unwrap()
+        .target;
     assert_eq!((target.user.as_str(), target.port), ("bob", 2222));
 }
 
@@ -157,6 +172,7 @@ fn keeps_refusing_untrusted_sources_for_drafts() {
     let revision = read::execute(home.path()).revision;
     assert!(matches!(
         execute_draft(
+            &Passphrases::default(),
             home.path(),
             &session(&revision, Some(1), "bob", "~/.ssh/one")
         ),
@@ -285,6 +301,366 @@ fn refuses_to_trust_when_known_hosts_cannot_rule_out_another_key() {
         offers.remember(&server);
         assert_eq!(trust(&root, &offers, &server), Err(TrustError::Failed));
         assert_eq!(&fs::read_to_string(&known_hosts).unwrap(), text);
+    }
+}
+
+fn review(text: &str, server: &Outcome) -> Outcome {
+    let Outcome::UnknownHost(server) = server else {
+        panic!("{server:?}");
+    };
+    let session = ssh2::Session::new().unwrap();
+    let changed = known_hosts::changed(&session, text, server.clone()).unwrap();
+    Outcome::ChangedHostKey(Box::new(changed))
+}
+
+fn replace(home: &std::path::Path, offers: &Offers, outcome: &Outcome) -> Result<(), TrustError> {
+    let Outcome::ChangedHostKey(changed) = outcome else {
+        panic!("{outcome:?}");
+    };
+    let server = &changed.server;
+    replace_server_key::execute(offers, home, &server.address, &server.fingerprint)
+}
+
+fn line(server: &Outcome) -> String {
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let offers = Offers::default();
+    offers.remember(server);
+    trust(&root, &offers, server).unwrap();
+    fs::read_to_string(root.join(".ssh/known_hosts")).unwrap()
+}
+
+#[test]
+fn replaces_only_the_reviewed_name_of_a_changed_server() {
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let known_hosts = root.join(".ssh/known_hosts");
+    let old = line(&presented("example.com", 1));
+    let key = old.strip_prefix("example.com ").unwrap().trim_end();
+    let rsa = "example.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAAQ==\n";
+    let text = format!(
+        "# mine\r\n\n\texample.org,example.com,10.0.0.1  {key} a comment\r\n{rsa}{old}example.net {key}"
+    );
+    fs::write(&known_hosts, &text).unwrap();
+    fs::set_permissions(&known_hosts, fs::Permissions::from_mode(0o644)).unwrap();
+
+    let offers = Offers::default();
+    let new = presented("example.com", 2);
+    let changed = review(&text, &new);
+    assert_eq!(replace(&root, &offers, &changed), Err(TrustError::Expired));
+    // An unknown server with the same key was never reviewed as a replacement.
+    offers.remember(&new);
+    assert_eq!(replace(&root, &offers, &changed), Err(TrustError::Expired));
+    assert_eq!(fs::read_to_string(&known_hosts).unwrap(), text);
+
+    offers.remember(&changed);
+    assert_eq!(trust(&root, &offers, &new), Err(TrustError::Expired));
+    assert_eq!(replace(&root, &offers, &changed), Ok(()));
+    let expected = format!(
+        "# mine\r\n\n\texample.org,10.0.0.1  {key} a comment\r\n{rsa}example.net {key}\n{}",
+        line(&new)
+    );
+    assert_eq!(fs::read_to_string(&known_hosts).unwrap(), expected);
+    let mode = fs::metadata(&known_hosts).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o644);
+    assert_eq!(fs::read_dir(root.join(".ssh")).unwrap().count(), 2);
+
+    assert_eq!(replace(&root, &offers, &changed), Ok(()));
+    assert_eq!(fs::read_to_string(&known_hosts).unwrap(), expected);
+}
+
+#[test]
+fn shows_every_key_a_replacement_removes() {
+    let old = line(&presented("example.com", 1));
+    let other = line(&presented("example.com", 3));
+    let Outcome::ChangedHostKey(changed) =
+        review(&format!("{old}{other}{old}"), &presented("example.com", 2))
+    else {
+        unreachable!();
+    };
+    assert_eq!(changed.saved.len(), 2);
+    let shown = serde_json::to_value(Outcome::ChangedHostKey(changed)).unwrap();
+    let shown = shown["changedHostKey"].as_object().unwrap();
+    let names: Vec<_> = shown.keys().collect();
+    assert_eq!(names, ["address", "algorithm", "fingerprint", "saved"]);
+}
+
+#[test]
+fn refuses_a_replacement_when_known_hosts_differs_from_the_review() {
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let known_hosts = root.join(".ssh/known_hosts");
+    let old = line(&presented("example.com", 1));
+    let other = line(&presented("example.com", 3));
+    let offers = Offers::default();
+    let changed = review(&old, &presented("example.com", 2));
+    offers.remember(&changed);
+    for (text, mode, expected) in [
+        (String::new(), 0o600, TrustError::Changed),
+        (other.clone(), 0o600, TrustError::Changed),
+        (format!("{old}{other}"), 0o600, TrustError::Changed),
+        (format!("{old}@revoked {old}"), 0o600, TrustError::Failed),
+        (
+            format!("{old}@cert-authority *.com {old}"),
+            0o600,
+            TrustError::Failed,
+        ),
+        (old.clone(), 0o666, TrustError::Failed),
+        // Someone made it read-only on purpose.
+        (old.clone(), 0o400, TrustError::Failed),
+    ] {
+        let _ = fs::remove_file(&known_hosts);
+        fs::write(&known_hosts, &text).unwrap();
+        fs::set_permissions(&known_hosts, fs::Permissions::from_mode(mode)).unwrap();
+        assert_eq!(replace(&root, &offers, &changed), Err(expected), "{text}");
+        assert_eq!(fs::read_to_string(&known_hosts).unwrap(), text);
+        assert_eq!(fs::read_dir(root.join(".ssh")).unwrap().count(), 2);
+    }
+}
+
+#[test]
+fn hides_the_address_when_the_configuration_asks_for_it() {
+    let Outcome::UnknownHost(mut server) = presented("example.com", 1) else {
+        unreachable!();
+    };
+    server.hashed = true;
+    let server = Outcome::UnknownHost(server);
+    let saved = line(&server);
+    assert!(saved.starts_with("|1|"), "{saved}");
+    assert!(!saved.contains("example"));
+    // Trusting looks the address up again, so the hash must still match it.
+    let Outcome::ChangedHostKey(changed) = review(&saved, &presented("example.com", 2)) else {
+        unreachable!();
+    };
+    assert_eq!(changed.saved.len(), 1);
+}
+
+#[test]
+fn keeps_a_passphrase_only_for_a_key_that_asked_and_only_the_right_one() {
+    use ssh_key::{Algorithm, LineEnding, PrivateKey, rand_core::OsRng};
+
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let path = root.join(".ssh/id");
+    let key = PrivateKey::random(&mut OsRng, Algorithm::Ed25519).unwrap();
+    let locked = |passphrase: &str| {
+        let key = key.encrypt(&mut OsRng, passphrase).unwrap();
+        key.to_openssh(LineEnding::LF).unwrap()
+    };
+    let text = locked("first");
+    fs::write(&path, &text).unwrap();
+    let passphrases = Passphrases::default();
+    let unlock = |passphrase: &str| {
+        let passphrase = zeroize::Zeroizing::new(passphrase.to_owned());
+        unlock_key::execute(&passphrases, "~/.ssh/id", passphrase)
+    };
+    let open = |text: &str| passphrases.open(&root, &path, text);
+
+    assert_eq!(unlock("first"), Err(UnlockError::Expired));
+    let asked = open(&text).unwrap_err();
+    assert!(matches!(asked, Outcome::LockedIdentity(name) if name == "~/.ssh/id"));
+    assert_eq!(unlock("second"), Err(UnlockError::Wrong));
+    assert!(open(&text).is_err());
+    assert_eq!(unlock("first"), Ok(()));
+    let opened = PrivateKey::from_openssh(open(&text).unwrap().as_bytes()).unwrap();
+    assert_eq!(opened.public_key().key_data(), key.public_key().key_data());
+
+    // A new passphrase on the file makes the kept one useless.
+    assert!(open(&locked("second")).is_err());
+    assert!(open(&text).is_err());
+}
+
+#[test]
+fn accepts_only_options_that_cannot_change_the_result() {
+    let check = |option: &str| {
+        let home = fixture(&format!(
+            "Host work\n HostName 127.0.0.1\n User alice\n IdentityFile ~/.ssh/id\n {option}\n"
+        ));
+        let report = read::execute(home.path());
+        plan(home.path(), &report, &report.revision, 0, None)
+    };
+    for option in [
+        "IdentitiesOnly yes",
+        "AddKeysToAgent confirm 1h",
+        "UseKeychain yes",
+        "IdentityAgent \"~/Library/agent.sock\"",
+        "ForwardAgent yes",
+        "LocalForward 8080 localhost:80",
+        "Compression yes",
+        "TCPKeepAlive no",
+        "LogLevel DEBUG3",
+        "ControlMaster auto",
+        "ControlPath ~/.ssh/%C",
+        "ControlPersist 10m",
+        "ConnectTimeout 5",
+        "SetEnv A=b C=d",
+        "PermitLocalCommand no",
+        "StrictHostKeyChecking ask",
+        "StrictHostKeyChecking yes",
+        "CanonicalizeHostname no",
+        "PubkeyAuthentication yes",
+        "PreferredAuthentications publickey,password",
+        "ProxyCommand none",
+        "ProxyJump none\n ProxyJump gate",
+        "Compression yes\n Compression no",
+        // OpenSSH only uses the first value.
+        "StrictHostKeyChecking yes\n StrictHostKeyChecking no",
+    ] {
+        assert!(check(option).is_ok(), "{option}: {:?}", check(option));
+    }
+    for (option, expected) in [
+        ("StrictHostKeyChecking no", "StrictHostKeyChecking"),
+        ("stricthostkeychecking accept-new", "StrictHostKeyChecking"),
+        ("UserKnownHostsFile /dev/null", "UserKnownHostsFile"),
+        ("GlobalKnownHostsFile /secret", "GlobalKnownHostsFile"),
+        ("HostKeyAlias secret", "HostKeyAlias"),
+        ("HostKeyAlgorithms +ssh-rsa", "HostKeyAlgorithms"),
+        ("Ciphers aes128-ctr", "Ciphers"),
+        ("MACs hmac-sha1", "MACs"),
+        ("KexAlgorithms secret", "KexAlgorithms"),
+        (
+            "PubkeyAcceptedAlgorithms +ssh-rsa",
+            "PubkeyAcceptedAlgorithms",
+        ),
+        ("KnownHostsCommand /secret %H", "KnownHostsCommand"),
+        ("RevokedHostKeys /secret", "RevokedHostKeys"),
+        (
+            "NoHostAuthenticationForLocalhost yes",
+            "NoHostAuthenticationForLocalhost",
+        ),
+        ("VerifyHostKeyDNS yes", "VerifyHostKeyDNS"),
+        ("CanonicalizeHostname yes", "CanonicalizeHostname"),
+        ("LocalCommand secret", "LocalCommand"),
+        ("PermitLocalCommand yes", "PermitLocalCommand"),
+        ("RemoteCommand secret", "RemoteCommand"),
+        ("CertificateFile ~/secret", "CertificateFile"),
+        ("PubkeyAuthentication no", "PubkeyAuthentication"),
+        (
+            "PreferredAuthentications password",
+            "PreferredAuthentications",
+        ),
+        ("BindAddress 10.0.0.1", "BindAddress"),
+        ("ProxyCommand secret", "ProxyCommand"),
+        ("ProxyCommand secret\n ProxyJump gate", "ProxyCommand"),
+        ("ProxyJump secret%h", "ProxyJump"),
+    ] {
+        let outcome = check(option).unwrap_err();
+        assert!(
+            matches!(outcome, Outcome::UnsupportedDirective(name) if name == expected),
+            "{option}: {outcome:?}"
+        );
+    }
+    assert!(matches!(
+        check("FutureOption yes").unwrap_err(),
+        Outcome::UnsupportedOption
+    ));
+}
+
+#[test]
+fn honors_the_address_family_and_hashed_names() {
+    let home = fixture(
+        "Host work\n User alice\n IdentityFile ~/.ssh/id\n AddressFamily inet6\n HashKnownHosts yes\n",
+    );
+    let report = read::execute(home.path());
+    let target = plan(home.path(), &report, &report.revision, 0, None)
+        .unwrap()
+        .target;
+    assert!(!(target.accepts)(&"127.0.0.1:22".parse().unwrap()));
+    assert!((target.accepts)(&"[::1]:22".parse().unwrap()));
+    assert!(target.hash_known_hosts);
+}
+
+const JUMPS: &str = "Host work
+ User alice
+ IdentityFile ~/.ssh/id
+ ProxyJump PLACE
+Host outer
+ HostName 10.0.0.1
+ User gate
+ Port 2201
+ IdentityFile ~/.ssh/outer
+Host first
+ User gate
+ IdentityFile ~/.ssh/first
+ ProxyJump outer
+Host second
+ User gate
+ IdentityFile ~/.ssh/second
+ ProxyJump ignored
+Host bare
+ User gate
+Host refused
+ User gate
+ IdentityFile ~/.ssh/id
+ Ciphers secret
+Host loop
+ User gate
+ IdentityFile ~/.ssh/id
+ ProxyJump work
+Host hooked
+ User gate
+ IdentityFile ~/.ssh/id
+ ProxyCommand secret
+";
+
+#[test]
+fn plans_each_jump_server_with_its_own_configuration() {
+    let home = fixture(&JUMPS.replace("PLACE", "first,ssh://bob@second:2222"));
+    let report = read::execute(home.path());
+    let route = plan(home.path(), &report, &report.revision, 0, None).unwrap();
+    let jumps: Vec<_> = route
+        .jumps
+        .iter()
+        .map(|jump| {
+            let key = jump.key.file_name().unwrap().to_str().unwrap();
+            (jump.user.as_str(), jump.host.as_str(), jump.port, key)
+        })
+        .collect();
+    assert_eq!(
+        jumps,
+        [
+            ("gate", "10.0.0.1", 2201, "outer"),
+            ("gate", "first", 22, "first"),
+            // Reached from `first`, so its own ProxyJump does not apply.
+            ("bob", "second", 2222, "second"),
+        ]
+    );
+    assert_eq!(route.target.host, "work");
+}
+
+#[test]
+fn names_the_jump_server_that_cannot_be_used() {
+    for (jump, expected) in [
+        (
+            "bob@example.com:2222",
+            r#"{"jump":{"server":"bob@example.com:2222","problem":"missingIdentity"}}"#,
+        ),
+        (
+            "bare",
+            r#"{"jump":{"server":"bare","problem":"missingIdentity"}}"#,
+        ),
+        (
+            "example.com",
+            r#"{"jump":{"server":"example.com","problem":"missingUser"}}"#,
+        ),
+        (
+            "first,refused",
+            r#"{"jump":{"server":"refused","problem":{"unsupportedDirective":"Ciphers"}}}"#,
+        ),
+        (
+            "hooked",
+            r#"{"jump":{"server":"hooked","problem":{"unsupportedDirective":"ProxyCommand"}}}"#,
+        ),
+        ("loop", r#""jumpLoop""#),
+        ("second,second", r#""jumpLoop""#),
+        ("first,", r#"{"unsupportedDirective":"ProxyJump"}"#),
+        ("first:0", r#"{"unsupportedDirective":"ProxyJump"}"#),
+        ("[::1", r#"{"unsupportedDirective":"ProxyJump"}"#),
+    ] {
+        let home = fixture(&JUMPS.replace("PLACE", jump));
+        let report = read::execute(home.path());
+        let outcome = plan(home.path(), &report, &report.revision, 0, None).unwrap_err();
+        assert_eq!(serde_json::to_string(&outcome).unwrap(), expected, "{jump}");
     }
 }
 

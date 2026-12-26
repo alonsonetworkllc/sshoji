@@ -14,7 +14,7 @@ Files shows two folder trees side by side and copies between them. Each pane hol
 
 The first time you open **Files**, the left pane opens the home folder on This Mac and the right pane asks for a host. Each pane offers This Mac and every host block with a single literal alias, except the place in the other pane. Two aliases for the same server count as different places.
 
-Opening a host uses the same planning, server key check and authentication as a connection test, but keeps the session and starts SFTP on it. It runs no shell command. If more than one key is assigned, the pane asks which one to use. Rust gives the window a location ID and holds the session itself. Changing the place closes the old location, and a running copy keeps its own reference until it finishes.
+Opening a host uses the same planning, server key check and authentication as a connection test, but keeps the session and starts SFTP on it. It runs no shell command. If more than one key is assigned, the pane asks which one to use. **Try again** and **Reconnect** keep that key, and **Choose another key** asks again. Rust gives the window a location ID and holds the session itself. Changing the place closes the old location, and a running copy keeps its own reference until it finishes.
 
 A folder's contents load when you expand it or open it as the top of the pane. **Reload** rereads the folders already loaded. Drag selected items to the other pane, or use the copy button below the tree. Dropping on a folder row copies into that folder. Dropping elsewhere copies into the folder the pane shows. Right-click a row to copy it or its path, or empty space for the open folder. This Mac also offers **Show in Finder**.
 
@@ -90,10 +90,10 @@ Rust does nothing on a request that is not confirmed when it is a deletion, or w
 - **A deletion on a host cannot be undone.** Items deleted before you stop it stay deleted.
 - Links are deleted as links, and what they point to stays. The home folder and every folder above it cannot be deleted or renamed, even when you reach them through a linked folder. A link to the home folder can be.
 - An item that cannot go to the Trash, for example on a drive without one, stays where it is. Files never deletes it for good instead.
-- A deletion or rename is refused while a copy or another change uses the same place. The buttons are off while the bar shows a copy or deletion.
+- A deletion or rename is refused while a copy or another change uses the same place. Two connections use the same place when they reach the same server over the same route. A server reached both directly and through a jump server counts as two, so nothing keeps those apart. The buttons are off while the bar shows a copy or deletion.
 - A name cannot be empty, only spaces, `.` or `..`, or contain `/`. Neither a rename nor a new folder replaces an existing item. Some SFTP servers replace on rename, so an item created there at that same moment can be lost.
 - Deleting or renaming in `~/.ssh` on This Mac only warns, like a copy into it. A host's `~/.ssh` gets no warning.
-- Hosts must meet the same requirements as a connection test, including a known server key and an unlocked private key. For a server that is not in `known_hosts`, **Review server key** opens the same trust dialog. See [Connections](connections.md).
+- Hosts must meet the same requirements as a connection test, including a known server key. If the server is not in `known_hosts` or its key changed, **Review server key** opens the same dialog as the test. If the key has a passphrase, the same dialog asks for it, unless a test or another pane already did. See [Connections](connections.md).
 
 ## Coupling
 

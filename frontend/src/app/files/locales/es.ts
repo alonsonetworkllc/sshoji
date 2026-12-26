@@ -13,6 +13,8 @@ export const es = {
     retry: 'Reintentar',
     unknownHost: 'Este servidor aún no está en known_hosts.',
     reviewKey: 'Revisar la clave del servidor',
+    enterPassphrase: 'Escribir la frase de contraseña',
+    chooseAnotherKey: 'Elegir otra clave',
     reconnect: 'Volver a conectar',
     disconnected: 'Se perdió la conexión con {place}.',
     chooseKey: 'Este equipo tiene varias claves. Elige con cuál conectarte.',

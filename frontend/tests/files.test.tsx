@@ -7,6 +7,7 @@ import { formatSize, outermost, pathSteps } from '@/app/files/rules';
 import { Files } from '@/app/files/template';
 import type { FileEntry } from '@/app/files/types';
 import type { HostReport } from '@/app/hosts/types';
+import type { KeyMappings } from '@/app/workspace/overview/use-workspace';
 import { Providers } from '@/core/providers';
 
 afterEach(() => {
@@ -296,11 +297,11 @@ it('offers to reconnect when a connection drops, back in the same folder', async
     expect(await screen.findByText('This folder is empty.')).toBeDefined();
 });
 
-it('lets the user choose which of several keys to connect with', async () => {
+function twoKeys(): KeyMappings {
     const block = report.blocks[1];
     const link = { row: 1, alias: 'web', origin: 'explicit' as const };
 
-    const mappings = new Map([
+    return new Map([
         [
             block,
             ['~/.ssh/one', '~/.ssh/two'].map((path) => ({
@@ -316,7 +317,10 @@ it('lets the user choose which of several keys to connect with', async () => {
             })),
         ],
     ]);
+}
 
+it('lets the user choose which of several keys to connect with', async () => {
+    const mappings = twoKeys();
     const opened: unknown[] = [];
 
     mockIPC((command, args) => {
@@ -383,6 +387,118 @@ it('trusts a new server and then opens it', async () => {
     expect(await screen.findByText('SHA256:abc')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Trust server' }));
     expect(await screen.findByRole('tree', { name: 'Files on web' })).toBeDefined();
+});
+
+it('replaces a changed server key and then opens it', async () => {
+    const key = { address: 'web', algorithm: 'ssh-ed25519', fingerprint: 'SHA256:new' };
+    const changedHostKey = { ...key, saved: [{ ...key, fingerprint: 'SHA256:old' }] };
+    let replaced = false;
+
+    mockIPC((command, args) => {
+        const { place, path, fingerprint } = JSON.parse(JSON.stringify(args ?? {}));
+
+        if (command === 'list_folder') return { path, entries: [] };
+
+        if (place?.kind === 'local') return { id: 'mac', home: '/Users/me' };
+
+        if (command === 'replace_server_key') {
+            replaced = fingerprint === 'SHA256:new';
+
+            return null;
+        }
+
+        return replaced ? { id: 'web', home: '/home/web' } : Promise.reject({ changedHostKey });
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={new Map()} workspace={null} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await user.click(await screen.findByRole('button', { name: 'Review server key' }));
+    expect(await screen.findByText('SHA256:old')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Replace key' }));
+    expect(await screen.findByRole('tree', { name: 'Files on web' })).toBeDefined();
+});
+
+it('tries the chosen key again and lets the user choose another one', async () => {
+    const opened: unknown[] = [];
+
+    mockIPC((command, args) => {
+        const { place, path } = JSON.parse(JSON.stringify(args ?? {}));
+
+        if (command === 'list_folder') return { path, entries: [] };
+
+        if (place?.kind === 'local') return { id: 'mac', home: '/Users/me' };
+
+        opened.push(place.path);
+
+        return Promise.reject(place.path ? 'unreachable' : 'multipleIdentities');
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={twoKeys()} workspace={null} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await user.click(await screen.findByRole('button', { name: 'two' }));
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await user.click(await screen.findByRole('button', { name: 'Choose another key' }));
+    expect(await screen.findByRole('button', { name: 'one' })).toBeDefined();
+    expect(opened).toEqual([null, '~/.ssh/two', '~/.ssh/two', null]);
+});
+
+it('asks for the passphrase of the chosen key and opens the host with that key', async () => {
+    const mappings = twoKeys();
+    const opened: unknown[] = [];
+    let locked = true;
+
+    mockIPC((command, args) => {
+        const { place, path, passphrase } = JSON.parse(JSON.stringify(args ?? {}));
+
+        if (command === 'list_folder') return { path, entries: [] };
+
+        if (place?.kind === 'local') return { id: 'mac', home: '/Users/me' };
+
+        if (command === 'unlock_key') {
+            locked = passphrase !== 'right';
+
+            return null;
+        }
+
+        opened.push(place.path);
+
+        if (!place.path) return Promise.reject('multipleIdentities');
+
+        return locked ? Promise.reject({ lockedIdentity: place.path }) : { id: 'web', home: '/home/web' };
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={mappings} workspace={null} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await user.click(await screen.findByRole('button', { name: 'two' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Enter passphrase' }));
+    await user.type(await screen.findByLabelText('Passphrase'), 'right{Enter}');
+    expect(await screen.findByRole('tree', { name: 'Files on web' })).toBeDefined();
+    expect(opened).toEqual([null, '~/.ssh/two', '~/.ssh/two']);
 });
 
 it('leaves out items inside a chosen folder, and formats paths and sizes', () => {

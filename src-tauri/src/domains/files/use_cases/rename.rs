@@ -20,7 +20,7 @@ pub fn execute(
 ) -> Result<Change, FileError> {
     let disk = locations.get(location)?;
     let id = uuid::Uuid::new_v4().to_string();
-    let _running = copies.start_alone(&id, disk.address())?;
+    let _running = copies.start_alone(&id, disk.machine())?;
     let from = guard::locate(&*disk, home, std::slice::from_ref(item))?
         .remove(0)
         .ok_or(FileError::NotFound)?;

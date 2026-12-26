@@ -5,7 +5,7 @@ use std::{path::Path, process::Command};
 pub fn execute(locations: &Locations, id: &str, path: &str) -> Result<(), FileError> {
     let disk = locations.get(id)?;
     let path = Path::new(path);
-    if disk.address().is_some() || !path.is_absolute() {
+    if disk.machine().is_some() || !path.is_absolute() {
         return Err(FileError::Failed);
     }
     disk.inspect(path)?;

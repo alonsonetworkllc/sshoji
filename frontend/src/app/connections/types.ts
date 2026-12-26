@@ -34,12 +34,20 @@ export interface ForwardStatus {
     reason: ForwardFailure | null;
 }
 
-/** The key a server presented that known_hosts does not list. */
+/** A key that a server presented or that known_hosts holds for it. */
 export interface ServerKey {
     address: string;
     algorithm: string;
     fingerprint: string;
 }
+
+/** The key a server presented, and the different ones known_hosts holds for its address. */
+export interface ChangedKey extends ServerKey {
+    saved: ServerKey[];
+}
+
+/** What the user must decide before SSHUI can go on. */
+export type Question = { unknownHost: ServerKey } | { changedHostKey: ChangedKey } | { lockedIdentity: string };
 
 export type Outcome =
     | 'success'
@@ -63,8 +71,10 @@ export type Outcome =
     | 'unreachable'
     | 'timeout'
     | 'hostKey'
-    | 'changedHostKey'
     | 'authentication'
+    | 'forwardingDenied'
+    | 'jumpLoop'
     | 'failed'
     | { unsupportedDirective: string }
-    | { unknownHost: ServerKey };
+    | { jump: { server: string; problem: Outcome } }
+    | Question;

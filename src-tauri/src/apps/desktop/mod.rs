@@ -10,13 +10,17 @@ mod commands {
 
 use std::sync::Arc;
 
-use crate::domains::{files::copies::Copies, forwards::running::Forwards};
+use crate::domains::{
+    connections::use_cases::unlock_key::Passphrases, files::copies::Copies,
+    forwards::running::Forwards,
+};
 use tauri::{Emitter, Manager};
 
 pub fn run() -> tauri::Result<()> {
     let app = tauri::Builder::default()
         .manage(crate::domains::hosts::use_cases::preview::Reviews::default())
         .manage(crate::domains::connections::use_cases::trust_server::Offers::default())
+        .manage(Passphrases::default())
         .manage(commands::keys::Locations::default())
         .manage(crate::domains::keys::use_cases::import::Imports::default())
         .manage(crate::domains::keys::use_cases::trash::Reviews::default())
@@ -36,6 +40,8 @@ pub fn run() -> tauri::Result<()> {
             commands::connections::test_connection,
             commands::connections::test_host_draft,
             commands::connections::trust_server,
+            commands::connections::replace_server_key,
+            commands::connections::unlock_key,
             commands::forwards::save_forward,
             commands::forwards::delete_forward,
             commands::forwards::start_forward,
@@ -87,6 +93,7 @@ pub fn run() -> tauri::Result<()> {
     commands::terminals::restore_theme(app.handle());
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            app.state::<Passphrases>().clear();
             app.state::<Arc<Forwards>>().close();
             app.state::<Copies>()
                 .stop(std::time::Duration::from_secs(3));

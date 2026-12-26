@@ -4,7 +4,6 @@ use std::{
     ffi::OsString,
     fs::{self, File, FileTimes, FileType, Metadata},
     io::{self, ErrorKind, Read, Write},
-    net::SocketAddr,
     path::{Path, PathBuf},
 };
 
@@ -60,7 +59,7 @@ fn settle(file: &File, details: &Details) -> io::Result<()> {
 }
 
 impl Disk for Local {
-    fn address(&self) -> Option<SocketAddr> {
+    fn machine(&self) -> Option<&str> {
         None
     }
 

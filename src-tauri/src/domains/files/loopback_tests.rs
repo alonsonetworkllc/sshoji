@@ -5,7 +5,12 @@ use super::{
     use_cases::{copy::BUFFER, list, open, reveal},
 };
 use crate::domains::{
-    connections::{Outcome, fixture::Loopback, planner, transport},
+    connections::{
+        Outcome,
+        fixture::{Loopback, lock},
+        planner, transport,
+        use_cases::unlock_key::{self, Passphrases},
+    },
     hosts::use_cases::read,
 };
 use std::{
@@ -20,7 +25,13 @@ fn connect(bench: &Bench, server: &Loopback) -> String {
         row: 0,
         path: None,
     };
-    let opened = open::execute(&bench.locations, &server.home, &place).unwrap();
+    let opened = open::execute(
+        &bench.locations,
+        &Passphrases::default(),
+        &server.home,
+        &place,
+    )
+    .unwrap();
     assert_eq!(opened.home, server.remote.to_str().unwrap());
     opened.id
 }
@@ -81,7 +92,13 @@ fn refuses_a_host_like_the_connection_test() {
             row: 0,
             path: None,
         };
-        open::execute(&bench.locations, &server.home, &place).unwrap_err()
+        open::execute(
+            &bench.locations,
+            &Passphrases::default(),
+            &server.home,
+            &place,
+        )
+        .unwrap_err()
     };
     assert!(matches!(open("old".into()), Outcome::Stale));
     // The key is accepted, but this server allows no sessions and so no SFTP.
@@ -190,7 +207,9 @@ fn outlives_the_connect_deadline_but_not_a_silent_server() {
     let report = read::execute(&server.home);
     let plan = planner::plan(&server.home, &report, &report.revision, 0, None).unwrap();
     let deadline = Duration::from_secs(1);
-    let connection = transport::session_with_timeout(&server.home, &plan, deadline).unwrap();
+    let connection =
+        transport::session_with_timeout(&server.home, &plan, &Passphrases::default(), deadline)
+            .unwrap();
     let remote = Remote::open(connection, deadline).unwrap();
     let id = bench.locations.add(Arc::new(remote)).unwrap();
     let folder = bench.source.to_str().unwrap();
@@ -230,4 +249,84 @@ fn deletes_renames_and_creates_folders_over_sftp() {
 fn remote_home(bench: &Bench) -> std::path::PathBuf {
     let disk = bench.locations.get(&bench.from).unwrap();
     disk.resolve(std::path::Path::new(".")).unwrap()
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn follows_the_copy_rules_through_jump_servers() {
+    let server = Loopback::start(10);
+    let (gate, middle) = (Loopback::start(0), Loopback::start(0));
+    server.jump_through(&[("gate", &gate), ("middle", &middle)]);
+    each_way(&server, copies_a_nested_folder);
+    for upload in [true, false] {
+        let mut bench = Bench::new();
+        let id = connect(&bench, &server);
+        if upload {
+            bench.to = id;
+        } else {
+            bench.from = id;
+        }
+        // Larger than every window and socket buffer on the way.
+        let bytes: Vec<u8> = (0..24 << 20).map(|n: u32| (n ^ (n >> 11)) as u8).collect();
+        fs::write(bench.source.join("large"), &bytes).unwrap();
+        let result = bench.copy(&["large"], Existing::Ask);
+        assert!(result.is_ok(), "{result:?}");
+        assert!(fs::read(bench.target.join("large")).unwrap() == bytes);
+    }
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn deletes_and_renames_through_a_jump_server() {
+    let server = Loopback::start(10);
+    let gate = Loopback::start(0);
+    server.jump_through(&[("gate", &gate)]);
+    for scenario in [
+        deletes_for_good_without_following_links,
+        renames_without_replacing,
+        creates_folders_without_replacing,
+        |bench: &Bench| refuses_the_home_folder(bench, &remote_home(bench)),
+    ] {
+        let mut bench = Bench::new();
+        bench.from = connect(&bench, &server);
+        scenario(&bench);
+    }
+
+    // A second connection over the same route uses the same place.
+    let mut bench = Bench::new();
+    bench.from = connect(&bench, &server);
+    fs::write(bench.source.join("file"), "").unwrap();
+    let file = || vec![item(&bench.source, "file")];
+    let same = bench.locations.get(&connect(&bench, &server)).unwrap();
+    let copy = bench.copies.start("running", [same.machine(), None]);
+    assert_eq!(bench.delete(file(), true, |_| {}), Err(FileError::Busy));
+    drop(copy);
+    assert!(bench.delete(file(), true, |_| {}).is_ok());
+    assert!(!bench.source.join("file").exists());
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn opens_a_protected_key_with_the_passphrase_typed_before() {
+    let server = Loopback::start(10);
+    lock(
+        &server.home.join(".ssh/client_key"),
+        "right words",
+        "RFC4716",
+    );
+    let mut bench = Bench::new();
+    let place = Place::Host {
+        revision: read::execute(&server.home).revision,
+        row: 0,
+        path: None,
+    };
+    let passphrases = Passphrases::default();
+    let open = || open::execute(&bench.locations, &passphrases, &server.home, &place);
+    let Err(Outcome::LockedIdentity(path)) = open() else {
+        panic!("a protected key needs its passphrase");
+    };
+    unlock_key::execute(&passphrases, &path, "right words".to_owned().into()).unwrap();
+    assert!(open().is_ok());
+    bench.from = open().unwrap().id;
+    deletes_for_good_without_following_links(&bench);
 }

@@ -47,7 +47,11 @@ pub struct HostBlock {
 #[derive(Serialize)]
 pub struct DeclaredOption {
     pub name: String,
+    /// Only a value that is safe to show.
     pub value: Option<String>,
+    /// Every argument as written. They can hold commands or paths, so they never reach the webview.
+    #[serde(skip)]
+    pub(crate) arguments: Vec<String>,
     pub file: String,
     pub line: usize,
 }

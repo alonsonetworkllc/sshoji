@@ -1,7 +1,6 @@
 use super::types::{FileError, Kind};
 use std::{
     ffi::OsString,
-    net::SocketAddr,
     path::{Component, Path, PathBuf},
     time::SystemTime,
 };
@@ -20,7 +19,7 @@ pub struct Details {
 
 pub trait Disk: Send + Sync {
     /// The server behind this disk, or `None` for this computer.
-    fn address(&self) -> Option<SocketAddr>;
+    fn machine(&self) -> Option<&str>;
     fn resolve(&self, path: &Path) -> Result<PathBuf, FileError>;
     /// Describes the item itself, without following a link.
     fn inspect(&self, path: &Path) -> Result<Details, FileError>;
