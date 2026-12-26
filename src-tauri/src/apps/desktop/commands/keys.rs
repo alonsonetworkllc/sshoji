@@ -1,12 +1,14 @@
 use crate::{
     clients::open_panel::{self, Choice},
     domains::{
+        connections::use_cases::{trust_server::Offers, unlock_key::Passphrases},
         hosts::use_cases::read,
         keys::{
             types::Inventory,
             use_cases::{
                 choose, generate,
                 import::{ImportResult, Imports},
+                install::{Failure, Installs, Opened, Problem, Review, Target},
                 inventory, permissions, trash,
             },
         },
@@ -153,6 +155,71 @@ pub async fn trash_key(app: tauri::AppHandle, id: String) -> Result<(), &'static
     })
     .await
     .map_err(|_| "failed")?
+}
+
+/// Signs in to a host and lists the users who can get a listed key.
+#[tauri::command]
+pub async fn open_key_install(
+    app: tauri::AppHandle,
+    revision: String,
+    row: usize,
+    identity: Option<String>,
+    key: String,
+) -> Result<Opened, Problem> {
+    let data = app.path().app_data_dir().map_err(|_| Failure::Failed)?;
+    let home = std::env::home_dir()
+        .filter(|path| path.is_absolute())
+        .ok_or(Failure::Failed)?;
+    let target = Target {
+        revision,
+        row,
+        identity,
+        key,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let locations = app.state::<Locations>();
+        let files = locations.0.lock().map_err(|_| Failure::Failed)?.clone();
+        let folders = key_folders::list(&data).unwrap_or_default();
+        app.state::<Installs>()
+            .open(
+                &app.state::<Passphrases>(),
+                &home,
+                &target,
+                &files,
+                &folders,
+            )
+            .inspect_err(|problem| {
+                if let Problem::Connection(outcome) = problem {
+                    app.state::<Offers>().remember(outcome);
+                }
+            })
+    })
+    .await
+    .map_err(|_| Failure::Failed)?
+}
+
+#[tauri::command]
+pub async fn review_key_install(
+    app: tauri::AppHandle,
+    id: String,
+    user: String,
+) -> Result<Review, Failure> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<Installs>().review(&id, &user))
+        .await
+        .map_err(|_| Failure::Failed)?
+}
+
+/// Adds the key for the user that was reviewed last.
+#[tauri::command]
+pub async fn install_key(app: tauri::AppHandle, id: String) -> Result<(), Failure> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<Installs>().execute(&id))
+        .await
+        .map_err(|_| Failure::Failed)?
+}
+
+#[tauri::command]
+pub async fn close_key_install(app: tauri::AppHandle, id: String) {
+    let _ = tauri::async_runtime::spawn_blocking(move || app.state::<Installs>().close(&id)).await;
 }
 
 /// Files chosen this session.

@@ -192,6 +192,7 @@ export function HostTable({
                         block={row.block}
                         machine={row.aliases.length === 1 ? machines[0] : undefined}
                         hosts={hosts}
+                        keys={inventory?.keys}
                         disabled={loading || !!session || editing}
                     />
                 );

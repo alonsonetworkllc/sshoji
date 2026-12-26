@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { previewTrashKey } from '@/app/keys/api';
 import { isPattern } from '@/app/hosts/rules';
-import { filteredFolder, inFolder, keyId, literalIdentity } from '@/app/keys/rules';
+import { filteredFolder, inFolder, installable, keyId, literalIdentity, usable } from '@/app/keys/rules';
 import { AssignDialog } from './assign-dialog';
 import { TrashDialog, type TrashRequest } from './trash-dialog';
+import { InstallKey } from '@/app/keys/install/template';
 import { keyColumns } from '../columns';
 import type { Organization } from '@/app/hosts/list/use-organization';
 import type { KeyEntry } from '@/app/keys/types';
@@ -44,6 +45,7 @@ export function KeyTable({
     const { t } = useLocalize();
     const workspace = organization?.workspace;
     const [target, setTarget] = useState<KeyEntry>();
+    const [installing, setInstalling] = useState<string>();
     const [trash, setTrash] = useState<TrashRequest>();
 
     const hosts = useMemo(
@@ -58,8 +60,7 @@ export function KeyTable({
 
     function canAssign(entry: KeyEntry) {
         return (
-            (entry.kind === 'private' || entry.kind === 'public') &&
-            (entry.status === 'available' || entry.status === 'locked') &&
+            usable(entry) &&
             literalIdentity(entry.path) &&
             hosts.some((row) => !entry.links.some((link) => link.row === row && link.origin === 'explicit'))
         );
@@ -120,6 +121,7 @@ export function KeyTable({
                             disabled={disabled || organization?.saving}
                             fingerprint={entry.fingerprint}
                             onAssign={canAssign(entry) ? () => setTarget(entry) : undefined}
+                            onInstall={report && installable(entry) ? () => setInstalling(entry.path) : undefined}
                             onTrash={report && localKey ? () => reviewTrash(entry) : undefined}
                             id={entry.path}
                             icon={details?.icon ?? ''}
@@ -141,6 +143,7 @@ export function KeyTable({
                         report={report}
                         edit={edit}
                         assign={canAssign(entry) ? () => setTarget(entry) : undefined}
+                        install={report && installable(entry) ? () => setInstalling(entry.path) : undefined}
                         onOpenHost={onOpenHost}
                         refreshKeys={refreshKeys}
                         disabled={disabled}
@@ -160,6 +163,15 @@ export function KeyTable({
                         setTarget(undefined);
                         assign(rows, target.path);
                     }}
+                />
+            )}
+            {installing && report && (
+                <InstallKey
+                    report={report}
+                    keys={entries}
+                    workspace={workspace}
+                    path={installing}
+                    close={() => setInstalling(undefined)}
                 />
             )}
             {trash && <TrashDialog request={trash} close={() => setTrash(undefined)} refresh={refreshKeys} />}

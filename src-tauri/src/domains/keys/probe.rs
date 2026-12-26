@@ -3,7 +3,8 @@ use std::path::{Component, Path};
 
 use ssh_encoding::Encode;
 use ssh_key::{
-    Certificate, HashAlg, Kdf, PrivateKey, PublicKey, private::KeypairData, public::KeyData,
+    Algorithm, Certificate, HashAlg, Kdf, PrivateKey, PublicKey, private::KeypairData,
+    public::KeyData,
 };
 use zeroize::Zeroizing;
 
@@ -192,6 +193,23 @@ pub(crate) fn classify(text: &str, entry: &mut KeyEntry) {
             describe(entry, Kind::Public, key.key_data());
         }
     }
+}
+
+/// The public half of a private or public key file. An encrypted PEM file does not reveal it.
+pub(crate) fn public_key(text: &str) -> Option<PublicKey> {
+    if text.starts_with("-----BEGIN OPENSSH PRIVATE KEY-----") {
+        let key = PrivateKey::from_openssh(rewrap(text).as_bytes()).ok()?;
+        return Some(key.public_key().clone());
+    }
+    if text.starts_with("-----BEGIN ") {
+        return pem::public(text).map(PublicKey::from);
+    }
+    if text.lines().nth(1).is_some() || certificate(text).is_some() {
+        return None;
+    }
+    PublicKey::from_openssh(text)
+        .ok()
+        .filter(|key| !matches!(key.algorithm(), Algorithm::Other(_)))
 }
 
 /// OpenSSH reads any line width, but ssh-key accepts only 70. Go programs such as Pulumi write 64.

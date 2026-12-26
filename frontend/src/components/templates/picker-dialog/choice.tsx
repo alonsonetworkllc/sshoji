@@ -9,6 +9,7 @@ export interface PickerItem {
     label: string;
     detail?: string;
     icon: ReactNode;
+    disabled?: boolean;
 }
 
 interface Props {
@@ -18,7 +19,7 @@ interface Props {
     onSelect: (id: string) => void;
 }
 
-export function PickerChoice({ item: { id, label, detail, icon }, checked, onSelect }: Props) {
+export function PickerChoice({ item: { id, label, detail, icon, disabled }, checked, onSelect }: Props) {
     const content = (
         <>
             <span className="glyph" aria-hidden="true">
@@ -33,13 +34,13 @@ export function PickerChoice({ item: { id, label, detail, icon }, checked, onSel
 
     if (checked === undefined)
         return (
-            <m.button type="button" className="choice" onClick={() => onSelect(id)} {...press}>
+            <m.button type="button" className="choice" disabled={disabled} onClick={() => onSelect(id)} {...press}>
                 {content}
             </m.button>
         );
 
     return (
-        <Checkbox className="choice" checked={checked} onCheckedChange={() => onSelect(id)}>
+        <Checkbox className="choice" checked={checked} disabled={disabled} onCheckedChange={() => onSelect(id)}>
             {content}
             <CheckboxIndicator className="mark">
                 <Check aria-hidden="true" />

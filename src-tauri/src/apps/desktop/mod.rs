@@ -23,6 +23,7 @@ pub fn run() -> tauri::Result<()> {
         .manage(Passphrases::default())
         .manage(commands::keys::Locations::default())
         .manage(crate::domains::keys::use_cases::import::Imports::default())
+        .manage(crate::domains::keys::use_cases::install::Installs::default())
         .manage(crate::domains::keys::use_cases::trash::Reviews::default())
         .manage(crate::domains::files::locations::Locations::default())
         .manage(Copies::default())
@@ -72,6 +73,10 @@ pub fn run() -> tauri::Result<()> {
             commands::keys::fix_key_permissions,
             commands::keys::preview_trash_key,
             commands::keys::trash_key,
+            commands::keys::open_key_install,
+            commands::keys::review_key_install,
+            commands::keys::install_key,
+            commands::keys::close_key_install,
             commands::hosts::read_host_block,
             commands::hosts::preview_host_block,
             commands::hosts::read_versions,

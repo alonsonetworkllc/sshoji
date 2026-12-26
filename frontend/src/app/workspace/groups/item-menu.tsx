@@ -9,6 +9,7 @@ import {
     Folder,
     FolderMinus,
     KeyRound,
+    MonitorUp,
     Palette,
     SquareTerminal,
     Star,
@@ -36,6 +37,7 @@ interface Props {
     onDelete?: () => void;
     onTrash?: () => void;
     onAssign?: () => void;
+    onInstall?: () => void;
     fingerprint?: string | null;
     activeGroup?: string;
     disabled?: boolean;
@@ -54,6 +56,7 @@ export function ItemMenu({
     onDelete,
     onTrash,
     onAssign,
+    onInstall,
     fingerprint,
     activeGroup,
     disabled,
@@ -122,6 +125,11 @@ export function ItemMenu({
             {kind === 'key' && onAssign && (
                 <ContextMenuItem icon={<KeyRound aria-hidden="true" />} onSelect={onAssign}>
                     {t('organize.assignHosts')}
+                </ContextMenuItem>
+            )}
+            {onInstall && (
+                <ContextMenuItem icon={<MonitorUp aria-hidden="true" />} onSelect={onInstall}>
+                    {t('keyInstall.menu')}
                 </ContextMenuItem>
             )}
             {(copyValue || (kind === 'key' && (fingerprint || onAssign))) && (active || canOrganize) && (

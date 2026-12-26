@@ -35,6 +35,16 @@ export function literalIdentity(path: string) {
     return path.length * 3 <= 4096 || new TextEncoder().encode(path).length <= 4096;
 }
 
+/** A readable key file that a host can use. */
+export function usable({ kind, status }: KeyEntry) {
+    return (kind === 'private' || kind === 'public') && (status === 'available' || status === 'locked');
+}
+
+/** An encrypted PEM key shows no fingerprint, because its public half cannot be read. */
+export function installable(entry: KeyEntry) {
+    return usable(entry) && !!entry.fingerprint && literalIdentity(entry.path);
+}
+
 export const fileName = Joi.string()
     .required()
     .pattern(/^(?!\.{1,2}$)(?=.*\S)[^/\\]+$/)

@@ -8,7 +8,7 @@ tags: [desktop, frontend, tauri]
 
 ## What it does
 
-The desktop window lets users inspect hosts and keys, test a connection, organize machines, copy files between computers, delete or rename them, and create folders. React handles navigation, selection and forms. Rust reads SSH files, runs connection tests, copies and other file changes, and stores organization details in SQLite.
+The desktop window lets users inspect hosts and keys, test a connection, organize machines, copy files between computers, delete or rename them, and create folders. React handles navigation, selection and forms. Rust reads SSH files, runs connection tests, copies and other file changes, installs keys on servers, and stores organization details in SQLite.
 
 ## How it works
 
@@ -16,7 +16,7 @@ The `/` route opens `Workspace`. The host and key lists share search and selecti
 
 Command+S or Ctrl+S presses the enabled save or confirm button, and Escape presses **Cancel**. After a save, Command+Z or Ctrl+Z presses **Undo** while the confirmation shows, except in a text field. In a dialog, Command+S or Ctrl+S confirms the edit, except when deleting, generating or importing. Only buttons in the open dialog can answer. A shortcut acts on the form that has focus. Command+N or Ctrl+N presses **New host** or opens **Add keys**, and Command+R or Ctrl+R presses **Reload**. These two ignore the focused form, and Command+R or Ctrl+R never reloads the webview. Tooltips list the keys for the current system. Without a focused form, a shortcut acts only if one button can answer, so with two edits open it does nothing. Escape closes an open dialog or menu, or stays with a search field, before it can cancel an edit.
 
-Tauri registers each native action by name. Rust keeps host reviews, key removal reviews, pending imports, extra key search locations, open file locations and running copies in memory for the session.
+Tauri registers each native action by name. Rust keeps host reviews, key removal reviews, pending imports, extra key search locations, open file locations, running copies and the signed-in sessions of open key installs in memory for the session.
 
 Drags inside the window use pointer events, because the web view passes native drags to the key importer. Each use of `createPointerDrag` has its own drop targets, so a file cannot land on a group.
 

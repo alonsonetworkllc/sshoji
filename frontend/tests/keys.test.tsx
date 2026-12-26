@@ -101,6 +101,23 @@ it('reviews the right-clicked local key, not the selected key, and refreshes onl
     await waitFor(() => expect(refreshKeys).toHaveBeenCalledOnce());
 });
 
+it('offers to install a key from its menu and inspector, unless its public half is unknown', async () => {
+    const hidden = { ...key, path: '~/.ssh/pem', fingerprint: null };
+    const { user } = open({ ...inventory, keys: [{ ...key, path: '~/.ssh/work' }, hidden] });
+
+    await user.click(button('Install on a server…'));
+    expect(within(screen.getByRole('dialog')).getByText('~/.ssh/work')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.contextMenu(button('~/.ssh/work'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Install on a server…', hidden: true }));
+    expect(within(screen.getByRole('dialog')).getByText('~/.ssh/work')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(button('~/.ssh/pem'));
+    expect(screen.queryByRole('button', { name: 'Install on a server…' })).toBeNull();
+});
+
 it('lists attached hosts instead of offering to trash their key', async () => {
     const local = { ...key, path: '~/.ssh/work' };
     const invoke = vi.fn();

@@ -2,6 +2,7 @@ import { es as directives } from '@/app/hosts/directives/locales/es';
 import { es as editor } from '@/app/hosts/edit/locales/es';
 import { es as organize } from '@/app/workspace/organize/locales/es';
 import { es as keys } from '@/app/keys/locales/es';
+import { es as keyInstall } from '@/app/keys/install/locales/es';
 import { es as keyList } from '@/app/keys/list/locales/es';
 import { es as connections } from '@/app/connections/locales/es';
 import { es as files } from '@/app/files/locales/es';
@@ -11,6 +12,7 @@ import type { Strings } from '@/core/locales/en';
 
 export const es: Strings = {
     directives,
+    keyInstall,
     keyList,
     connections,
     forwards,
@@ -48,7 +50,7 @@ export const es: Strings = {
                 'Los favoritos, grupos, iconos, colores, notas y reenvíos de puertos se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
             privacy: 'Tu privacidad',
             privacyHelp:
-                'Sin cuentas ni analíticas. SSHUI contacta con un servidor solo cuando te conectas a él, le haces ping, lo pruebas, reenvías un puerto o abres sus archivos.',
+                'Sin cuentas ni analíticas. SSHUI contacta con un servidor solo cuando te conectas a él, le haces ping, lo pruebas, reenvías un puerto, abres sus archivos o instalas una clave en él.',
             close: 'Cerrar',
         },
     },

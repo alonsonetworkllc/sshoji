@@ -1,6 +1,6 @@
 ---
 type: Index
-description: Where SSHUI manages OpenSSH hosts and keys, tests connections, copies and manages files, and stores local organization.
+description: Where SSHUI manages OpenSSH hosts and keys, tests connections, installs public keys on servers, copies and manages files, and stores local organization.
 ---
 <wiki-type>repo</wiki-type>
 <scan-sha>15507307b9a26b81c4b92dccb9f45b9228b45642</scan-sha>
@@ -10,14 +10,14 @@ description: Where SSHUI manages OpenSSH hosts and keys, tests connections, copi
 
 ## What this repo is
 
-SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys, test a host’s SSH connection, including unsaved changes, browse files on This Mac and their hosts, copy them between places, delete or rename them, create folders, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file changes and SQLite.
+SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys and install them on servers, test a host’s SSH connection, including unsaved changes, browse files on This Mac and their hosts, copy them between places, delete or rename them, create folders, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file changes and SQLite.
 
 ## Domains
 
 | Domain | Start here | What it does | Detail |
 |---|---|---|---|
 | hosts | [`src-tauri/src/domains/hosts/`](../../src-tauri/src/domains/hosts) | Inspect and edit OpenSSH host entries | [`docs/wiki/hosts.md`](hosts.md) |
-| keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover, import and generate SSH keys | [`docs/wiki/keys.md`](keys.md) |
+| keys | [`src-tauri/src/domains/keys/`](../../src-tauri/src/domains/keys) | Discover, import and generate SSH keys, and install public keys on servers | [`docs/wiki/keys.md`](keys.md) |
 | connections | [`src-tauri/src/domains/connections/`](../../src-tauri/src/domains/connections) | Test SSH authentication for saved hosts and unsaved edits | [`docs/wiki/connections.md`](connections.md) |
 | files | [`src-tauri/src/domains/files/`](../../src-tauri/src/domains/files) | Browse This Mac and SSH hosts, copy between them, and delete, rename and create folders | [`docs/wiki/files.md`](files.md) |
 | workspace | [`src-tauri/src/domains/workspace/`](../../src-tauri/src/domains/workspace) | Organize machines in local storage | [`docs/wiki/workspace.md`](workspace.md) |
@@ -25,7 +25,7 @@ SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users c
 
 ## Framework & runtime
 
-- Desktop: Tauri 2, Rust 1.91 or newer, `ssh2` for connection tests and SFTP, and bundled SQLite. See [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml).
+- Desktop: Tauri 2, Rust 1.91 or newer, `ssh2` for connection tests, SFTP and installing public keys, and bundled SQLite. See [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml).
 - Interface: React 19, TypeScript and Vite. See [`frontend/package.json`](../../frontend/package.json).
 - Development: Node 26 or newer, pnpm 12.18.0, rustfmt and the [Tauri desktop prerequisites](https://v2.tauri.app/start/prerequisites/).
 

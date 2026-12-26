@@ -9,8 +9,8 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 ## Goals / Non-goals
 
 
-- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this Mac and on hosts, copy them between places, delete or rename them, and create folders.
-- **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, installing remote keys, managing an agent, editing system configuration or syncing secrets.
+- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this Mac and on hosts, copy them between places, delete or rename them, and create folders. Put a public key on a server so it accepts the key.
+- **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
 
@@ -56,7 +56,7 @@ In **Files**, the left pane starts in the home folder on this Mac and the right 
 ### Ownership
 
 
-React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL. Only the file commands accept paths, because browsing needs them.
+React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL. The only commands SSHUI sends to a server itself are the two fixed ones that [install a key](#install-a-key-on-a-server). Only the file commands accept paths, because browsing needs them.
 
 The two stores answer different questions. Neither replaces the other.
 
@@ -208,6 +208,30 @@ When `known_hosts` has no entry for the server, stop before authentication and s
 When `known_hosts` holds another key for the address, stop before authentication. Show the address, key type, saved fingerprints and new fingerprint. Warn that someone may be intercepting the connection, and say to check with the owner of the server. **Replace key** removes the saved keys of the same type for that address, or all of its keys if none has that type, and adds the new key. Rust accepts only the key it showed. A line that names several servers loses only this address. Hashed names are matched, and the new entry is hashed if the old one was. Every other line keeps its exact bytes. Write the new file beside the old one, keep its permissions and swap it in. Refuse if the file changed after the review, or if it has a `@revoked` or `@cert-authority` line.
 
 A test allows ten seconds for each server on the way. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, trust markers and key files that others can read stop the test before authentication.
+
+### Install a key on a server
+
+
+Start from a key and choose a host, or from a host and choose a key. Signing in follows the same rules as a connection test, including jump servers, and asks the same questions about a new or changed server key and a protected private key. SSHUI then lists the users of the server and the user picks one. The review shows the server, user, file, key type, fingerprint, comment and whether sudo is used. Nothing is written before the user confirms it.
+
+Run fixed scripts over the session. SFTP cannot list users, tell whether sudo works or act as another user. The first script reads the account data and asks `sudo -n` whether it works without a password. The second runs once to check and once more to install, and repeats every check before it writes. The key goes to standard input and the user and home folder are quoted arguments. The webview sends an identifier and a user name from the list, never a path, key text or command.
+
+| Signed in as | The key can go to | How |
+|---|---|---|
+| Any user | That user | Directly, never through sudo |
+| root | Every user | Root becomes that user first |
+| A user with passwordless sudo | Every user | Sudo, then root becomes that user |
+| Anyone else | No other user | The others are listed but cannot be chosen |
+
+Write as the user who receives the key, not as root. That user controls their home folder, so a link there could make root write to another file. Running as the user gives such a link no more power than the user already has. It also gives new files the right owner. SSHUI still refuses a `.ssh` folder or `authorized_keys` that is a link, has another owner or can be changed by others.
+
+Add one line and keep the rest of the file byte for byte. If the last line has no line ending, add it first. Write a copy in the same folder and rename it over the original, so an interrupted install never leaves half a file. The copy keeps the original mode, so a read-only file stays read-only. The same key under another comment or with options counts as installed, and nothing changes. The server compares the keys, so the content of the file never reaches this Mac.
+
+Accounts without a login shell are hidden until the user asks for them. They stay available because some servers use them for file transfer only.
+
+SSHUI writes to `~/.ssh/authorized_keys`, the OpenSSH default. A server set to read keys from another place ignores that file. Test the connection with the new key to find out.
+
+SSHUI does not remove keys from servers.
 
 ### Ping a host
 

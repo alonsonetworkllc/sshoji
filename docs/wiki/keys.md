@@ -1,6 +1,6 @@
 ---
 type: Domain
-description: Find, import and generate SSH keys, review host assignments and move unused files to Trash.
+description: Find, import and generate SSH keys, review host assignments, install public keys on servers and move unused files to Trash.
 tags: [ssh, keys, hosts]
 ---
 
@@ -24,6 +24,7 @@ Changing a host assignment and moving a key file are separate actions.
 | Generate | Create a private key and its `.pub` file in `~/.ssh` | None |
 | Assign with **+** | Leave key files in place | Choose hosts listed by group, then review an additional `IdentityFile` for each one |
 | Remove beside a host | Leave key files in place | Review removal of the selected declaration only |
+| **Install on a server** beside a key, or **Install a key** beside a host | Leave local files in place and add one line to `authorized_keys` on the server, after a review | None |
 | Right-click a key and choose **Move to Trash** | Move only the reviewed file after confirmation | Refuse the move if any host may use it |
 
 The inventory keeps separate rows for different paths, even when fingerprints match. Select a host under a key to open it in **Hosts**.
@@ -45,6 +46,8 @@ flowchart TD
     G --> H["Show explicit,<br/>inherited, conditional<br/>and possible default<br/>identities"]
 ```
 
+Installing signs in to the host, lists the users of the server and shows a review before it writes. The signed-in user can always be chosen. Other users need root or sudo without a password. If the user already has the key, nothing changes. The [design](../design/ssh-workspace.md#install-a-key-on-a-server) explains the scripts and why they run as the user who receives the key.
+
 Selecting a file grants access to that file for the session, not its parent directory. `IdentityFile none` creates no file row. When it applies unconditionally to an alias, the scanner skips default identity mappings for that alias. Unresolved expressions remain visible but cannot be assigned as file paths.
 
 ## Where it lives
@@ -56,6 +59,9 @@ Selecting a file grants access to that file for the session, not its parent dire
 | [`src-tauri/src/domains/keys/probe.rs`](../../src-tauri/src/domains/keys/probe.rs) | Inspect files and classify key material in Rust. |
 | [`src-tauri/src/domains/keys/use_cases/inventory.rs`](../../src-tauri/src/domains/keys/use_cases/inventory.rs) and [`src-tauri/src/domains/keys/use_cases/inventory/mappings.rs`](../../src-tauri/src/domains/keys/use_cases/inventory/mappings.rs) | Scan approved locations and match identities to host blocks. |
 | [`src-tauri/src/domains/keys/use_cases/`](../../src-tauri/src/domains/keys/use_cases) | Import, generate, repair permissions and review or move a file to Trash. |
+| [`frontend/src/app/keys/install/`](../../frontend/src/app/keys/install) | Choose the host or key, then the user, and show the review. |
+| [`src-tauri/src/domains/keys/use_cases/install.rs`](../../src-tauri/src/domains/keys/use_cases/install.rs) and [`src-tauri/src/domains/keys/use_cases/install/`](../../src-tauri/src/domains/keys/use_cases/install) | Read the public key line, list server users and run the check and install scripts. |
+| [`frontend/tests/key-install.test.tsx`](../../frontend/tests/key-install.test.tsx) | Cover the install review and its refusals. |
 | [`frontend/tests/keys.test.tsx`](../../frontend/tests/keys.test.tsx) | Exercise assignment review, file actions and stale selections. |
 
 ## Constraints
@@ -64,12 +70,16 @@ Selecting a file grants access to that file for the session, not its parent dire
 - Import, generation, permission repair and Trash require macOS in production. **Fix permissions** sets an eligible private file to `0600`.
 - In Keys, only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
 
+- Only a public key line leaves this Mac. An encrypted PEM key hides its public half, so choose its `.pub` file. SSHUI never asks for a sudo password and never removes keys from a server.
+- The install scripts run in the user's login shell, which may be `csh` or `fish`. Keep single quotes and `!` out of them. The result is the exit code. `0` is not a success, because a lost connection also reports it.
+- `container_tests.rs` installs keys on Alpine and Ubuntu servers. It needs Docker: `cargo test --manifest-path src-tauri/Cargo.toml install::container -- --ignored`.
+
 ## Coupling
 
 [Hosts](hosts.md) supplies the configuration revision and host blocks. Keys uses the same review and approval process for `IdentityFile` edits. If the remaining hosts change during a multi-host assignment, select them again. [Desktop](desktop.md) connects the Keys interface ([`frontend/src/app/keys/api.ts`](../../frontend/src/app/keys/api.ts)) to native actions and location pickers.
 
 [Workspace](workspace.md) loads the inventory in [`frontend/src/app/workspace/overview/use-workspace.ts`](../../frontend/src/app/workspace/overview/use-workspace.ts), keeps the last one during a rescan and matches key links to host blocks by revision and row. It also stores each key's groups, icon and color by file path. A move to Trash is refused while another workspace change is being saved.
 
-[Connections](connections.md) loads and classifies a key through the key probe before it authenticates. Keys shows its **Test connection** button beside hosts under a private key.
+[Connections](connections.md) loads and classifies a key through the key probe before it authenticates. Keys shows its **Test connection** button beside hosts under a private key. Installing a key signs in with `planner::plan` and `transport::authenticated_session`, and shows the same reasons and questions as a test through `QuestionDialog`. The review names the target server, not a jump server on the way.
 
 [Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy, overwrite, rename or move key files to the Trash on This Mac, in `~/.ssh` as elsewhere, and delete them permanently on a host. It does so without the checks described here, so it can remove a key that a host still uses. For `~/.ssh` on This Mac, it only warns first.

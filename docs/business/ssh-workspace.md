@@ -29,6 +29,11 @@ Only a name is required to generate a key. Users choose the key type and opt in 
 
 On macOS, moving a key to Trash requires confirmation. Only an unassigned key directly in `~/.ssh` is eligible. List the hosts that still use a key before asking users to detach it. External files stay read-only.
 
+## Keys on servers
+
+
+List the users who can log in. Install a public key for the user you sign in as, and for others when you are root or sudo works without a password. Show the change and ask first. Run only fixed commands, and only after the user starts this action. Never ask for a sudo password.
+
 ## Groups
 
 

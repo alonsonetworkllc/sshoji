@@ -47,6 +47,11 @@ pub(super) fn classify(text: &str, entry: &mut KeyEntry) {
     }
 }
 
+pub(super) fn public(text: &str) -> Option<KeyData> {
+    let (label, doc) = SecretDocument::from_pem(text).ok()?;
+    decode(label, doc.as_bytes()).map(|(_, key)| key)
+}
+
 fn decode(label: &str, der: &[u8]) -> Option<(Kind, KeyData)> {
     let key = match label {
         "RSA PRIVATE KEY" => rsa_private(der)?,

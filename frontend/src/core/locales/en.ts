@@ -2,6 +2,7 @@ import { en as directives } from '@/app/hosts/directives/locales/en';
 import { en as editor } from '@/app/hosts/edit/locales/en';
 import { en as organize } from '@/app/workspace/organize/locales/en';
 import { en as keys } from '@/app/keys/locales/en';
+import { en as keyInstall } from '@/app/keys/install/locales/en';
 import { en as keyList } from '@/app/keys/list/locales/en';
 import { en as connections } from '@/app/connections/locales/en';
 import { en as files } from '@/app/files/locales/en';
@@ -11,6 +12,7 @@ import type { HostSort } from '@/app/workspace/types';
 
 export const en = {
     directives,
+    keyInstall,
     keyList,
     connections,
     forwards,
@@ -48,7 +50,7 @@ export const en = {
                 'Favorites, groups, icons, colors, notes and port forwards are saved separately on this device. They never change your SSH settings.',
             privacy: 'Your privacy',
             privacyHelp:
-                'No account and no analytics. SSHUI contacts a server only when you connect to it, ping or test it, forward a port or open its files.',
+                'No account and no analytics. SSHUI contacts a server only when you connect to it, ping or test it, forward a port, open its files or install a key on it.',
             close: 'Close',
         },
     },
