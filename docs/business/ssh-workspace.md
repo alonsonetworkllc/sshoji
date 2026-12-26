@@ -44,7 +44,7 @@ A user can also ping a host without a key. It only checks that the host's port a
 ## Connect
 
 
-Connect opens the host in the terminal app the user chose in **Settings**. Users can mark hosts as favorites and sort the list by name or by last connection.
+Users can choose light or dark mode in **Settings**. Connect opens the host in the terminal app the user chose there. Users can mark hosts as favorites and sort the list by name or by last connection.
 
 ## Port forwards
 

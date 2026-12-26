@@ -87,12 +87,22 @@ pub enum HostSort {
     LastConnected,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preferences {
     pub terminal: Option<Terminal>,
     pub host_sort: HostSort,
     pub sort_reversed: bool,
+    pub theme: Theme,
 }
 
 #[derive(Serialize)]

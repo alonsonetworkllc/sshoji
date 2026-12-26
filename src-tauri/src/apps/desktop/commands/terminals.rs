@@ -4,7 +4,7 @@ use super::workspace::with_report;
 use crate::domains::{
     terminals::{launcher, types::ConnectError, use_cases::connect},
     workspace::{
-        types::{Preferences, Settings, Workspace, WorkspaceError},
+        types::{Preferences, Settings, Theme, Workspace, WorkspaceError},
         use_cases::settings,
     },
 };
@@ -19,6 +19,23 @@ pub async fn connect_host(
         connect::execute(data, report, id, launcher::open)
     })
     .await
+}
+
+/// Themes the whole app, so the title bar and the webview's `prefers-color-scheme` agree.
+fn apply(app: &AppHandle, theme: Theme) {
+    app.set_theme(match theme {
+        Theme::System => None,
+        Theme::Light => Some(tauri::Theme::Light),
+        Theme::Dark => Some(tauri::Theme::Dark),
+    });
+}
+
+/// Applies the saved theme. Unreadable settings keep the system's.
+pub fn restore_theme(app: &AppHandle) {
+    let data = app.path().app_data_dir().ok();
+    if let Some(preferences) = data.and_then(|data| settings::read(&data).ok()) {
+        apply(app, preferences.theme);
+    }
 }
 
 async fn settings(app: AppHandle, save: Option<Preferences>) -> Result<Settings, WorkspaceError> {
@@ -53,5 +70,7 @@ pub async fn save_settings(
     app: AppHandle,
     settings: Preferences,
 ) -> Result<Settings, WorkspaceError> {
-    self::settings(app, Some(settings)).await
+    let saved = self::settings(app.clone(), Some(settings)).await?;
+    apply(&app, saved.preferences.theme);
+    Ok(saved)
 }

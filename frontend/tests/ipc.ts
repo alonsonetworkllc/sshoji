@@ -5,6 +5,7 @@ export const settings: Settings = {
     terminal: 'warp',
     hostSort: 'config',
     sortReversed: false,
+    theme: 'system',
     terminals: ['warp', 'terminal'],
 };
 

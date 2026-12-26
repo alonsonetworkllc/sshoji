@@ -54,6 +54,11 @@ pub fn transaction<T>(
             "keys",
             "INTEGER NOT NULL DEFAULT 1 CHECK (keys IN (0, 1))",
         ),
+        (
+            "settings",
+            "theme",
+            "TEXT NOT NULL DEFAULT 'system' CHECK (theme IN ('system', 'light', 'dark'))",
+        ),
     ] {
         let exists: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?) WHERE name = ?)",

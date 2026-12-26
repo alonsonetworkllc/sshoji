@@ -1,8 +1,10 @@
-import type { Terminal } from '@/app/workspace/types';
+import type { Terminal, Theme } from '@/app/workspace/types';
 
 export const en = {
     title: 'Settings',
-    hint: 'Choose the terminal that Connect opens',
+    hint: 'Choose light or dark mode and the terminal that Connect opens',
+    theme: 'Appearance',
+    themes: { system: 'System', light: 'Light', dark: 'Dark' } satisfies Record<Theme, string>,
     terminal: 'Terminal',
     terminalHelp: 'Connect opens your hosts in this app.',
     noTerminals: 'No supported terminal was found. Install Warp or iTerm, then open Settings again.',

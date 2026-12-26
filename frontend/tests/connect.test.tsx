@@ -145,7 +145,9 @@ it('saves the chosen order and still sends the row of the file, not of the list'
     await user.click(await screen.findByRole('menuitemradio', { name: 'Name', hidden: true }));
     await waitFor(() => expect(order()).toEqual(['alpha', 'mid', 'zeta']));
     await waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull());
-    expect(sent('save_settings')).toEqual([{ settings: { terminal: 'warp', hostSort: 'name', sortReversed: false } }]);
+    expect(sent('save_settings')).toEqual([
+        { settings: { terminal: 'warp', hostSort: 'name', sortReversed: false, theme: 'system' } },
+    ]);
 
     await user.click(screen.getByRole('button', { name: 'alpha' }));
     await user.click(screen.getByRole('button', { name: 'Ping' }));
@@ -215,11 +217,11 @@ it('opens Settings to choose a terminal when Connect has none, then connects', a
 
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
 
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(2);
+    expect(within(within(dialog).getByRole('radiogroup', { name: 'Terminal' })).getAllByRole('radio')).toHaveLength(2);
     await user.click(within(dialog).getByRole('radio', { name: 'Warp' }));
     await waitFor(() => expect(within(dialog).getByRole('radio', { name: 'Warp' })).toHaveProperty('checked', true));
     expect(sent('save_settings')).toEqual([
-        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false } },
+        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'system' } },
     ]);
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -229,6 +231,23 @@ it('opens Settings to choose a terminal when Connect has none, then connects', a
     expect(sent('connect_host')[1]).toEqual({ revision: 'rev', id: 'zeta' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('changes the appearance without losing the other settings', async () => {
+    let saved: Settings = settings;
+
+    const { user, sent } = await openApp(none(), {
+        read_settings: () => saved,
+        save_settings: ({ settings: next }) => (saved = Object.assign({}, saved, next)),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('radio', { name: 'System' })).toHaveProperty('checked', true);
+    await user.click(screen.getByRole('radio', { name: 'Dark' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true));
+    expect(sent('save_settings')).toEqual([
+        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'dark' } },
+    ]);
 });
 
 it('names the host when its menu cannot connect because the terminal is gone', async () => {

@@ -1,6 +1,6 @@
 use super::types::{
     Action::{self, *},
-    Preferences, Settings, Terminal, Workspace, WorkspaceError,
+    Preferences, Settings, Terminal, Theme, Workspace, WorkspaceError,
 };
 use super::use_cases::{organize, rename, settings};
 use crate::domains::hosts::types::HostReport;
@@ -1118,14 +1118,14 @@ fn settings_default_and_keep_the_last_choice() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
     assert_eq!(settings::read(home).unwrap(), Preferences::default());
-    for (terminal, name) in [
-        (Some(Terminal::Warp), "config"),
-        (Some(Terminal::Iterm), "name"),
-        (Some(Terminal::Apple), "lastConnected"),
-        (None, "config"),
+    for (terminal, name, theme) in [
+        (Some(Terminal::Warp), "config", "light"),
+        (Some(Terminal::Iterm), "name", "dark"),
+        (Some(Terminal::Apple), "lastConnected", "system"),
+        (None, "config", "dark"),
     ] {
         let preferences: Preferences = serde_json::from_value(serde_json::json!({
-            "terminal": terminal, "hostSort": name, "sortReversed": true
+            "terminal": terminal, "hostSort": name, "sortReversed": true, "theme": theme
         }))
         .unwrap();
         settings::save(home, &preferences).unwrap();
@@ -1138,7 +1138,32 @@ fn settings_default_and_keep_the_last_choice() {
     assert_eq!(
         serde_json::to_value(view).unwrap(),
         serde_json::json!({
-            "terminal": null, "hostSort": "config", "sortReversed": false, "terminals": ["iterm", "terminal"]
+            "terminal": null, "hostSort": "config", "sortReversed": false,
+            "theme": "system", "terminals": ["iterm", "terminal"]
         })
     );
+}
+
+#[test]
+fn settings_from_before_themes_follow_the_system() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE settings (
+                id INTEGER PRIMARY KEY NOT NULL,
+                terminal TEXT,
+                host_sort TEXT NOT NULL,
+                sort_reversed INTEGER NOT NULL
+             );
+             INSERT INTO settings VALUES (1, 'warp', 'name', 1);",
+        )
+        .unwrap();
+    let mut preferences = settings::read(home).unwrap();
+    assert_eq!(preferences.terminal, Some(Terminal::Warp));
+    assert_eq!(preferences.theme, Theme::System);
+    preferences.theme = Theme::Dark;
+    settings::save(home, &preferences).unwrap();
+    assert_eq!(settings::read(home).unwrap(), preferences);
 }

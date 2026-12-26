@@ -1,7 +1,7 @@
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
 use rusqlite::{OptionalExtension, Transaction, params};
 
-use super::super::types::{HostSort, Preferences, Terminal, WorkspaceError};
+use super::super::types::{HostSort, Preferences, Terminal, Theme, WorkspaceError};
 
 impl ToSql for Terminal {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
@@ -47,16 +47,39 @@ impl FromSql for HostSort {
     }
 }
 
+impl ToSql for Theme {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(match self {
+            Self::System => "system",
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+        .into())
+    }
+}
+
+impl FromSql for Theme {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        match value.as_str()? {
+            "system" => Ok(Self::System),
+            "light" => Ok(Self::Light),
+            "dark" => Ok(Self::Dark),
+            _ => Err(FromSqlError::InvalidType),
+        }
+    }
+}
+
 pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
     Ok(tx
         .query_row(
-            "SELECT terminal, host_sort, sort_reversed FROM settings WHERE id = 1",
+            "SELECT terminal, host_sort, sort_reversed, theme FROM settings WHERE id = 1",
             [],
             |row| {
                 Ok(Preferences {
                     terminal: row.get(0)?,
                     host_sort: row.get(1)?,
                     sort_reversed: row.get(2)?,
+                    theme: row.get(3)?,
                 })
             },
         )
@@ -66,12 +89,13 @@ pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
 
 pub fn save(preferences: &Preferences, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
     tx.execute(
-        "INSERT OR REPLACE INTO settings(id, terminal, host_sort, sort_reversed)
-         VALUES (1, ?, ?, ?)",
+        "INSERT OR REPLACE INTO settings(id, terminal, host_sort, sort_reversed, theme)
+         VALUES (1, ?, ?, ?, ?)",
         params![
             preferences.terminal,
             preferences.host_sort,
-            preferences.sort_reversed
+            preferences.sort_reversed,
+            preferences.theme
         ],
     )?;
     Ok(())

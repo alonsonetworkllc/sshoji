@@ -48,10 +48,13 @@ export type Terminal = 'warp' | 'iterm' | 'terminal';
 
 export type HostSort = 'config' | 'name' | 'lastConnected';
 
+export type Theme = 'system' | 'light' | 'dark';
+
 export interface Preferences {
     terminal: Terminal | null;
     hostSort: HostSort;
     sortReversed: boolean;
+    theme: Theme;
 }
 
 export interface Settings extends Preferences {

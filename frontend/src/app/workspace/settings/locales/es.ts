@@ -2,7 +2,9 @@ import type { en } from './en';
 
 export const es: typeof en = {
     title: 'Ajustes',
-    hint: 'Elegir la terminal que abre Conectar',
+    hint: 'Elegir el modo claro u oscuro y la terminal que abre Conectar',
+    theme: 'Apariencia',
+    themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
     terminal: 'Terminal',
     terminalHelp: 'Conectar abre tus hosts en esta aplicación.',
     noTerminals: 'No se encontró ninguna terminal compatible. Instala Warp o iTerm y vuelve a abrir Ajustes.',

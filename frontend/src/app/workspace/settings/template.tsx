@@ -1,5 +1,6 @@
 import { Settings } from 'lucide-react';
 import * as m from 'motion/react-m';
+import type { Theme } from '@/app/workspace/types';
 import type { useSettings } from '@/app/workspace/settings/use-settings';
 import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { IconButton } from '@/components/ui/button/icon-button';
@@ -7,6 +8,8 @@ import { FormActions } from '@/components/ui/field/actions';
 import { SegmentOptions } from '@/components/ui/field/segment-options';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+
+const themes: Theme[] = ['system', 'light', 'dark'];
 
 export function SettingsButton({ settings }: { settings: ReturnType<typeof useSettings> }) {
     const { t } = useLocalize();
@@ -20,6 +23,15 @@ export function SettingsButton({ settings }: { settings: ReturnType<typeof useSe
             {opened && (
                 <ActionDialog title={t('settings.title')} close={close} initialFocus=".close">
                     <div className="form-body">
+                        <h3>{t('settings.theme')}</h3>
+                        {current && (
+                            <SegmentOptions
+                                label={t('settings.theme')}
+                                options={themes.map((value) => ({ value, label: t(`settings.themes.${value}`) }))}
+                                value={current.theme}
+                                onChange={(theme) => void save({ theme })}
+                            />
+                        )}
                         <h3>{t('settings.terminal')}</h3>
                         <p>{t('settings.terminalHelp')}</p>
                         {current && current.terminals.length > 0 && (

@@ -186,7 +186,7 @@ Open one TCP connection to the effective destination and port, then close it. Al
 
 Connect runs `ssh <alias>` in Warp, iTerm or Terminal, so the user's own SSH setup handles jump hosts, agents and passphrases. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. SSHUI does not follow the session. It records when Connect was last used, for sorting.
 
-Terminal and sort choices live in the single row of the `settings` table.
+Terminal, sort and appearance choices live in the single row of the `settings` table. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system.
 
 ### Forward ports
 

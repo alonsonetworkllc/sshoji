@@ -14,7 +14,7 @@ use crate::domains::{files::copies::Copies, forwards::running::Forwards};
 use tauri::{Emitter, Manager};
 
 pub fn run() -> tauri::Result<()> {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(crate::domains::hosts::use_cases::preview::Reviews::default())
         .manage(crate::domains::connections::use_cases::trust_server::Offers::default())
         .manage(commands::keys::Locations::default())
@@ -77,13 +77,15 @@ pub fn run() -> tauri::Result<()> {
             commands::workspace::delete_group,
             commands::workspace::reassign_machine
         ])
-        .build(tauri::generate_context!())?
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = event {
-                app.state::<Arc<Forwards>>().close();
-                app.state::<Copies>()
-                    .stop(std::time::Duration::from_secs(3));
-            }
-        });
+        .build(tauri::generate_context!())?;
+    // `run` creates the windows, so they open in the saved theme.
+    commands::terminals::restore_theme(app.handle());
+    app.run(|app, event| {
+        if let tauri::RunEvent::Exit = event {
+            app.state::<Arc<Forwards>>().close();
+            app.state::<Copies>()
+                .stop(std::time::Duration::from_secs(3));
+        }
+    });
     Ok(())
 }

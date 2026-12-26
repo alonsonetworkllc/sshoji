@@ -24,10 +24,10 @@ export function useSettings() {
     async function save(changes: Partial<Preferences>) {
         if (!settings || saving) return;
 
-        const { terminal, hostSort, sortReversed } = settings;
+        const { terminal, hostSort, sortReversed, theme } = settings;
 
         setSaving(true);
-        await request(() => saveSettings({ terminal, hostSort, sortReversed, ...changes }));
+        await request(() => saveSettings({ terminal, hostSort, sortReversed, theme, ...changes }));
         setSaving(false);
     }
 
