@@ -39,40 +39,44 @@ read -r _
     )
 }
 
-/// Hands an SSH session for one machine to the user's terminal, then records when.
+/// Hands one SSH session per machine to the user's terminal, and records when each one opened.
+/// Nothing opens unless every machine is known.
 pub fn execute(
     data: &Path,
     report: &HostReport,
-    id: String,
-    open: impl FnOnce(Terminal, &Path) -> Result<(), ConnectError>,
+    ids: &[String],
+    mut open: impl FnMut(Terminal, &Path) -> Result<(), ConnectError>,
 ) -> Result<Workspace, ConnectError> {
-    let view = organize::execute(data, report, Action::Read)?;
-    let machine = view
-        .machines
-        .iter()
-        .find(|machine| machine.id == id && machine.attached)
-        .ok_or(WorkspaceError::Stale)?;
+    let mut view = organize::execute(data, report, Action::Read)?;
+    let mut aliases = Vec::with_capacity(ids.len());
+    for id in ids {
+        let machine = view
+            .machines
+            .iter()
+            .find(|machine| machine.id == *id && machine.attached)
+            .ok_or(WorkspaceError::Stale)?;
+        if machine.alias.chars().any(char::is_control) {
+            return Err(WorkspaceError::Invalid.into());
+        }
+        aliases.push(machine.alias.clone());
+    }
     let terminal = settings::read(data)?
         .terminal
         .ok_or(ConnectError::NoTerminal)?;
-    if machine.alias.chars().any(char::is_control) {
-        return Err(WorkspaceError::Invalid.into());
+    for (id, alias) in ids.iter().zip(&aliases) {
+        let script = write(&data.join("connect"), alias).map_err(|_| WorkspaceError::Failed)?;
+        if let Err(error) = open(terminal, &script) {
+            let _ = fs::remove_file(&script);
+            return Err(error);
+        }
+        let at = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_err(|_| WorkspaceError::Failed)?
+            .as_secs() as i64;
+        let id = id.clone();
+        view = organize::execute(data, report, Action::RecordConnection { id, at })?;
     }
-    let script =
-        write(&data.join("connect"), &machine.alias).map_err(|_| WorkspaceError::Failed)?;
-    if let Err(error) = open(terminal, &script) {
-        let _ = fs::remove_file(&script);
-        return Err(error);
-    }
-    let at = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_err(|_| WorkspaceError::Failed)?
-        .as_secs() as i64;
-    Ok(organize::execute(
-        data,
-        report,
-        Action::RecordConnection { id, at },
-    )?)
+    Ok(view)
 }
 
 pub(in crate::domains::terminals) fn write(folder: &Path, alias: &str) -> io::Result<PathBuf> {

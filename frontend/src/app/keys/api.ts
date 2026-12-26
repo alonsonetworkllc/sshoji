@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, TauriEvent } from '@tauri-apps/api/event';
-import type { ImportResult, Inventory } from '@/app/keys/types';
+import type { ImportResult, Inventory, KeyEntry } from '@/app/keys/types';
 
 export interface GeneratedPair {
     path: string;
@@ -19,12 +19,14 @@ export function generateKey(
     return invoke<GeneratedPair>('generate_key', { name, comment, passphrase, allowEmpty, algorithm, format });
 }
 
-export function previewTrashKey(path: string, revision: string, fingerprint: string | null) {
-    return invoke<string>('preview_trash_key', { path, revision, fingerprint });
+export function previewTrashKeys(entries: KeyEntry[], revision: string) {
+    const keys = entries.map(({ path, fingerprint }) => ({ path, fingerprint }));
+
+    return invoke<string>('preview_trash_keys', { keys, revision });
 }
 
-export function trashKey(id: string) {
-    return invoke<void>('trash_key', { id });
+export function trashKeys(id: string) {
+    return invoke<void>('trash_keys', { id });
 }
 
 export function fixKeyPermissions(path: string) {

@@ -75,6 +75,18 @@ export interface Settings extends Preferences {
     terminals: Terminal[];
 }
 
+export type ItemKind = 'host' | 'key';
+
+/** A host or key as its context menu needs it. */
+export interface OrganizedItem {
+    /** The machine ID or key path. Empty for a host that cannot be organized. */
+    id: string;
+    copy?: string;
+    icon: string;
+    groups: string[];
+    removable: boolean;
+}
+
 export type WorkspaceError = 'unavailable' | 'invalid' | 'conflict' | 'stale' | 'failed';
 
 export type WorkspaceAction =
@@ -83,10 +95,11 @@ export type WorkspaceAction =
     | { type: 'delete_annotation'; id: string; number: number }
     | ({ type: 'save_group'; id: string | null; name: string } & Pick<Group, 'color' | 'icon' | 'hosts' | 'keys'>)
     | ({ type: 'update_key' } & KeyMetadata)
-    | { type: 'add_group_items'; group: string; kind: 'host' | 'key'; ids: string[] }
+    | { type: 'add_group_items' | 'remove_group_items'; group: string; kind: ItemKind; ids: string[] }
+    | { type: 'set_icon'; kind: ItemKind; ids: string[]; icon: string }
     | { type: 'delete_group'; id: string }
     | { type: 'reassign_machine'; id: string; target: string }
-    | { type: 'set_favorite'; id: string; favorite: boolean }
-    | { type: 'connect_host'; id: string }
+    | { type: 'set_favorite'; ids: string[]; favorite: boolean }
+    | { type: 'connect_hosts'; ids: string[] }
     | ({ type: 'save_forward'; id: string; previousPort: number | null } & Forward)
     | { type: 'delete_forward'; id: string; listenPort: number };

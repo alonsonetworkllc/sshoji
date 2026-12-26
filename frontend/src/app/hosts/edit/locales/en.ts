@@ -53,6 +53,8 @@ export const en = {
         delete: 'Remove this host block only. Key files stay on disk.',
         restore: 'Put this file back as it was before the save.',
     },
+    deleteMany: 'Remove only these host blocks. Key files stay on disk.',
+    deleteNext: 'You selected hosts in more than one file. The next file opens for review after this one.',
     restoreRemoves: 'This file did not exist before the save. Restoring removes it.',
     restoreLater: 'The file has changed since that save. Restoring also undoes the later changes shown here.',
     restoreChanged: 'The configuration changed. Nothing was restored. Cancel, then try again.',

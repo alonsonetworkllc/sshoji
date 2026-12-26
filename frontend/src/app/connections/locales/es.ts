@@ -2,6 +2,7 @@ import type { en } from './en';
 
 export const es: typeof en = {
     connect: 'Conectar',
+    connectAll: 'Conectar a {count} hosts',
     connectHint: 'Abrir {alias} en tu terminal',
     connectFailed: 'No se pudo conectar con {alias}.',
     ping: 'Ping',

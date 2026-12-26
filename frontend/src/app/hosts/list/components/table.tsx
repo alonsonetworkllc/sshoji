@@ -30,8 +30,10 @@ interface Props {
     selectedHost?: string;
     request?: object;
     onSelect?: (id: string, passing: boolean) => void;
-    onDelete: (row: number) => void;
+    onDelete: (rows: number[]) => void;
 }
+
+const deletable = ({ block }: HostRow) => !block.readOnly && isConcrete(block);
 
 export function HostTable({
     blocks,
@@ -102,6 +104,17 @@ export function HostTable({
         return sortHosts(visible, { hostSort, sortReversed });
     }, [blocks, organization, mappings, t, forwards, hostSort, sortReversed]);
 
+    const busy = loading || !!session || editing || saving;
+
+    const machineOf = ({ aliases }: HostRow) =>
+        aliases.length === 1 ? organization.aliases.get(aliases[0]) : undefined;
+
+    function remove(items: HostRow[]) {
+        const targets = items.filter(deletable);
+
+        if (!busy && targets.length) onDelete(targets.map(({ block }) => blocks.indexOf(block)));
+    }
+
     // A details save can remove the search or group match while a note is still unsaved.
     const [pinned, setPinned] = useState<HostRow[]>();
 
@@ -130,6 +143,7 @@ export function HostTable({
             selectedId={selectedHost}
             request={request}
             onSelect={onSelect}
+            onDelete={remove}
             locked={editing || selected === null}
             detailOverrideLabel={t('editor.create')}
             detailOverride={
@@ -143,9 +157,23 @@ export function HostTable({
                     />
                 ) : undefined
             }
-            wrapRow={(row, button) => {
+            wrapRow={(row, button, items) => {
                 const workspace = hosts.organization.workspace;
-                const machine = row.aliases.length === 1 ? organization.aliases.get(row.aliases[0]) : undefined;
+                const machine = machineOf(row);
+                const many = items.length > 1;
+
+                const selection = () =>
+                    items.map((item) => {
+                        const machine = machineOf(item);
+
+                        return {
+                            id: machine?.id ?? '',
+                            copy: item.aliases.join(' ') || undefined,
+                            icon: machine?.icon ?? '',
+                            groups: machine?.groups ?? [],
+                            removable: deletable(item),
+                        };
+                    });
 
                 return (
                     <ItemMenu
@@ -154,16 +182,13 @@ export function HostTable({
                         id={machine?.id ?? ''}
                         icon={machine?.icon ?? ''}
                         groups={machine?.groups ?? []}
+                        selection={many ? selection : undefined}
                         workspace={workspace}
                         onChange={(action) => hosts.organization.change(action)}
                         onConnect={hosts.connect}
                         activeGroup={organization.group}
-                        disabled={loading || !!session || editing || saving}
-                        onDelete={
-                            !row.block.readOnly && isConcrete(row.block)
-                                ? () => onDelete(blocks.indexOf(row.block))
-                                : undefined
-                        }
+                        disabled={busy}
+                        onDelete={many || deletable(row) ? () => remove(items) : undefined}
                     >
                         {button}
                     </ItemMenu>
@@ -179,11 +204,7 @@ export function HostTable({
                 });
 
                 const symbol = machines.length ? (
-                    <HostSymbol
-                        machines={machines}
-                        organization={hosts.organization}
-                        disabled={loading || !!session || editing || saving}
-                    />
+                    <HostSymbol machines={machines} organization={hosts.organization} disabled={busy} />
                 ) : undefined;
 
                 const actions = report && (

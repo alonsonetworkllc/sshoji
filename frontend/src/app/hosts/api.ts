@@ -40,8 +40,8 @@ export function previewHost(session: EditorSession) {
     return edit<HostPreview>('preview_host_block', { session });
 }
 
-export function previewDeleteHost(session: BlockRequest) {
-    return edit<HostPreview>('preview_delete_host', { session });
+export function previewDeleteHosts(revision: string, rows: number[]) {
+    return edit<HostPreview>('preview_delete_hosts', { revision, rows });
 }
 
 export function previewRestore(version: number) {

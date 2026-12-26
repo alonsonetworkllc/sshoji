@@ -192,14 +192,15 @@ fn records_a_connection_only_after_the_terminal_opens() {
         let view = organize::execute(home, &report, Action::Read).unwrap();
         view.machines[0].last_connected
     };
-    let id = organize::execute(home, &report, Action::Read)
+    let ids = organize::execute(home, &report, Action::Read)
         .unwrap()
-        .machines[0]
-        .id
-        .clone();
+        .machines
+        .into_iter()
+        .map(|machine| machine.id)
+        .collect::<Vec<_>>();
     let never = |_, _: &Path| -> Result<(), ConnectError> { panic!("opened a terminal") };
 
-    let result = connect::execute(home, &report, id.clone(), never);
+    let result = connect::execute(home, &report, &ids, never);
     assert_eq!(result.err(), Some(ConnectError::NoTerminal));
     settings::save(
         home,
@@ -209,17 +210,17 @@ fn records_a_connection_only_after_the_terminal_opens() {
         },
     )
     .unwrap();
-    let result = connect::execute(home, &report, "missing".into(), never);
+    let result = connect::execute(home, &report, &[ids[0].clone(), "missing".into()], never);
     assert_eq!(result.err(), Some(WorkspaceError::Stale.into()));
 
-    let result = connect::execute(home, &report, id.clone(), |_, _| {
+    let result = connect::execute(home, &report, &ids, |_, _| {
         Err(ConnectError::TerminalMissing)
     });
     assert_eq!(result.err(), Some(ConnectError::TerminalMissing));
     assert_eq!(fs::read_dir(home.join("connect")).unwrap().count(), 0);
     assert_eq!(last(), None);
 
-    let view = connect::execute(home, &report, id, |terminal, script| {
+    let view = connect::execute(home, &report, &ids, |terminal, script| {
         assert_eq!(terminal, Terminal::Iterm);
         let text = fs::read_to_string(script).unwrap();
         #[cfg(target_os = "macos")]

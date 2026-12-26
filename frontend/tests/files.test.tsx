@@ -634,6 +634,20 @@ it('deletes several items on a host only after a clear answer', async () => {
     expect(await screen.findByText('This folder is empty.')).toBeDefined();
 });
 
+it('asks before deleting the selected item with the Delete key', async () => {
+    const { user, sent } = openFiles({ delete_items: () => ({ status: 'confirm', ssh: false }) });
+    const remote = await connect(user);
+
+    await user.click(await within(remote).findByRole('treeitem', { name: 'site' }));
+    await user.keyboard('{Backspace}');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete permanently?' });
+
+    expect(within(dialog).getByText('/home/web/site')).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(sent('delete_items').map(([, { confirmed }]) => confirmed)).toEqual([false]);
+});
+
 it('moves items here to the Trash, warns about the SSH folder and says what was left', async () => {
     const { user, sent, refreshKeys } = openFiles({
         delete_items: ({ confirmed }) =>

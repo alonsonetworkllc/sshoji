@@ -28,6 +28,11 @@ export const en = {
     },
     trash: 'Move to Trash',
     trashTitle: 'Move this key to Trash?',
+    trashManyTitle: 'Move {count} keys to Trash?',
+    trashManyWarning:
+        'Only these files will move. If your only private key is one of them, you may lose access. You can put them back from Trash.',
+    trashManyFailed: 'Some of these keys may already be in Trash.',
+    trashStays: 'These keys stay, because hosts use them:',
     trashReview: 'Checking key and assignments…',
     trashWarning:
         'Only this file will move. If it’s your only private key, you may lose access. You can put it back from Trash.',

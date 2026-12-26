@@ -168,8 +168,12 @@ it('moves a favorite to the top from its header and its menu, and keeps the open
     let machines = none();
 
     const { user, sent } = await openApp(machines, {
-        set_favorite: ({ id, favorite }) => {
-            machines = machines.map((item) => (item.id === id ? { ...item, favorite: favorite === true } : item));
+        set_favorite: ({ ids, favorite }) => {
+            const chosen = Array.isArray(ids) ? ids : [];
+
+            machines = machines.map((item) =>
+                chosen.includes(item.id) ? { ...item, favorite: favorite === true } : item,
+            );
 
             return { machines, groups: [] };
         },
@@ -184,8 +188,8 @@ it('moves a favorite to the top from its header and its menu, and keeps the open
     await user.click(await screen.findByRole('menuitem', { name: 'Add to favorites', hidden: true }));
     await waitFor(() => expect(order()).toEqual(['alpha', 'mid', 'zeta']));
     expect(sent('set_favorite')).toEqual([
-        { revision: 'rev', id: 'mid', favorite: true },
-        { revision: 'rev', id: 'alpha', favorite: true },
+        { revision: 'rev', ids: ['mid'], favorite: true },
+        { revision: 'rev', ids: ['alpha'], favorite: true },
     ]);
     expect(screen.getByRole('region', { name: 'mid' })).toBeDefined();
 });
@@ -207,7 +211,7 @@ it('opens Settings to choose a terminal when Connect has none, then connects', a
     const { user, sent } = await openApp(none(), {
         read_settings: () => saved,
         save_settings: ({ settings: next }) => (saved = Object.assign({}, saved, next)),
-        connect_host: () => {
+        connect_hosts: () => {
             if (!saved.terminal) return Promise.reject('noTerminal');
 
             return { machines: [machine('zeta', { lastConnected: 1 }), machine('alpha'), machine('mid')], groups: [] };
@@ -228,8 +232,8 @@ it('opens Settings to choose a terminal when Connect has none, then connects', a
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(screen.getByRole('button', { name: 'Connect' }));
-    await waitFor(() => expect(sent('connect_host')).toHaveLength(2));
-    expect(sent('connect_host')[1]).toEqual({ revision: 'rev', id: 'zeta' });
+    await waitFor(() => expect(sent('connect_hosts')).toHaveLength(2));
+    expect(sent('connect_hosts')[1]).toEqual({ revision: 'rev', ids: ['zeta'] });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
 });
@@ -252,7 +256,7 @@ it('changes the appearance without losing the other settings', async () => {
 });
 
 it('names the host when its menu cannot connect because the terminal is gone', async () => {
-    const { user } = await openApp(none(), { connect_host: () => Promise.reject('terminalMissing') });
+    const { user } = await openApp(none(), { connect_hosts: () => Promise.reject('terminalMissing') });
 
     fireEvent.contextMenu(screen.getByRole('button', { name: 'alpha' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Connect', hidden: true }));

@@ -67,7 +67,7 @@ Only one copy of the app runs. A second start brings the open window to the fron
 ## Coupling
 
 - [Hosts](hosts.md) supplies the review ID that `save_host` accepts instead of replacement file contents.
-- [Keys](keys.md) defines `ImportResult` for both import paths. `trash_key` takes a review ID and removes the moved path from the session’s search locations.
+- [Keys](keys.md) defines `ImportResult` for both import paths. `trash_keys` takes a review ID and removes each moved path from the session’s search locations.
 - [Connections](connections.md) receives the saved revision, host row and optional key path through `test_connection`, or the unsaved editor session through `test_host_draft`, and returns an `Outcome`.
 - [Files](files.md) identifies open places by ID. `copy_items` and `delete_items` report progress over a Tauri channel, and both are stopped when the app exits.
 - [Workspace](workspace.md) owns machine, key and group metadata. Its commands take the host revision and return the updated workspace.

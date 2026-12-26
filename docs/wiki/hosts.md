@@ -49,7 +49,7 @@ The draft survives the reload. If additional settings were edited after the full
 
 sshoji rereads the configuration every 5 seconds, whichever tab is showing, and updates the list only if the report revision or read status changed. The revision covers the included files, their contents and identity, and whether each is safe to edit. Reading pauses during a reload, while a new host or unsaved host changes are open, while any dialog is open, while local details or notes are being edited, managed or saved, and while a key is being chosen or assigned.
 
-**Delete host** uses `preview_delete_host` for a writable block with a single literal alias. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
+**Delete host** and the Delete key use `preview_delete_hosts` for writable blocks with a single literal alias. One review covers the selected hosts of one file, and the next file opens after it is saved. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
 
 ### Undoing a save
 

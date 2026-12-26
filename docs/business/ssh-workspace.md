@@ -21,7 +21,7 @@ Users can edit a whole `Host` block, including `Host *`. The **All directives** 
 
 When users save, they review the file diff in a dialog over their draft. They can undo a saved change by restoring the backup made before it.
 
-Deleting a host declaration requires review. `Host *` applies to all hosts. An identity file in the inspector opens the key or can be replaced, not edited as free text.
+Deleting a host declaration requires review. The Delete key opens that review for every selected host. `Host *` applies to all hosts. An identity file in the inspector opens the key or can be replaced, not edited as free text.
 
 Each literal alias has its own description, icon, annotations and groups. `Host work staging` defines two machines even though they share settings. Wildcards and negations describe rules, not machines.
 
@@ -33,6 +33,8 @@ sshoji may inspect the exact key files named by literal `IdentityFile` paths out
 Users can manage keys in `~/.ssh` and elsewhere on their system, create new keys and import existing ones. Dropping a downloaded SSH key into the app imports it into `~/.ssh` automatically. Users can find which key maps to which configuration.
 
 Only a name is required to generate a key. Users choose the key type and opt in to passphrase protection. They can repair unsafe permissions. Removing an assignment never deletes a key file.
+
+The context menu of a selected host or key acts on the whole selection.
 
 Moving a key to Trash requires confirmation. Only an unassigned key directly in `~/.ssh` is eligible. List the hosts that still use a key before asking users to detach it. External files stay read-only.
 

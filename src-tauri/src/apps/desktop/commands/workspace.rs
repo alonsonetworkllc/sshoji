@@ -80,10 +80,21 @@ pub async fn update_machine(
 pub async fn set_favorite(
     app: AppHandle,
     revision: String,
-    id: String,
+    ids: Vec<String>,
     favorite: bool,
 ) -> Result<Workspace, WorkspaceError> {
-    run(app, revision, Action::SetFavorite { id, favorite }).await
+    run(app, revision, Action::SetFavorite { ids, favorite }).await
+}
+
+#[tauri::command]
+pub async fn set_icon(
+    app: AppHandle,
+    revision: String,
+    kind: String,
+    ids: Vec<String>,
+    icon: String,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::SetIcon { kind, ids, icon }).await
 }
 
 #[tauri::command]
@@ -164,6 +175,17 @@ pub async fn add_group_items(
     ids: Vec<String>,
 ) -> Result<Workspace, WorkspaceError> {
     run(app, revision, Action::AddGroupItems { group, kind, ids }).await
+}
+
+#[tauri::command]
+pub async fn remove_group_items(
+    app: AppHandle,
+    revision: String,
+    group: String,
+    kind: String,
+    ids: Vec<String>,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::RemoveGroupItems { group, kind, ids }).await
 }
 
 #[tauri::command]

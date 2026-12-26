@@ -1,6 +1,6 @@
 import { assertEvent, assign, fromPromise, setup } from 'xstate';
 import {
-    previewDeleteHost,
+    previewDeleteHosts,
     previewHost,
     previewRestore,
     readHostBlock,
@@ -197,11 +197,11 @@ export const editorMachine = setup({
             invoke: {
                 src: 'ready',
                 input: ({ context }) => {
-                    const { revision, row, restore } = context.session;
+                    const { revision, restore, delete: rows = [] } = context.session;
                     let request: Promise<HostPreview> | undefined;
 
                     // Strict Mode restarts the actor. A second native preview invalidates the first approval.
-                    return () => (request ??= restore ? previewRestore(restore) : previewDeleteHost({ revision, row }));
+                    return () => (request ??= restore ? previewRestore(restore) : previewDeleteHosts(revision, rows));
                 },
                 onDone: { target: 'review', actions: assign({ preview: ({ event }) => event.output }) },
                 onError: { target: 'editing', actions: assign({ error: failure }) },

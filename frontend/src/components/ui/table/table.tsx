@@ -12,6 +12,8 @@ interface TableProps<Features extends TableFeatures, Data extends RowData> {
     selection: Readonly<Record<string, boolean>>;
     /** `browsing` is set while the keyboard moves through the rows. */
     select: (id: string, shift: boolean, toggle: boolean, browsing?: boolean) => void;
+    /** Handles the Delete key on a row. */
+    remove?: (item: Data) => void;
     wrapRow?: (item: Data, button: ReactNode, rowId: string) => ReactNode;
 }
 
@@ -23,6 +25,7 @@ export function Table<Features extends TableFeatures, Data extends RowData>({
     selected,
     selection,
     select,
+    remove,
     wrapRow,
 }: TableProps<Features, Data>) {
     const { rows } = table.getRowModel();
@@ -31,6 +34,14 @@ export function Table<Features extends TableFeatures, Data extends RowData>({
         let next: number;
 
         switch (event.key) {
+            // The delete key of a Mac keyboard reports Backspace.
+            case 'Delete':
+            case 'Backspace':
+                event.preventDefault();
+
+                if (!event.repeat) remove?.(rows[index].original);
+
+                return;
             case 'ArrowDown':
                 next = index + 1;
                 break;

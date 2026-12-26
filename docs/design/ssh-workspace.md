@@ -79,7 +79,7 @@ Editing an existing host changes one `Host` block in its original file, even whe
 
 Edit the alias and connection values in the inspector. Open an identity to see its key, or pick a replacement. Use the minus control to remove an additional directive. The inspector keeps source order and hides arbitrary arguments until you reveal them. Values like `5m` and `accept-new` stay as text.
 
-**All Hosts** represents `Host *`, not a connection target. Right-click a writable, single-alias host to review deletion of its declaration. Shared headers and patterns are not eligible. Removing a host from a group changes only local metadata.
+**All Hosts** represents `Host *`, not a connection target. Right-click a writable, single-alias host or press Delete to review deletion of its declaration. Shared headers and patterns are not eligible. With several hosts selected, one review covers the hosts of one file. The next file opens for review after it. Removing a host from a group changes only local metadata.
 
 **Save** and **Cancel** appear when a value changes. Command+S or Control+S presses Save and Escape presses Cancel. In a dialog, Command+S or Control+S confirms the edit, except when deleting, generating or importing. With two edits open, the keys act on the one that has focus. Command+N or Control+N adds a host or opens the menu for adding keys. Command+R or Control+R reloads the section. Neither acts while its button is disabled, so an open edit is safe. Tooltips show the keys. Save opens a review dialog over the draft. **Back to edit** or Escape closes the dialog without discarding changes. **Save changes** writes the reviewed diff. Cancel in the inspector restores the original values in the same pane. Reverting all changes also lets you switch hosts again.
 
@@ -119,7 +119,7 @@ Type directly in a note to change it or in **New annotation** to add one. Return
 
 The app name and version at the bottom of the sidebar open **About sshoji**, which shows the app icon. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
 
-Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The bar below the list shows how many rows are selected. A translucent preview follows with the pointer inside its top-left corner. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
+Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The bar below the list shows how many rows are selected. Right-click a selected row to connect, favorite, group, copy, change the icon of or delete the whole selection. A row outside the selection keeps its own menu. A translucent preview follows with the pointer inside its top-left corner. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
 
 The workspace lives in `workspace.sqlite3` in the app data directory. Organization changes never write to SSH files. Each annotation belongs to one machine.
 
@@ -166,7 +166,7 @@ Choose **+**, then **Generate a key pair**. Enter a file name. Spaces become das
 
 Use **+** under Hosts to search for assignments. Review the diff for each host. The trash button removes only the assignment. Permission repair restricts an eligible private file to its owner (`0600`).
 
-Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. Confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. sshoji checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
+Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. The Delete key opens the same question. Confirm the exact files directly in `~/.ssh`. With several keys selected, those a host uses stay and are listed. The other half of the pair stays in place. If a host uses the key, detach it first. sshoji checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
 
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
 

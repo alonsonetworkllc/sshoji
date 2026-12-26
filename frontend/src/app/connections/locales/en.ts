@@ -2,6 +2,7 @@ import type { ConnectError } from '@/app/connections/types';
 
 export const en = {
     connect: 'Connect',
+    connectAll: 'Connect to {count} hosts',
     connectHint: 'Open {alias} in your terminal',
     connectFailed: 'Could not connect to {alias}.',
     ping: 'Ping',

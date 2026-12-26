@@ -61,34 +61,67 @@ pub fn read_block(home: &Path, session: &BlockSession) -> Result<BlockView, Edit
     block::view(&report, &report.sources[index], target, session)
 }
 
-/// Preview removal only for a single literal Host declaration.
+/// Name the deleted hosts in the list of earlier versions, without listing dozens of them.
+fn summary(targets: &[&HostBlock]) -> String {
+    const NAMED: usize = 3;
+    let names: Vec<_> = targets
+        .iter()
+        .take(NAMED)
+        .map(|block| block.aliases[0].as_str())
+        .collect();
+    let names = names.join(", ");
+    match targets.len().saturating_sub(NAMED) {
+        0 => names,
+        more => format!("{names} +{more}"),
+    }
+}
+
+/// Preview removal of literal Host declarations that share one file.
 pub fn delete(
     home: &Path,
     reviews: &Reviews,
-    session: BlockSession,
+    revision: &str,
+    rows: &[usize],
 ) -> Result<HostPreview, EditError> {
     let mut pending = reviews.0.lock().map_err(|_| EditError::Unsafe)?;
     *pending = None;
     let mut report = read::execute(home);
-    let (target, index) = select(&report, &session)?;
-    let target = target.ok_or(EditError::ReadOnly)?;
-    if target.kind != Kind::Host
-        || target.aliases.len() != 1
-        || target.aliases[0].contains(['*', '?', '!'])
-    {
+    if report.revision != revision {
+        return Err(EditError::Stale);
+    }
+    let mut targets = rows
+        .iter()
+        .map(|&row| report.blocks.get(row).ok_or(EditError::Stale))
+        .collect::<Result<Vec<_>, _>>()?;
+    let file = targets.first().ok_or(EditError::Stale)?.file.clone();
+    if targets.iter().any(|target| {
+        target.file != file
+            || target.read_only.is_some()
+            || target.kind != Kind::Host
+            || target.aliases.len() != 1
+            || target.aliases[0].contains(['*', '?', '!'])
+    }) {
         return Err(EditError::ReadOnly);
     }
-    let change = block::remove(&report.sources[index], target)?;
+    targets.sort_by_key(|target| target.line);
+    targets.dedup_by_key(|target| target.line);
+    let index = report
+        .sources
+        .iter()
+        .position(|source| source.label() == file)
+        .ok_or(EditError::Stale)?;
+    let change = block::remove(&report.sources[index], &targets)?;
+    let alias = summary(&targets);
     let preview = HostPreview {
         id: Uuid::new_v4().to_string(),
-        file: target.file.clone(),
+        file,
         line: change.line,
         diff: change.diff,
         ..HostPreview::default()
     };
     *pending = Some(Pending {
         id: preview.id.clone(),
-        alias: target.aliases[0].clone(),
+        alias,
         revision: report.revision,
         source: report.sources.swap_remove(index),
         rename: None,

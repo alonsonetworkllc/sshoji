@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
-import { previewTrashKey } from '@/app/keys/api';
+import { previewTrashKeys } from '@/app/keys/api';
 import { isPattern } from '@/app/hosts/rules';
-import { filteredFolder, inFolder, installable, keyId, literalIdentity, usable } from '@/app/keys/rules';
+import { filteredFolder, inFolder, installable, keyId, literalIdentity, trashable, usable } from '@/app/keys/rules';
 import { AssignDialog } from './assign-dialog';
 import { TrashDialog, type TrashRequest } from './trash-dialog';
 import { InstallKey } from '@/app/keys/install/template';
@@ -66,14 +66,17 @@ export function KeyTable({
         );
     }
 
-    function reviewTrash(entry: KeyEntry) {
-        if (!report) return;
+    const busy = disabled || !!organization?.saving;
 
-        const preview = entry.links.length
-            ? undefined
-            : attempt(() => previewTrashKey(entry.path, report.revision, entry.fingerprint));
+    function reviewTrash(items: KeyEntry[]) {
+        const chosen = items.filter(trashable);
 
-        setTrash({ entry, preview });
+        if (!report || busy || !chosen.length) return;
+
+        const entries = chosen.filter(({ links }) => !links.length);
+        const preview = entries.length ? attempt(() => previewTrashKeys(entries, report.revision)) : undefined;
+
+        setTrash({ entries, linked: chosen.filter(({ links }) => links.length), preview });
     }
 
     const metadata = useMemo(() => new Map(workspace?.keys?.map((item) => [item.path, item])), [workspace?.keys]);
@@ -107,22 +110,31 @@ export function KeyTable({
                 selectedId={selectedKey}
                 request={request}
                 onSelect={onSelect}
+                onDelete={reviewTrash}
                 name={(entry) => entry.path}
                 describe={(entry) => (entry.reason ? t(`keys.reason.${entry.reason}`) : '')}
-                wrapRow={(entry, button) => {
+                wrapRow={(entry, button, items) => {
                     const details = metadata.get(entry.path);
+                    const many = items.length > 1;
 
-                    const localKey =
-                        /^~\/\.ssh\/[^/]+$/.test(entry.path) && (entry.kind === 'private' || entry.kind === 'public');
+                    const selection = () =>
+                        items.map((item) => ({
+                            id: item.path,
+                            copy: item.path,
+                            icon: metadata.get(item.path)?.icon ?? '',
+                            groups: metadata.get(item.path)?.groups ?? [],
+                            removable: !!report && trashable(item),
+                        }));
 
                     return (
                         <ItemMenu
                             kind="key"
-                            disabled={disabled || organization?.saving}
+                            disabled={busy}
+                            selection={many ? selection : undefined}
                             fingerprint={entry.fingerprint}
                             onAssign={canAssign(entry) ? () => setTarget(entry) : undefined}
                             onInstall={report && installable(entry) ? () => setInstalling(entry.path) : undefined}
-                            onTrash={report && localKey ? () => reviewTrash(entry) : undefined}
+                            onTrash={report && (many || trashable(entry)) ? () => reviewTrash(items) : undefined}
                             id={entry.path}
                             icon={details?.icon ?? ''}
                             groups={details?.groups ?? []}

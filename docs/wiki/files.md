@@ -47,7 +47,7 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 
 ### Delete, rename and create
 
-The three actions are in the context menu and in the buttons below the tree.
+The three actions are in the context menu and in the buttons below the tree. The Delete key asks the same question as **Delete**.
 
 | Action | On this computer | On a host |
 |---|---|---|

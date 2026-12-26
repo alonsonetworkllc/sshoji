@@ -44,7 +44,10 @@ interface DataTableProps<Data extends RowData> {
     request?: object;
     /** `passing` is set while the user moves through rows or extends a selection. */
     onSelect?: (id: string, passing: boolean) => void;
-    wrapRow?: (item: Data, button: ReactNode) => ReactNode;
+    /** The Delete key was pressed on these rows. */
+    onDelete?: (items: Data[]) => void;
+    /** `items` is every selected row when this row is one of several, otherwise only this row. */
+    wrapRow?: (item: Data, button: ReactNode, items: Data[]) => ReactNode;
 }
 
 export function DataTable<Data extends RowData>({
@@ -67,6 +70,7 @@ export function DataTable<Data extends RowData>({
     selectedId,
     request,
     onSelect,
+    onDelete,
     wrapRow,
 }: DataTableProps<Data>) {
     const entries = useRef(new Map<string, { kind: 'host' | 'key'; id: string }>());
@@ -197,6 +201,7 @@ export function DataTable<Data extends RowData>({
     }
 
     const selectedCount = Object.keys(table.state.rowSelection).length;
+    const chosenItems = rows.filter((row) => row.getIsSelected()).map((row) => row.original);
 
     let inspector: ReactNode = <p role="status">{empty}</p>;
 
@@ -280,13 +285,20 @@ export function DataTable<Data extends RowData>({
 
                                 return (
                                     <RowSelection.Provider value={context}>
-                                        {wrapRow ? wrapRow(item, button) : button}
+                                        {wrapRow
+                                            ? wrapRow(
+                                                  item,
+                                                  button,
+                                                  table.state.rowSelection[rowId] ? chosenItems : [item],
+                                              )
+                                            : button}
                                     </RowSelection.Provider>
                                 );
                             }}
                             selected={active.id}
                             selection={table.state.rowSelection}
                             select={select}
+                            remove={(item) => onDelete?.(chosenItems.length ? chosenItems : [item])}
                         />
                     )}
                 </div>

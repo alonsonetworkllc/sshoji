@@ -53,6 +53,8 @@ export const es: typeof en = {
         delete: 'Solo se eliminará este bloque de host. Los archivos de claves se conservarán.',
         restore: 'Deja este archivo como estaba antes de guardar.',
     },
+    deleteMany: 'Solo se eliminarán estos bloques de host. Los archivos de claves se conservarán.',
+    deleteNext: 'Seleccionaste hosts de más de un archivo. El siguiente se abrirá para revisión después de este.',
     restoreRemoves: 'Este archivo no existía antes de guardar. Al restaurar se eliminará.',
     restoreLater:
         'El archivo ha cambiado desde que se guardó. Al restaurar también se deshacen los cambios posteriores que se muestran aquí.',

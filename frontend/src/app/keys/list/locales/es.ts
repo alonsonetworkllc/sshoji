@@ -30,6 +30,11 @@ export const es: typeof en = {
     },
     trash: 'Mover a la Papelera',
     trashTitle: '¿Mover esta clave a la Papelera?',
+    trashManyTitle: '¿Mover {count} claves a la Papelera?',
+    trashManyWarning:
+        'Solo se moverán estos archivos. Si tu única clave privada es uno de ellos, podrías perder el acceso. Puedes recuperarlos de la Papelera.',
+    trashManyFailed: 'Es posible que algunas de estas claves ya estén en la Papelera.',
+    trashStays: 'Estas claves se quedan, porque hay hosts que las usan:',
     trashReview: 'Verificando la clave y sus asignaciones…',
     trashWarning:
         'Solo se moverá este archivo. Si es tu única clave privada, podrías perder el acceso. Puedes recuperarlo de la Papelera.',

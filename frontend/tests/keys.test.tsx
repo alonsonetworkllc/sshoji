@@ -77,7 +77,7 @@ async function add(user: ReturnType<typeof userEvent.setup>, action: RegExp) {
 
 it('reviews the right-clicked local key, not the selected key, and refreshes only after confirmation', async () => {
     const local = { ...key, path: '~/.ssh/work', links: [] };
-    const invoke = vi.fn(async (command: string) => (command === 'preview_trash_key' ? 'approval' : undefined));
+    const invoke = vi.fn(async (command: string) => (command === 'preview_trash_keys' ? 'approval' : undefined));
 
     mockIPC(invoke);
     const { user, refreshKeys } = open({ ...inventory, keys: [key, local] });
@@ -88,17 +88,52 @@ it('reviews the right-clicked local key, not the selected key, and refreshes onl
     const dialog = within(await screen.findByRole('dialog'));
 
     expect(dialog.getByText(local.path)).toBeDefined();
-    expect(invoke).toHaveBeenCalledWith('preview_trash_key', {
-        path: local.path,
+    expect(invoke).toHaveBeenCalledWith('preview_trash_keys', {
+        keys: [{ path: local.path, fingerprint: key.fingerprint }],
         revision: 'current',
-        fingerprint: key.fingerprint,
     });
     expect(refreshKeys).not.toHaveBeenCalled();
 
     await user.click(await dialog.findByRole('button', { name: 'Move to Trash' }));
 
-    expect(invoke).toHaveBeenCalledWith('trash_key', { id: 'approval' });
+    expect(invoke).toHaveBeenCalledWith('trash_keys', { id: 'approval' });
     await waitFor(() => expect(refreshKeys).toHaveBeenCalledOnce());
+});
+
+it('reviews all selected keys together, leaves out those a host uses and warns when only some moved', async () => {
+    const [one, two, used] = ['one', 'two', 'used'].map((name) => ({
+        ...key,
+        path: `~/.ssh/${name}`,
+        links: name === 'used' ? key.links : [],
+    }));
+    const outside = { ...key, path: '/tmp/other', links: [] };
+    const invoke = vi.fn(async (command: string) => {
+        if (command === 'trash_keys') throw 'failed';
+
+        return 'approval';
+    });
+
+    mockIPC(invoke);
+    const { user, refreshKeys } = open({ ...inventory, keys: [one, two, used, outside] });
+
+    await user.click(button(one.path));
+    await user.keyboard('{Shift>}');
+    await user.click(button(outside.path));
+    await user.keyboard('{/Shift}{Backspace}');
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Move 2 keys to Trash?' }));
+
+    expect(invoke).toHaveBeenCalledWith('preview_trash_keys', {
+        keys: [one, two].map(({ path, fingerprint }) => ({ path, fingerprint })),
+        revision: 'current',
+    });
+    expect(dialog.getByText('These keys stay, because hosts use them:')).toBeDefined();
+    expect(dialog.getByText(used.path)).toBeDefined();
+    expect(dialog.queryByText(outside.path)).toBeNull();
+
+    await user.click(await dialog.findByRole('button', { name: 'Move to Trash' }));
+    expect((await dialog.findByRole('alert')).textContent).toMatch(/Some of these keys may already be in Trash/);
+    expect(refreshKeys).toHaveBeenCalledOnce();
 });
 
 it('offers to install a key from its menu and inspector, unless its public half is unknown', async () => {

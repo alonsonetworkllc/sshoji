@@ -66,7 +66,10 @@ export interface BlockRequest {
 }
 
 export interface EditorSession extends BlockRequest {
-    delete?: boolean;
+    /** The rows of one file to remove. */
+    delete?: number[];
+    /** Block IDs of hosts in other files, to review once this file is saved. */
+    deleteNext?: string[];
     /** The saved version to put back. */
     restore?: number;
     draft: HostDraft;

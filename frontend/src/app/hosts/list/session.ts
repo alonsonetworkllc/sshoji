@@ -1,3 +1,4 @@
+import { blockIds } from '@/app/hosts/rules';
 import type { EditorSession, HostBlock, HostDraft, HostReport } from '@/app/hosts/types';
 
 function draftFrom(block?: HostBlock): HostDraft {
@@ -27,6 +28,23 @@ function draftFrom(block?: HostBlock): HostDraft {
     }
 
     return draft;
+}
+
+/** Reviews the hosts of the first file, and keeps those of other files for the reviews after it. */
+export function deletionSession(report: HostReport, ids: readonly string[]): EditorSession | undefined {
+    const targets = [...blockIds(report.blocks)]
+        .map(([block, id], row) => ({ block, id, row }))
+        .filter(({ block, id }) => ids.includes(id) && !block.readOnly);
+
+    if (!targets.length) return;
+
+    const [{ block }] = targets;
+
+    return {
+        ...editorSession(report, block),
+        delete: targets.filter((target) => target.block.file === block.file).map(({ row }) => row),
+        deleteNext: targets.filter((target) => target.block.file !== block.file).map(({ id }) => id),
+    };
 }
 
 export function editorSession(report: HostReport, block?: HostBlock): EditorSession {

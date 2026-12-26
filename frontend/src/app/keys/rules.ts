@@ -40,6 +40,11 @@ export function usable({ kind, status }: KeyEntry) {
     return (kind === 'private' || kind === 'public') && (status === 'available' || status === 'locked');
 }
 
+/** Only a key file directly in ~/.ssh can move to the Trash. */
+export function trashable({ path, kind }: KeyEntry) {
+    return /^~\/\.ssh\/[^/]+$/.test(path) && (kind === 'private' || kind === 'public');
+}
+
 /** An encrypted PEM key shows no fingerprint, because its public half cannot be read. */
 export function installable(entry: KeyEntry) {
     return usable(entry) && !!entry.fingerprint && literalIdentity(entry.path);

@@ -11,6 +11,14 @@ fn fixture() -> (tempfile::TempDir, PathBuf) {
     (temp, home)
 }
 
+fn listed(review: &Review) -> Listed {
+    let name = review.path.file_name().unwrap().to_str().unwrap();
+    Listed {
+        path: format!("~/.ssh/{name}"),
+        fingerprint: review.fingerprint.clone(),
+    }
+}
+
 fn preview(home: &Path, label: &str) -> Result<Review, &'static str> {
     Review::prepare(home, label, &read::execute(home).revision)
 }
@@ -60,19 +68,15 @@ fn moves_the_key_to_the_trash_of_its_owner() {
         let review = preview(&home, "~/.ssh/work").unwrap();
         let reviews = Reviews::default();
         let token = reviews
-            .preview(
-                &home,
-                "~/.ssh/work",
-                &review.revision,
-                review.fingerprint.as_deref(),
-            )
+            .preview(&home, &[listed(&review)], &review.revision)
             .unwrap();
-        let expected = if home.join(".local").is_file() {
-            Err("failed")
+        let mut moved = Vec::new();
+        let result = reviews.execute(&home, &token, |path| moved.push(path.to_owned()));
+        if home.join(".local").is_file() {
+            assert_eq!((result, moved), (Err("failed"), vec![]));
         } else {
-            Ok(home.join(".ssh/work"))
-        };
-        assert_eq!(reviews.execute(&home, &token), expected);
+            assert_eq!((result, moved), (Ok(()), vec![home.join(".ssh/work")]));
+        }
         return;
     }
 
@@ -145,27 +149,41 @@ fn approval_rejects_stale_metadata_and_cannot_be_replayed() {
     let label = "~/.ssh/work";
     let review = preview(&home, label).unwrap();
     let reviews = Reviews::default();
+    let stale = Listed {
+        path: label.into(),
+        fingerprint: Some("stale".into()),
+    };
     assert_eq!(
-        reviews.preview(&home, label, &review.revision, Some("stale")),
+        reviews.preview(&home, &[stale], &review.revision),
         Err("changed")
     );
     let token = reviews
-        .preview(
-            &home,
-            label,
-            &review.revision,
-            review.fingerprint.as_deref(),
-        )
+        .preview(&home, &[listed(&review)], &review.revision)
         .unwrap();
     fs::write(
         home.join(".ssh/config"),
         "Host new\n    IdentityFile ~/.ssh/work\n",
     )
     .unwrap();
-    assert_eq!(reviews.execute(&home, &token), Err("changed"));
+    let never = |_: &Path| panic!("moved a key");
+    assert_eq!(reviews.execute(&home, &token, never), Err("changed"));
     fs::remove_file(home.join(".ssh/config")).unwrap();
-    assert_eq!(reviews.execute(&home, &token), Err("changed"));
+    assert_eq!(reviews.execute(&home, &token, never), Err("changed"));
     assert!(review.path.exists());
+}
+
+#[test]
+fn one_changed_key_keeps_every_reviewed_key_in_place() {
+    let (_temp, home) = fixture();
+    let keys = ["~/.ssh/work", "~/.ssh/work.pub"].map(|path| preview(&home, path).unwrap());
+    let reviews = Reviews::default();
+    let token = reviews
+        .preview(&home, &keys.each_ref().map(listed), &keys[0].revision)
+        .unwrap();
+    fs::write(&keys[1].path, "not a key").unwrap();
+    let never = |_: &Path| panic!("moved a key");
+    assert!(reviews.execute(&home, &token, never).is_err());
+    assert!(keys.iter().all(|key| key.path.exists()));
 }
 
 #[test]

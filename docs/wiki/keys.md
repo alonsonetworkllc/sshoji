@@ -25,7 +25,7 @@ Changing a host assignment and moving a key file are separate actions.
 | Assign with **+** | Leave key files in place | Choose hosts listed by group, then review an additional `IdentityFile` for each one |
 | Remove beside a host | Leave key files in place | Review removal of the selected declaration only |
 | **Install on a server** beside a key, or **Install a key** beside a host | Leave local files in place and add one line to `authorized_keys` on the server, after a review | None |
-| Right-click a key and choose **Move to Trash** | Move only the reviewed file after confirmation | Refuse the move if any host may use it |
+| Right-click a key and choose **Move to Trash**, or press Delete | Move only the reviewed files after confirmation | Leave out keys a host may use and move nothing if a reviewed file changed |
 
 The inventory keeps separate rows for different paths, even when fingerprints match. Select a host under a key to open it in **Hosts**.
 

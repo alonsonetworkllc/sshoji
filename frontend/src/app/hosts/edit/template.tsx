@@ -44,7 +44,15 @@ export function HostEditor(props: HostEditorProps) {
     } = editor;
 
     if (reviewOnly(props.session))
-        return <Review editor={editor} preview={preview} mode={props.session.restore ? 'restore' : 'delete'} />;
+        return (
+            <Review
+                editor={editor}
+                preview={preview}
+                mode={props.session.restore ? 'restore' : 'delete'}
+                count={props.session.delete?.length}
+                more={!!props.session.deleteNext?.length}
+            />
+        );
 
     return (
         <>

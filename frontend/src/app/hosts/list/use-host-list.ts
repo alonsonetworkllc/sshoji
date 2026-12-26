@@ -5,7 +5,8 @@ import { useConfigPolling } from '@/app/hosts/list/use-config-polling';
 import { useConnect } from '@/app/hosts/list/use-connect';
 import { useOrganization } from '@/app/hosts/list/use-organization';
 import type { EditorSession, HostReport, SaveResult } from '@/app/hosts/types';
-import { editorSession } from '@/app/hosts/list/session';
+import { blockIds } from '@/app/hosts/rules';
+import { deletionSession, editorSession } from '@/app/hosts/list/session';
 import { useSettings } from '@/app/workspace/settings/use-settings';
 
 const NOTICE_MS = 8000;
@@ -42,7 +43,8 @@ export function useHostList(paused = false, group = '') {
     }, [loading]);
 
     useEffect(() => {
-        if (!notice) return;
+        // Cancelling the review of the next file must still offer to undo the last one.
+        if (!notice || session?.delete) return;
 
         const timer = setTimeout(() => setNotice(undefined), session ? 0 : NOTICE_MS);
 
@@ -68,13 +70,18 @@ export function useHostList(paused = false, group = '') {
         setSession(editorSession(report));
     }
 
-    function reviewDeletion(row: number) {
-        const block = report?.blocks[row];
+    function reviewDeletion(rows: number[]) {
+        if (!report || loading || session) return;
 
-        if (!report || !block || loading || session || block.readOnly) return;
+        const ids = [...blockIds(report.blocks).values()];
 
         setNotice(undefined);
-        setSession({ ...editorSession(report, block), delete: true });
+        setSession(
+            deletionSession(
+                report,
+                ids.filter((_, row) => rows.includes(row)),
+            ),
+        );
     }
 
     function restore(version: number) {
@@ -88,7 +95,7 @@ export function useHostList(paused = false, group = '') {
         setResult(report);
         setNotice({ backup, version, restored: !!session?.restore });
         setBrowsing(false);
-        setSession(undefined);
+        setSession(session?.deleteNext && deletionSession(report, session.deleteNext));
     }
 
     function reload() {

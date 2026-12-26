@@ -95,9 +95,10 @@ impl Desk {
         self.approve(&preview).unwrap()
     }
 
-    fn delete(&self, alias: &str) -> SaveResult {
-        let session = self.session(Some(self.row(alias)), None);
-        let preview = preview::delete(&self.home(), &self.reviews, session).unwrap();
+    fn delete(&self, aliases: &[&str]) -> SaveResult {
+        let rows: Vec<_> = aliases.iter().map(|alias| self.row(alias)).collect();
+        let revision = read::execute(&self.home()).revision;
+        let preview = preview::delete(&self.home(), &self.reviews, &revision, &rows).unwrap();
         self.approve(&preview).unwrap()
     }
 
@@ -154,7 +155,7 @@ impl Desk {
             text: format!("{alias} note"),
         });
         self.act(Action::SetFavorite {
-            id: id.clone(),
+            ids: vec![id.clone()],
             favorite: true,
         });
         self.act(Action::SaveForward {
@@ -235,7 +236,7 @@ fn undoing_a_deletion_reattaches_the_details_it_left_behind() {
     let desk = Desk::new(CONFIG);
     desk.organize("work", 8080);
     let id = desk.machine("work").id;
-    let saved = desk.delete("work");
+    let saved = desk.delete(&["work"]);
     assert_eq!(desk.detached(), 1);
 
     let undone = desk.undo(&saved);
@@ -250,11 +251,35 @@ fn undoing_a_deletion_reattaches_the_details_it_left_behind() {
 }
 
 #[test]
+fn one_undo_brings_back_every_host_deleted_together() {
+    let before = "Host a\n  User a\nHost b\n  User b\nHost c\n  User c\nHost d\n  User d\n";
+    let desk = Desk::new(before);
+    desk.organize("a", 8080);
+    desk.organize("c", 9090);
+
+    let saved = desk.delete(&["c", "a", "d", "b"]);
+    assert!(!desk.config().contains("Host"));
+    assert_eq!(desk.detached(), 2);
+    let versions = desk.versions();
+    assert_eq!(versions.len(), 1);
+    assert_eq!(versions[0].alias, "a, b, c +1");
+
+    desk.undo(&saved);
+    assert_eq!(desk.config(), before);
+    desk.assert_organized("a", "a");
+    desk.assert_organized("c", "c");
+    assert_eq!(desk.detached(), 0);
+}
+
+#[test]
 fn a_deleted_host_with_only_a_star_gets_it_back() {
     let desk = Desk::new(CONFIG);
     let id = desk.machine("work").id;
-    desk.act(Action::SetFavorite { id, favorite: true });
-    let saved = desk.delete("work");
+    desk.act(Action::SetFavorite {
+        ids: vec![id],
+        favorite: true,
+    });
+    let saved = desk.delete(&["work"]);
     assert_eq!(desk.detached(), 0);
 
     desk.undo(&saved);
@@ -372,7 +397,7 @@ fn an_older_version_survives_a_restart_and_returns_details_to_every_host() {
     desk.save(Some("other"), "work", "two.example");
     desk.save(Some("spare"), "other", "one.example");
     desk.assert_organized("other", "work");
-    desk.delete("work");
+    desk.delete(&["work"]);
 
     let versions = desk.versions();
     let changes: Vec<_> = versions
@@ -411,7 +436,7 @@ fn an_older_version_survives_a_restart_and_returns_details_to_every_host() {
 fn undoing_an_edit_keeps_details_reassigned_since() {
     let desk = Desk::new(CONFIG);
     desk.organize("work", 8080);
-    desk.delete("work");
+    desk.delete(&["work"]);
     let saved = desk.save(Some("other"), "other", "changed.example");
     let machines = desk.workspace().machines;
     let id = |attached| {
@@ -563,7 +588,7 @@ fn only_the_newest_versions_stay_listed_and_no_backup_is_deleted() {
 fn restoring_the_oldest_listed_version_still_returns_its_details() {
     let desk = Desk::new(CONFIG);
     desk.organize("work", 8080);
-    let deleted = desk.delete("work");
+    let deleted = desk.delete(&["work"]);
     let version = versions::NewVersion {
         file: "~/.ssh/config",
         alias: "work",

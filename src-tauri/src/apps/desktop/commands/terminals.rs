@@ -10,13 +10,13 @@ use crate::domains::{
 };
 
 #[tauri::command]
-pub async fn connect_host(
+pub async fn connect_hosts(
     app: AppHandle,
     revision: String,
-    id: String,
+    ids: Vec<String>,
 ) -> Result<Workspace, ConnectError> {
     with_report(app, revision, move |_, data, report| {
-        connect::execute(data, report, id, launcher::open)
+        connect::execute(data, report, &ids, launcher::open)
     })
     .await
 }

@@ -122,25 +122,24 @@ pub async fn fix_key_permissions(path: String) -> Result<(), &'static str> {
 }
 
 #[tauri::command]
-pub async fn preview_trash_key(
+pub async fn preview_trash_keys(
     app: tauri::AppHandle,
-    path: String,
+    keys: Vec<trash::Listed>,
     revision: String,
-    fingerprint: Option<String>,
 ) -> Result<String, &'static str> {
     tauri::async_runtime::spawn_blocking(move || {
         let home = std::env::home_dir()
             .filter(|path| path.is_absolute())
             .ok_or("unavailable")?;
         app.state::<trash::Reviews>()
-            .preview(&home, &path, &revision, fingerprint.as_deref())
+            .preview(&home, &keys, &revision)
     })
     .await
     .map_err(|_| "failed")?
 }
 
 #[tauri::command]
-pub async fn trash_key(app: tauri::AppHandle, id: String) -> Result<(), &'static str> {
+pub async fn trash_keys(app: tauri::AppHandle, id: String) -> Result<(), &'static str> {
     let data = app.path().app_data_dir().map_err(|_| "unavailable")?;
     tauri::async_runtime::spawn_blocking(move || {
         let home = std::env::home_dir()
@@ -149,9 +148,9 @@ pub async fn trash_key(app: tauri::AppHandle, id: String) -> Result<(), &'static
         let _guard = crate::domains::workspace_guard(&data).map_err(|_| "busy")?;
         let locations = app.state::<Locations>();
         let mut selected = locations.0.lock().map_err(|_| "failed")?;
-        let moved = app.state::<trash::Reviews>().execute(&home, &id)?;
-        selected.retain(|path| *path != moved);
-        Ok(())
+        app.state::<trash::Reviews>().execute(&home, &id, |moved| {
+            selected.retain(|path| path != moved);
+        })
     })
     .await
     .map_err(|_| "failed")?

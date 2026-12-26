@@ -57,7 +57,9 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, na
 
     return (
         <>
-            {standalone && <HostEditor session={standalone} onCancel={cancel} onSaved={saved} />}
+            {standalone && (
+                <HostEditor key={standalone.revision} session={standalone} onCancel={cancel} onSaved={saved} />
+            )}
             <AnimatePresence>
                 {browsing && !session && <Versions onRestore={restore} close={() => setBrowsing(false)} />}
             </AnimatePresence>

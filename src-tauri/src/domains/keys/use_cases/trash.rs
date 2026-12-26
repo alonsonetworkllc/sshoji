@@ -16,7 +16,14 @@ mod tests;
 #[derive(Default)]
 pub struct Reviews {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
-    pending: std::sync::Mutex<Option<(String, Review)>>,
+    pending: std::sync::Mutex<Option<(String, Vec<Review>)>>,
+}
+
+/// A key as the user saw it in the list.
+#[derive(serde::Deserialize)]
+pub struct Listed {
+    pub path: String,
+    pub fingerprint: Option<String>,
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -149,44 +156,56 @@ impl Reviews {
     pub fn preview(
         &self,
         home: &Path,
-        path: &str,
+        keys: &[Listed],
         revision: &str,
-        fingerprint: Option<&str>,
     ) -> Result<String, &'static str> {
         let mut pending = self.pending.lock().map_err(|_| "failed")?;
         *pending = None;
-        let review = Review::prepare(home, path, revision)?;
-        if review.fingerprint.as_deref() != fingerprint {
-            return Err("changed");
+        let mut reviews = Vec::with_capacity(keys.len());
+        for key in keys {
+            let review = Review::prepare(home, &key.path, revision)?;
+            if review.fingerprint != key.fingerprint {
+                return Err("changed");
+            }
+            reviews.push(review);
         }
         let id = uuid::Uuid::new_v4().to_string();
-        *pending = Some((id.clone(), review));
+        *pending = Some((id.clone(), reviews));
         Ok(id)
     }
 
-    pub fn execute(&self, home: &Path, id: &str) -> Result<PathBuf, &'static str> {
+    /// Check every reviewed key, then move them one by one and report each that moved.
+    pub fn execute(
+        &self,
+        home: &Path,
+        id: &str,
+        mut moved: impl FnMut(&Path),
+    ) -> Result<(), &'static str> {
         let mut pending = self.pending.lock().map_err(|_| "failed")?;
         if pending.as_ref().is_none_or(|(token, _)| token != id) {
             return Err("changed");
         }
-        let (_, review) = pending.take().ok_or("changed")?;
-        review.discard(home)?;
-        Ok(review.path)
+        let (_, reviews) = pending.take().ok_or("changed")?;
+        // One changed key must stop the move before any other key leaves its folder.
+        if reviews.len() > 1 {
+            for review in &reviews {
+                review.verify(home)?;
+            }
+        }
+        for review in &reviews {
+            review.discard(home)?;
+            moved(&review.path);
+        }
+        Ok(())
     }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 impl Reviews {
-    pub fn preview(
-        &self,
-        _: &Path,
-        _: &str,
-        _: &str,
-        _: Option<&str>,
-    ) -> Result<String, &'static str> {
+    pub fn preview(&self, _: &Path, _: &[Listed], _: &str) -> Result<String, &'static str> {
         Err("unavailable")
     }
-    pub fn execute(&self, _: &Path, _: &str) -> Result<PathBuf, &'static str> {
+    pub fn execute(&self, _: &Path, _: &str, _: impl FnMut(&Path)) -> Result<(), &'static str> {
         Err("unavailable")
     }
 }

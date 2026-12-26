@@ -73,12 +73,10 @@ afterEach(() => {
 it('reviews a deletion before saving and cancels without writing', async () => {
     const invoke = vi.fn(() => preview);
     mockIPC(invoke);
-    const { user, onCancel } = openEditor({ ...session, delete: true });
+    const { user, onCancel } = openEditor({ ...session, delete: [0] });
 
     expect(await screen.findByRole('dialog')).toBeDefined();
-    expect(invoke).toHaveBeenCalledWith('preview_delete_host', {
-        session: { revision: 'original', row: 0 },
-    });
+    expect(invoke).toHaveBeenCalledWith('preview_delete_hosts', { revision: 'original', rows: [0] });
     expect(screen.getByText(/Key files stay on disk/)).toBeDefined();
     await user.click(button('Cancel'));
     expect(onCancel).toHaveBeenCalled();
@@ -88,7 +86,7 @@ it('reviews a deletion before saving and cancels without writing', async () => {
 it('never offers a normal edit when preparing a deletion fails', async () => {
     const invoke = vi.fn().mockRejectedValue('failed');
     mockIPC(invoke);
-    const { user, onCancel } = openEditor({ ...session, delete: true });
+    const { user, onCancel } = openEditor({ ...session, delete: [0] });
     await screen.findByRole('alert');
     expect(screen.queryByRole('button', { name: 'Preview changes' })).toBeNull();
     await user.click(button('Cancel'));
@@ -104,7 +102,7 @@ it('saves a deletion only after approval of its preview', async () => {
     };
     const invoke = vi.fn((command: string) => (command === 'save_host' ? result : preview));
     mockIPC(invoke);
-    const { user, onSaved } = openEditor({ ...session, delete: true });
+    const { user, onSaved } = openEditor({ ...session, delete: [0] });
 
     const confirm = await screen.findByRole('button', { name: 'Delete host' });
     await user.keyboard('{Control>}s{/Control}');
@@ -119,7 +117,7 @@ it('keeps the displayed delete approval valid when the editor mounts in Strict M
     let pending = 0;
 
     mockIPC((command, args) => {
-        if (command === 'preview_delete_host') return { ...preview, id: String(++pending) };
+        if (command === 'preview_delete_hosts') return { ...preview, id: String(++pending) };
         if (command === 'save_host' && args && 'id' in args && args.id === String(pending)) return { report: reloaded };
 
         return Promise.reject('stale');
@@ -128,7 +126,7 @@ it('keeps the displayed delete approval valid when the editor mounts in Strict M
     render(
         <StrictMode>
             <Providers>
-                <HostEditor session={{ ...session, delete: true }} onCancel={vi.fn()} onSaved={onSaved} />
+                <HostEditor session={{ ...session, delete: [0] }} onCancel={vi.fn()} onSaved={onSaved} />
             </Providers>
         </StrictMode>,
     );
@@ -141,7 +139,7 @@ it('keeps the displayed delete approval valid when the editor mounts in Strict M
 it('closes a stale deletion with a refresh instead of reapplying it to changed files', async () => {
     const invoke = vi.fn((command: string) => (command === 'save_host' ? Promise.reject('stale') : preview));
     mockIPC(invoke);
-    const { user, onCancel, onSaved } = openEditor({ ...session, delete: true });
+    const { user, onCancel, onSaved } = openEditor({ ...session, delete: [0] });
 
     await user.click(await screen.findByRole('button', { name: 'Delete host' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/changed/);

@@ -37,7 +37,7 @@ export function HostActions({ report, block, machine, hosts, keys, disabled }: P
                         onClick={() =>
                             hosts.organization.change({
                                 type: 'set_favorite',
-                                id: machine.id,
+                                ids: [machine.id],
                                 favorite: !machine.favorite,
                             })
                         }
@@ -45,11 +45,11 @@ export function HostActions({ report, block, machine, hosts, keys, disabled }: P
                         <Star aria-hidden="true" fill={machine.favorite ? 'currentColor' : 'none'} />
                     </IconButton>
                     <IconButton
-                        className="accent connect"
+                        className="accent"
                         label={t('connections.connect')}
                         hint={t('connections.connectHint', { alias: machine.alias })}
                         disabled={disabled}
-                        onClick={() => hosts.connect(machine)}
+                        onClick={() => hosts.connect([machine])}
                     >
                         <SquareTerminal aria-hidden="true" />
                     </IconButton>

@@ -201,11 +201,46 @@ pub fn update(
     Ok(())
 }
 
-pub fn set_favorite(id: &str, favorite: bool, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
-    changed(tx.execute(
-        "UPDATE machine SET favorite = ? WHERE id = ? AND attached = 1",
-        params![favorite, id],
-    )?)
+pub fn set_favorite(
+    ids: &[String],
+    favorite: bool,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    let mut update = tx.prepare("UPDATE machine SET favorite = ? WHERE id = ? AND attached = 1")?;
+    for id in ids {
+        changed(update.execute(params![favorite, id])?)?;
+    }
+    Ok(())
+}
+
+pub fn set_icon(
+    kind: &str,
+    ids: &[String],
+    icon: &str,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    let mut update = tx.prepare(match kind {
+        "host" => "UPDATE machine SET icon = ?1 WHERE id = ?2 AND attached = 1",
+        "key" => {
+            "INSERT INTO key_metadata(path, icon) VALUES (?2, ?1)
+             ON CONFLICT(path) DO UPDATE SET icon = excluded.icon"
+        }
+        _ => return Err(WorkspaceError::Invalid),
+    })?;
+    for id in ids {
+        if kind == "key" {
+            check_key(id)?;
+        }
+        changed(update.execute([icon, id])?)?;
+    }
+    Ok(())
+}
+
+pub fn check_key(path: &str) -> Result<(), WorkspaceError> {
+    if path.trim().is_empty() || path.contains('\0') || path.chars().count() > 4096 {
+        return Err(WorkspaceError::Invalid);
+    }
+    Ok(())
 }
 
 pub fn record_connection(id: &str, at: i64, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
@@ -312,15 +347,30 @@ pub fn add_group_items(
                 [id, group],
             )?;
         } else {
-            if id.trim().is_empty() || id.contains('\0') || id.chars().count() > 4096 {
-                return Err(WorkspaceError::Invalid);
-            }
+            check_key(id)?;
             tx.execute("INSERT OR IGNORE INTO key_metadata(path) VALUES (?)", [id])?;
             tx.execute(
                 "INSERT OR IGNORE INTO key_membership(path, group_id) VALUES (?, ?)",
                 [id, group],
             )?;
         }
+    }
+    Ok(())
+}
+
+pub fn remove_group_items(
+    group: &str,
+    kind: &str,
+    ids: &[String],
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    let mut delete = tx.prepare(match kind {
+        "host" => "DELETE FROM membership WHERE machine_id = ? AND group_id = ?",
+        "key" => "DELETE FROM key_membership WHERE path = ? AND group_id = ?",
+        _ => return Err(WorkspaceError::Invalid),
+    })?;
+    for id in ids {
+        delete.execute([id, group])?;
     }
     Ok(())
 }

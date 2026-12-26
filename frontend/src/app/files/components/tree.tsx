@@ -85,6 +85,7 @@ export function FileTree({ pane, label, disabled, destination, onDrop, ...menu }
         }
 
         const open = !!row && expanded.includes(row.path);
+        const remove = disabled || event.repeat || !selected.length ? undefined : menu.onDelete;
 
         const actions: Record<string, (() => void) | undefined> = {
             ArrowDown: () => move(files[index + 1]),
@@ -107,6 +108,10 @@ export function FileTree({ pane, label, disabled, destination, onDrop, ...menu }
 
                 move(files.slice(0, index).findLast(({ level }) => level < row.level));
             },
+
+            Delete: remove,
+            // The delete key of a Mac keyboard reports Backspace.
+            Backspace: remove,
 
             Enter: row?.entry.folder
                 ? () => {

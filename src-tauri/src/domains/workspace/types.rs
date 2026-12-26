@@ -155,8 +155,13 @@ pub struct Settings {
 pub enum Action {
     Read,
     SetFavorite {
-        id: String,
+        ids: Vec<String>,
         favorite: bool,
+    },
+    SetIcon {
+        kind: String,
+        ids: Vec<String>,
+        icon: String,
     },
     RecordConnection {
         id: String,
@@ -206,6 +211,11 @@ pub enum Action {
         groups: Vec<String>,
     },
     AddGroupItems {
+        group: String,
+        kind: String,
+        ids: Vec<String>,
+    },
+    RemoveGroupItems {
         group: String,
         kind: String,
         ids: Vec<String>,

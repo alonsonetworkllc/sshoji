@@ -43,13 +43,14 @@ pub async fn preview_host_block(
 }
 
 #[tauri::command]
-pub async fn preview_delete_host(
+pub async fn preview_delete_hosts(
     app: AppHandle,
-    session: BlockSession,
+    revision: String,
+    rows: Vec<usize>,
 ) -> Result<HostPreview, EditError> {
     let home = home().ok_or(EditError::Unsafe)?;
     tauri::async_runtime::spawn_blocking(move || {
-        preview::delete(&home, &app.state::<preview::Reviews>(), session)
+        preview::delete(&home, &app.state::<preview::Reviews>(), &revision, &rows)
     })
     .await
     .map_err(|_| EditError::Unsafe)?

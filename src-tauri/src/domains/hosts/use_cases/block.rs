@@ -468,19 +468,25 @@ fn diff(before: &str, after: &str, line: usize) -> Result<Vec<DiffLine>, EditErr
     Ok(changes)
 }
 
-pub(super) fn remove(source: &Source, target: &HostBlock) -> Result<patch::Change, EditError> {
-    let selected = selection(&source.text, Some(target));
-    if contains_key(selected.before) {
-        return Err(EditError::InvalidBlock);
+/// Remove the targets, which must be in the order of the file.
+pub(super) fn remove(source: &Source, targets: &[&HostBlock]) -> Result<patch::Change, EditError> {
+    let mut text = String::with_capacity(source.text.len());
+    let mut changes = Vec::new();
+    let mut end = 0;
+    for target in targets {
+        let selected = selection(&source.text, Some(target));
+        if contains_key(selected.before) {
+            return Err(EditError::InvalidBlock);
+        }
+        changes.extend(diff(selected.before, "", selected.line)?);
+        text.push_str(&source.text[end..selected.start]);
+        end = selected.start + selected.before.len();
     }
-    let diff = diff(selected.before, "", selected.line)?;
-    let mut text = String::with_capacity(source.text.len() - selected.before.len());
-    text.push_str(&source.text[..selected.start]);
-    text.push_str(&source.text[selected.start + selected.before.len()..]);
+    text.push_str(&source.text[end..]);
     Ok(patch::Change {
         text,
-        diff,
-        line: selected.line,
+        line: changes.first().map_or(1, |entry| entry.line),
+        diff: changes,
     })
 }
 

@@ -427,7 +427,7 @@ it('removes an item from its active group via context menu', async () => {
     );
     fireEvent.contextMenu(screen.getByText('reports'));
     await userEvent.setup().click(await screen.findByText('Remove from Production'));
-    expect(onChange).toHaveBeenCalledWith({ type: 'update_machine', id: 'm', description: '', icon: '', groups: [] });
+    expect(onChange).toHaveBeenCalledWith({ type: 'remove_group_items', group: 'g', kind: 'host', ids: ['m'] });
 });
 
 it('offers only empty targets and keeps detached notes visible on failure', async () => {

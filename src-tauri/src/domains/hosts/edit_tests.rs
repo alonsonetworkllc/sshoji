@@ -6,7 +6,9 @@ use std::path::Path;
 
 use tempfile::tempdir;
 
-use super::types::{BlockSession, EditError, EditReason, HostDraft, Status};
+use super::types::{
+    BlockSession, EditError, EditReason, HostBlock, HostDraft, HostPreview, Status,
+};
 use super::use_cases::{preview, read, save};
 use preview::Reviews;
 
@@ -32,6 +34,75 @@ fn session(home: &Path, target: Option<&str>) -> BlockSession {
     }
 }
 
+fn delete(home: &Path, reviews: &Reviews, aliases: &[&str]) -> Result<HostPreview, EditError> {
+    let report = read::execute(home);
+    let row = |alias: &&str| {
+        let named = |block: &HostBlock| block.aliases.iter().any(|name| name == alias);
+        report.blocks.iter().position(named).unwrap()
+    };
+    let rows: Vec<_> = aliases.iter().map(row).collect();
+    preview::delete(home, reviews, &report.revision, &rows)
+}
+
+#[test]
+fn deleting_several_hosts_removes_only_their_blocks_in_one_save() {
+    let home = tempdir().unwrap();
+    let home = home.path();
+    let root = home.join(".ssh");
+    fs::create_dir(&root).unwrap();
+    let path = root.join("config");
+    fs::write(
+        &path,
+        "# top\nHost a\n  User a\nHost b\n  User b\n\n# keep\nHost c\n  User c\nHost d\n  User d",
+    )
+    .unwrap();
+    let reviews = Reviews::default();
+    let preview = delete(home, &reviews, &["d", "a", "b", "a"]).unwrap();
+    let removed: Vec<_> = preview
+        .diff
+        .iter()
+        .map(|entry| (entry.line, entry.text.as_str()))
+        .collect();
+    assert_eq!(
+        removed,
+        [
+            (2, "Host a"),
+            (3, "  User a"),
+            (4, "Host b"),
+            (5, "  User b"),
+            (10, "Host d"),
+            (11, "  User d")
+        ]
+    );
+    save::execute(home, Some(&home.join("data")), &reviews, &preview.id).unwrap();
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        "# top\n\n# keep\nHost c\n  User c\n"
+    );
+}
+
+#[test]
+fn a_deletion_never_covers_two_files_or_part_of_a_selection() {
+    let home = tempdir().unwrap();
+    let home = home.path();
+    let root = home.join(".ssh");
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join("config"),
+        "Include more\nHost a\n  User a\nHost b c\n  User b\n",
+    )
+    .unwrap();
+    fs::write(root.join("more"), "Host other\n  User o\n").unwrap();
+    let reviews = Reviews::default();
+    for aliases in [["a", "other"], ["a", "b"]] {
+        assert!(matches!(
+            delete(home, &reviews, &aliases),
+            Err(EditError::ReadOnly)
+        ));
+    }
+    assert!(delete(home, &reviews, &[]).is_err());
+}
+
 #[test]
 fn deleting_a_literal_host_requires_review_and_preserves_a_backup() {
     let home = tempdir().unwrap();
@@ -41,8 +112,7 @@ fn deleting_a_literal_host_requires_review_and_preserves_a_backup() {
     let before = "Host one\n  User alice\n\n# next\nHost two\n  User bob\n";
     fs::write(&path, before).unwrap();
     let reviews = Reviews::default();
-    let preview =
-        preview::delete(home.path(), &reviews, session(home.path(), Some("one"))).unwrap();
+    let preview = delete(home.path(), &reviews, &["one"]).unwrap();
     assert_eq!(fs::read_to_string(&path).unwrap(), before);
     assert!(preview.diff.iter().any(|line| line.text == "Host one"));
     let saved = save::execute(
@@ -70,8 +140,7 @@ fn deletion_rejects_a_changed_source_after_review() {
     let path = root.join("config");
     fs::write(&path, "Host one\n  User alice\n").unwrap();
     let reviews = Reviews::default();
-    let preview =
-        preview::delete(home.path(), &reviews, session(home.path(), Some("one"))).unwrap();
+    let preview = delete(home.path(), &reviews, &["one"]).unwrap();
     fs::write(&path, "Host one\n  User bob\n").unwrap();
     assert!(matches!(
         save::execute(
@@ -98,7 +167,7 @@ fn deletion_rejects_shared_and_pattern_blocks() {
     let reviews = Reviews::default();
     for alias in ["one", "*"] {
         assert!(matches!(
-            preview::delete(home.path(), &reviews, session(home.path(), Some(alias))),
+            delete(home.path(), &reviews, &[alias]),
             Err(EditError::ReadOnly)
         ));
     }

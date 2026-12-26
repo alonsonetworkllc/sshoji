@@ -42,7 +42,10 @@ pub fn execute(
         rename::sync(report, tx)?;
         match action {
             Action::Read => {}
-            Action::SetFavorite { id, favorite } => machine::set_favorite(&id, favorite, tx)?,
+            Action::SetFavorite { ids, favorite } => machine::set_favorite(&ids, favorite, tx)?,
+            Action::SetIcon { kind, ids, icon } => {
+                machine::set_icon(&kind, &ids, field(&icon, 64, false)?, tx)?;
+            }
             Action::RecordConnection { id, at } => machine::record_connection(&id, at, tx)?,
             Action::SaveForward {
                 id,
@@ -118,9 +121,7 @@ pub fn execute(
                 color,
                 groups,
             } => {
-                if path.trim().is_empty() || path.contains('\0') || path.chars().count() > 4096 {
-                    return Err(WorkspaceError::Invalid);
-                }
+                machine::check_key(&path)?;
                 machine::update_key(
                     &path,
                     field(&icon, 64, false)?,
@@ -134,6 +135,9 @@ pub fn execute(
             }
             Action::AddGroupItems { group, kind, ids } => {
                 machine::add_group_items(&group, &kind, &ids, tx)?;
+            }
+            Action::RemoveGroupItems { group, kind, ids } => {
+                machine::remove_group_items(&group, &kind, &ids, tx)?;
             }
             Action::DeleteGroup { id } => {
                 machine::delete_group(&id, tx)?;

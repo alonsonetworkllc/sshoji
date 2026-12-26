@@ -75,6 +75,106 @@ fn batch_group_add_rolls_back_if_any_machine_is_stale() {
 }
 
 #[test]
+fn bulk_changes_reach_every_item_or_none_and_leave_other_details_alone() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    let view = run(SaveGroup {
+        id: None,
+        name: "Shared".into(),
+        color: None,
+        icon: None,
+        hosts: None,
+        keys: None,
+    })
+    .unwrap();
+    let group = view.groups[0].id.clone();
+    let ids = vec![id(&view, "one"), id(&view, "two")];
+    run(UpdateMachine {
+        id: ids[0].clone(),
+        description: "Keep me".into(),
+        icon: String::new(),
+        color: Some("violet".into()),
+        groups: vec![],
+    })
+    .unwrap();
+    let stale = vec![ids[0].clone(), "missing".into()];
+    let icon = |ids: &[String]| SetIcon {
+        kind: "host".into(),
+        ids: ids.to_vec(),
+        icon: "server".into(),
+    };
+
+    assert!(matches!(run(icon(&stale)), Err(WorkspaceError::Stale)));
+    let favorite = SetFavorite {
+        ids: stale,
+        favorite: true,
+    };
+    assert!(matches!(run(favorite), Err(WorkspaceError::Stale)));
+    let untouched = workspace(home, &report).machines;
+    assert!(untouched.iter().all(|m| m.icon.is_empty() && !m.favorite));
+
+    run(icon(&ids)).unwrap();
+    run(AddGroupItems {
+        group: group.clone(),
+        kind: "host".into(),
+        ids: ids.clone(),
+    })
+    .unwrap();
+    let view = run(SetFavorite {
+        ids: ids.clone(),
+        favorite: true,
+    })
+    .unwrap();
+    assert!(view.machines.iter().all(|machine| {
+        machine.icon == "server" && machine.favorite && machine.groups == [group.clone()]
+    }));
+    let one = view.machines.iter().find(|m| m.id == ids[0]).unwrap();
+    assert_eq!(
+        (one.description.as_str(), one.color.as_str()),
+        ("Keep me", "violet")
+    );
+
+    let view = run(RemoveGroupItems {
+        group,
+        kind: "host".into(),
+        ids,
+    })
+    .unwrap();
+    assert!(view.machines.iter().all(|m| m.groups.is_empty()));
+}
+
+#[test]
+fn bulk_key_changes_keep_what_was_saved_before() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let run = |action| organize::execute(home, &report, action);
+    run(UpdateKey {
+        path: "~/.ssh/a".into(),
+        icon: String::new(),
+        color: Some("violet".into()),
+        groups: vec![],
+    })
+    .unwrap();
+    let icon = |ids: Vec<String>| SetIcon {
+        kind: "key".into(),
+        ids,
+        icon: "key".into(),
+    };
+    assert!(matches!(
+        run(icon(vec!["~/.ssh/a".into(), String::new()])),
+        Err(WorkspaceError::Invalid)
+    ));
+    let view = run(icon(vec!["~/.ssh/a".into(), "~/.ssh/b".into()])).unwrap();
+    assert_eq!(view.keys.len(), 2);
+    assert!(view.keys.iter().all(|key| key.icon == "key"));
+    let kept = view.keys.iter().find(|key| key.path == "~/.ssh/a").unwrap();
+    assert_eq!(kept.color, "violet");
+}
+
+#[test]
 fn legacy_groups_migrate_without_losing_memberships() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
@@ -827,7 +927,7 @@ fn a_removed_host_with_only_a_star_or_a_last_connection_leaves_nothing_behind() 
     let report = config(home, "Host one two\n");
     let one = id(&workspace(home, &report), "one");
     let star = SetFavorite {
-        id: one.clone(),
+        ids: vec![one.clone()],
         favorite: true,
     };
     organize::execute(home, &report, star).unwrap();
@@ -842,7 +942,7 @@ fn a_removed_host_with_only_a_star_or_a_last_connection_leaves_nothing_behind() 
 fn connection_facts_upgrade_and_survive_detachment_and_reassignment() {
     let facts: [(&str, ActionFor); 3] = [
         ("favorite", |id| SetFavorite {
-            id: id.into(),
+            ids: vec![id.into()],
             favorite: true,
         }),
         ("lastConnected", |id| RecordConnection {

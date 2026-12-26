@@ -6,19 +6,19 @@ import { useLocalize } from '@/core/providers';
 interface Props {
     preview: HostPreview;
     mode: ReviewMode;
+    /** The changes remove several hosts. */
+    many?: boolean;
 }
 
-export function Changes({ preview, mode }: Props) {
+export function Changes({ preview, mode, many }: Props) {
     const { t } = useLocalize();
 
     return (
         <>
             <p className="location">
                 <FileText aria-hidden="true" />
-                {t(`editor.locations.${mode}`)}
-                <code dir="ltr">
-                    {preview.file}:{preview.line}
-                </code>
+                {t(many ? 'editor.deleteMany' : `editor.locations.${mode}`)}
+                <code dir="ltr">{many ? preview.file : `${preview.file}:${preview.line}`}</code>
             </p>
             {preview.removesFile && <Callout>{t('editor.restoreRemoves')}</Callout>}
             {preview.changed && <Callout>{t('editor.restoreLater')}</Callout>}

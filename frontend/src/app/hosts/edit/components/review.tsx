@@ -14,14 +14,20 @@ interface Props {
     editor: ReturnType<typeof useEditHost>;
     preview: HostPreview | null;
     mode?: ReviewMode;
+    /** How many hosts a deletion removes from this file. */
+    count?: number;
+    /** Another file follows this deletion. */
+    more?: boolean;
 }
 
-export function Review({ editor, preview, mode = 'edit' }: Props) {
+export function Review({ editor, preview, mode = 'edit', count = 1, more }: Props) {
     const { t } = useLocalize();
     const { saving, save, reviewTrigger, error } = editor;
     const back = preview ? editor.back : editor.cancel;
     const deleting = mode === 'delete';
     const restoring = mode === 'restore';
+
+    const deleteLabel = t(count > 1 ? 'organize.deleteHosts' : 'organize.deleteHost', { count });
 
     let message = error && t(`editor.errors.${error}`);
 
@@ -32,7 +38,7 @@ export function Review({ editor, preview, mode = 'edit' }: Props) {
     return (
         <ActionDialog
             className="review"
-            title={t(`editor.reviews.${mode}`)}
+            title={deleting ? deleteLabel : t(`editor.reviews.${mode}`)}
             busy={saving}
             aria-busy={saving || editor.previewing}
             close={back}
@@ -42,7 +48,8 @@ export function Review({ editor, preview, mode = 'edit' }: Props) {
         >
             <div className="content">
                 {editor.impact && <Callout>{t(editor.impact)}</Callout>}
-                {preview && <Changes preview={preview} mode={mode} />}
+                {more && <Callout>{t('editor.deleteNext')}</Callout>}
+                {preview && <Changes preview={preview} mode={mode} many={count > 1} />}
                 {!preview && !error && <p role="status">{t('editor.previewing')}</p>}
                 {!preview && message && <p role="alert">{message}</p>}
             </div>
@@ -58,7 +65,7 @@ export function Review({ editor, preview, mode = 'edit' }: Props) {
                         onClick={() => save(preview.id)}
                         {...press}
                     >
-                        {t(saving ? 'editor.saving' : 'organize.deleteHost')}
+                        {saving ? t('editor.saving') : deleteLabel}
                     </m.button>
                 )}
                 {preview && !deleting && (
