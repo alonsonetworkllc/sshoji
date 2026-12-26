@@ -42,9 +42,15 @@ export function DirectiveModal(props: DirectiveProps) {
                         {t('app.cancel')}
                     </m.button>
                     {onReload ? (
-                        <m.button type="button" className="primary" disabled={busy} onClick={onReload} {...press}>
+                        <ShortcutButton
+                            shortcut="reload"
+                            type="button"
+                            className="primary"
+                            disabled={busy}
+                            onClick={onReload}
+                        >
                             {t(busy ? 'editor.reloading' : 'editor.reload')}
-                        </m.button>
+                        </ShortcutButton>
                     ) : (
                         <ShortcutButton
                             shortcut="save"

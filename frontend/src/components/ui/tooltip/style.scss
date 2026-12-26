@@ -7,6 +7,19 @@
         overflow-wrap: anywhere;
         color: var(--ink);
         pointer-events: none;
+
+        kbd {
+            display: inline-block;
+            padding-inline: var(--space-1);
+            border: var(--divider);
+            border-radius: var(--space-1);
+            background: var(--hover);
+            font: var(--code);
+
+            &:not(:first-child) {
+                margin-inline-start: var(--space-2);
+            }
+        }
     }
 
     // An open menu starts at the pointer, where the hint would cover it.

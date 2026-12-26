@@ -1,7 +1,5 @@
-import * as m from 'motion/react-m';
 import type { useEditHost } from '@/app/hosts/edit/use-edit-host';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
-import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
 export function EditorActions({
@@ -26,16 +24,16 @@ export function EditorActions({
                 {t('app.cancel')}
             </ShortcutButton>
             {needsReload && (
-                <m.button
+                <ShortcutButton
+                    shortcut="reload"
                     type="button"
                     className="primary"
                     ref={reloadTrigger}
                     onClick={reload}
                     disabled={reloading}
-                    {...press}
                 >
                     {t(reloading ? 'editor.reloading' : 'editor.reload')}
-                </m.button>
+                </ShortcutButton>
             )}
             {!needsReload && (
                 <ShortcutButton

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { IconButton } from '@/components/ui/button/icon-button';
 import { ShortcutButton } from '@/components/ui/shortcut/shortcut-button';
 import { Providers } from '@/core/providers';
 
@@ -116,4 +117,51 @@ it('leaves an edit behind an open dialog alone', () => {
     expect(dialog.save).toHaveBeenCalledTimes(1);
     expect(behind.save).not.toHaveBeenCalled();
     expect(behind.cancel).not.toHaveBeenCalled();
+});
+
+function header(create: () => void, reload: () => void, busy = false) {
+    return (
+        <>
+            <IconButton label="Reload" shortcut="reload" onClick={reload} disabled={busy}>
+                R
+            </IconButton>
+            <IconButton label="New host" shortcut="new" onClick={create} disabled={busy}>
+                N
+            </IconButton>
+        </>
+    );
+}
+
+it('creates and reloads from inside an unchanged form, but not while the buttons are disabled', async () => {
+    const [create, reload] = [vi.fn(), vi.fn()];
+    const user = userEvent.setup();
+
+    const view = (busy: boolean) => (
+        <Providers>
+            {header(create, reload, busy)}
+            <Editor name="Host" {...calls()} />
+        </Providers>
+    );
+
+    const { rerender } = render(view(false));
+
+    await user.click(screen.getByLabelText('Host'));
+    await user.keyboard('{Meta>}n{/Meta}{Control>}r{/Control}');
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    rerender(view(true));
+    // The webview must never reload the app, which would lose an edit.
+    expect(fireEvent.keyDown(document.body, { key: 'r', metaKey: true })).toBe(false);
+    expect(fireEvent.keyDown(document.body, { key: 'n', metaKey: true })).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it('shows the keys for this device beside the hint', async () => {
+    render(<Providers>{header(vi.fn(), vi.fn())}</Providers>);
+    await userEvent.setup().hover(screen.getByRole('button', { name: 'New host' }));
+    // The test browser is not a Mac.
+    expect((await screen.findByText(/Ctrl\+N/)).tagName).toBe('KBD');
+    expect(screen.queryByText(/⌘/)).toBeNull();
 });

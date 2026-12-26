@@ -22,9 +22,7 @@ export const es: Strings = {
     app: {
         places: 'Atrás y adelante',
         back: 'Atrás',
-        backHint: 'Atrás (⌘[ o ⌥←)',
         forward: 'Adelante',
-        forwardHint: 'Adelante (⌘] o ⌥→)',
         hideSidebar: 'Ocultar barra lateral',
         showSidebar: 'Mostrar barra lateral',
         total: 'Total',

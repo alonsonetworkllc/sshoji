@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ObserverEngine } from '@logosdx/observer';
 import { createObserverContext, type ProviderProps } from '@logosdx/react';
+import { formatShortcut } from '@ui-sdk/react/shortcuts';
 
 export interface Keypress {
     /** Every button that could answer adds itself here. */
@@ -10,6 +11,8 @@ export interface Keypress {
 export interface Shortcuts {
     save: Keypress;
     cancel: Keypress;
+    new: Keypress;
+    reload: Keypress;
     back: Keypress;
     forward: Keypress;
 }
@@ -30,11 +33,22 @@ function travels({ key, metaKey, ctrlKey, altKey, shiftKey, target }: KeyboardEv
     return altKey && key === arrow && !typing;
 }
 
+function command({ key, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent, letter: string) {
+    return key.toLowerCase() === letter && metaKey !== ctrlKey && !altKey && !shiftKey;
+}
+
 export const bindings: Record<keyof Shortcuts, Binding> = {
     save: {
         keys: 'Meta+S Control+S',
-        matches: ({ key, metaKey, ctrlKey, altKey, shiftKey }) =>
-            key.toLowerCase() === 's' && metaKey !== ctrlKey && !altKey && !shiftKey,
+        matches: (event) => command(event, 's'),
+    },
+    new: {
+        keys: 'Meta+N Control+N',
+        matches: (event) => command(event, 'n'),
+    },
+    reload: {
+        keys: 'Meta+R Control+R',
+        matches: (event) => command(event, 'r'),
     },
     cancel: {
         keys: 'Escape',
@@ -51,6 +65,19 @@ export const bindings: Record<keyof Shortcuts, Binding> = {
     },
 };
 
+const apple = /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+/** The key combinations to show for this device. */
+export function keysFor(name: keyof Shortcuts) {
+    return bindings[name].keys
+        .split(' ')
+        .filter((keys) => !keys.startsWith(apple ? 'Control+' : 'Meta+'))
+        .map((keys) => formatShortcut(keys, apple));
+}
+
+const commands: (keyof Shortcuts)[] = ['save', 'new', 'reload'];
+const travel: (keyof Shortcuts)[] = ['back', 'forward'];
+
 const engine = new ObserverEngine<Shortcuts>({ name: 'shortcuts' });
 const [ShortcutContext, useShortcuts] = createObserverContext(engine);
 
@@ -62,7 +89,7 @@ function send(name: keyof Shortcuts, target: Element | null) {
     engine.emit(name, { buttons });
 
     // Without a focused form, two open edits are ambiguous, so neither is saved or discarded.
-    const form = target?.closest('form');
+    const form = name === 'save' || name === 'cancel' ? target?.closest('form') : null;
     const [button, other] = form ? buttons.filter((entry) => form.contains(entry)) : buttons;
 
     if (!button || other) return false;
@@ -78,15 +105,20 @@ function onKeyDown(event: KeyboardEvent) {
 
     const target = event.target instanceof Element ? event.target : null;
 
-    if (bindings.save.matches(event)) {
+    const menu = target?.closest('[role="menu"]');
+
+    for (const name of commands) {
+        if (!bindings[name].matches(event)) continue;
+
+        // The webview must not reload the app or open its own dialogs.
         event.preventDefault();
 
         // Holding the keys must not open a review and then approve it.
-        if (!event.repeat) send('save', target);
+        if (!event.repeat && !menu) send(name, target);
     }
 
-    for (const name of ['back', 'forward'] as const) {
-        if (!bindings[name].matches(event) || target?.closest('[role="menu"]')) continue;
+    for (const name of travel) {
+        if (!bindings[name].matches(event) || menu) continue;
 
         event.preventDefault();
         // The arrows also open and close folders.

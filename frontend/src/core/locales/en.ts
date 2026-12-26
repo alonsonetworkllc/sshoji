@@ -22,9 +22,7 @@ export const en = {
     app: {
         places: 'Back and forward',
         back: 'Back',
-        backHint: 'Back (⌘[ or ⌥←)',
         forward: 'Forward',
-        forwardHint: 'Forward (⌘] or ⌥→)',
         hideSidebar: 'Hide sidebar',
         showSidebar: 'Show sidebar',
         total: 'Total',

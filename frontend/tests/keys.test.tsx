@@ -137,10 +137,9 @@ it('keeps external files read-only and explains an incomplete PEM in the row and
 
     await user.hover(warning);
     // jsdom treats manual popovers as hidden even when the SDK opens them.
-    const tip = await screen.findByRole('tooltip', { hidden: true });
+    const tip = () => screen.getAllByRole('tooltip', { hidden: true }).find((node) => node.hasAttribute('data-open'));
 
-    await waitFor(() => expect(tip.hasAttribute('data-open')).toBe(true));
-    expect(tip.textContent).toBe(reason);
+    await waitFor(() => expect(tip()?.textContent).toBe(reason));
     await user.unhover(warning);
     fireEvent.contextMenu(row);
     expect(await screen.findByText('Copy path')).toBeDefined();
@@ -655,6 +654,13 @@ it('prevents edits in both views while a native picker is pending', async () => 
     await screen.findByRole('button', { name: 'Remove from work' });
     expect(onEditingChange).toHaveBeenLastCalledWith(false);
     expect(onReload).toHaveBeenCalledOnce();
+});
+
+it('opens the menu for adding a key from the keyboard', async () => {
+    const { user } = open();
+
+    await user.keyboard('{Meta>}n{/Meta}');
+    expect(await screen.findByRole('menuitem', { name: /^Generate/, hidden: true })).toBeDefined();
 });
 
 it('refreshes selected locations only after permission is granted', async () => {

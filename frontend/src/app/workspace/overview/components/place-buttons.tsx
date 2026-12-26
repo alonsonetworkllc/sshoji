@@ -14,22 +14,10 @@ export function PlaceButtons({ back, forward, disabled }: Props) {
 
     return (
         <div className="actions places" role="group" aria-label={t('app.places')}>
-            <IconButton
-                label={t('app.back')}
-                hint={t('app.backHint')}
-                shortcut="back"
-                onClick={back}
-                disabled={disabled || !back}
-            >
+            <IconButton label={t('app.back')} shortcut="back" onClick={back} disabled={disabled || !back}>
                 <ChevronLeft aria-hidden="true" />
             </IconButton>
-            <IconButton
-                label={t('app.forward')}
-                hint={t('app.forwardHint')}
-                shortcut="forward"
-                onClick={forward}
-                disabled={disabled || !forward}
-            >
+            <IconButton label={t('app.forward')} shortcut="forward" onClick={forward} disabled={disabled || !forward}>
                 <ChevronRight aria-hidden="true" />
             </IconButton>
         </div>

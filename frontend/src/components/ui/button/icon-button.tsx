@@ -19,9 +19,11 @@ interface Props extends Omit<HTMLMotionProps<'button'>, 'ref' | 'aria-label' | '
 export function IconButton({ label, hint = label, shortcut, type = 'button', className = '', ...props }: Props) {
     const button = { ...props, type, 'aria-label': label, className: `icon-button ${className}` };
 
+    if (shortcut) return <ShortcutButton shortcut={shortcut} hint={hint} {...button} />;
+
     return (
         <Hint text={hint}>
-            {shortcut ? <ShortcutButton shortcut={shortcut} {...button} /> : <m.button {...button} {...press} />}
+            <m.button {...button} {...press} />
         </Hint>
     );
 }

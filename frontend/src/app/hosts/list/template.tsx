@@ -65,7 +65,7 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, na
                     disabled={locked}
                 >
                     {canCreate && (
-                        <IconButton label={t('hosts.newHost')} onClick={create} disabled={locked}>
+                        <IconButton label={t('hosts.newHost')} shortcut="new" onClick={create} disabled={locked}>
                             <Plus aria-hidden="true" />
                         </IconButton>
                     )}

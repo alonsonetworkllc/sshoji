@@ -71,8 +71,8 @@ export function Workspace() {
                 label={t('app.workspace')}
                 footer={
                     <div className="sidebar-footer">
-                        <About version={version} />
                         <SettingsButton settings={hosts.settings} />
+                        <About version={version} />
                     </div>
                 }
                 sections={[
