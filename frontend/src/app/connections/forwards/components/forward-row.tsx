@@ -24,8 +24,11 @@ interface Props {
 export function ForwardRow({ id, forward, status, revision, edit, save }: Props) {
     const { t } = useLocalize();
     const { error, toggle } = useToggle(revision, forward.listenPort);
-    const starting = status?.state === 'starting';
-    const on = starting || status?.state === 'running';
+    const state = status?.state ?? 'off';
+    const starting = state === 'starting';
+    const on = starting || state === 'running';
+    const failure = status?.reason && t(`forwards.failures.${status.reason}`);
+    const stateText = failure || t(`forwards.states.${state}`);
     const port = forward.listenPort;
 
     return (
@@ -38,11 +41,14 @@ export function ForwardRow({ id, forward, status, revision, edit, save }: Props)
                     onCheckedChange={(next) => void toggle(next)}
                 />
             </Hint>
+            <Hint text={stateText}>
+                <span className="forward-state" data-state={state} role="img" aria-label={stateText} tabIndex={0} />
+            </Hint>
             <div>
                 {forward.label && <strong>{forward.label}</strong>}
                 <ForwardRoute forward={forward} />
-                {starting && <small role="status">{t('forwards.starting')}</small>}
-                {status?.reason && <small role="alert">{t(`forwards.failures.${status.reason}`)}</small>}
+                {starting && <small role="status">{stateText}</small>}
+                {failure && <small role="alert">{failure}</small>}
                 {error && <small role="alert">{t(`connections.errors.${error}`)}</small>}
             </div>
             <div className="icon-actions">

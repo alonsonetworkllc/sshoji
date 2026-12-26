@@ -358,19 +358,27 @@ it('follows a port forward from off to running, marks its host and shows why it 
     const description = () => screen.getByRole('button', { name: 'zeta' }).getAttribute('aria-description');
 
     expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('img', { name: 'Not connected' }).dataset.state).toBe('off');
     await user.click(toggle);
     expect(sent('start_forward')).toEqual([{ revision: 'rev', listenPort: 5432 }]);
 
     await report({ listenPort: 5432, state: 'starting', reason: null });
-    expect(await screen.findByText('Starting…')).toBeDefined();
+    expect((await screen.findByRole('img', { name: 'Connecting to the server…' })).dataset.state).toBe('starting');
     expect(description()).not.toContain('Port forward on');
 
     await report({ listenPort: 5432, state: 'running', reason: null });
     await waitFor(() => expect(description()).toContain('Port forward on'));
     expect(toggle.getAttribute('aria-checked')).toBe('true');
 
+    const dot = screen.getByRole('img', { name: /^Connected/ });
+
+    expect(dot.dataset.state).toBe('running');
+    await user.hover(dot);
+    expect(await screen.findByText('Connected. The port is open on this Mac.')).toBeDefined();
+
     await report({ listenPort: 5432, state: 'failed', reason: 'portInUse' });
     expect((await screen.findByRole('alert')).textContent).toMatch(/Another app/);
+    expect(screen.getByRole('img', { name: /Another app/ }).dataset.state).toBe('failed');
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(description()).not.toContain('Port forward on');
 });

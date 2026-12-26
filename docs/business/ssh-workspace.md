@@ -63,7 +63,7 @@ Users can choose light or dark mode in **Settings**. Connect opens the host in t
 ## Port forwards
 
 
-Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in sshoji, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on.
+Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in sshoji, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on. A dot beside the switch shows whether the forward is off, connecting, connected or failed, and its tooltip explains the state.
 
 The port on this computer identifies a forward, because the computer cannot open the same port twice. Two hosts cannot save the same one. Forwards open a port on this computer only, not on the host. Only apps on this computer can use it, unless the user allows other devices to connect to that forward. Always show which port is on this computer and which address is on the server's side.
 

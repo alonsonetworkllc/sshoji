@@ -21,6 +21,36 @@
     }
 }
 
+/* The box is larger than the dot, so the pointer can reach its hint. */
+.forward-state {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+
+    &::before {
+        content: '';
+        width: var(--space-2);
+        height: var(--space-2);
+        border: 1px solid var(--dot, var(--muted));
+        border-radius: 50%;
+        background: var(--dot, transparent);
+    }
+
+    &[data-state='starting'] {
+        --dot: var(--warning);
+    }
+
+    &[data-state='running'] {
+        --dot: var(--success);
+    }
+
+    &[data-state='failed'] {
+        --dot: var(--danger);
+    }
+}
+
 .hosts .inspector .forwards {
     header,
     .forward {

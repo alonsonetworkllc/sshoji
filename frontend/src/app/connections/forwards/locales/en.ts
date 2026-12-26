@@ -1,4 +1,4 @@
-import type { ForwardFailure, ForwardTest } from '@/app/connections/types';
+import type { ForwardFailure, ForwardStatus, ForwardTest } from '@/app/connections/types';
 import { apple } from '@/core/platform';
 
 const computer = apple ? 'Mac' : 'computer';
@@ -13,7 +13,12 @@ export const en = {
     toggle: 'Port forward {port}',
     start: `Open this port on this ${computer}`,
     stop: `Close this port on this ${computer}`,
-    starting: 'Starting…',
+    states: {
+        off: 'Not connected',
+        starting: 'Connecting to the server…',
+        running: `Connected. The port is open on this ${computer}.`,
+        failed: 'Could not connect',
+    } satisfies Record<ForwardStatus['state'] | 'off', string>,
     running: 'Port forward on',
     here: `On this ${computer}`,
     hereOpen: `On this ${computer}, open to other devices`,

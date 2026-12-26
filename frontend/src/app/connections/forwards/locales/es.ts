@@ -13,7 +13,12 @@ export const es: typeof en = {
     toggle: 'Reenvío del puerto {port}',
     start: `Abrir este puerto en este ${computer}`,
     stop: `Cerrar este puerto en este ${computer}`,
-    starting: 'Iniciando…',
+    states: {
+        off: 'Sin conexión',
+        starting: 'Conectando con el servidor…',
+        running: `Conectado. El puerto está abierto en este ${computer}.`,
+        failed: 'No se pudo conectar',
+    },
     running: 'Reenvío de puerto activo',
     here: `En este ${computer}`,
     hereOpen: `En este ${computer}, abierto a otros dispositivos`,
