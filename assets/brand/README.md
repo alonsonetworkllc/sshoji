@@ -4,11 +4,9 @@ A sliding paper door stands half open onto plain red. A ninja's shadow shows thr
 
 | File | Use |
 |---|---|
-| `icon-light.svg`, `icon-dark.svg` | App icon, 64 px and larger. Drawn on Apple's 1024 px grid with its margin. |
-| `icon-small-light.svg`, `icon-small-dark.svg` | App icon below 64 px. The shadow is only a head and shoulders, without the lattice, and the straight edges inside the frame fall on whole pixels at 16 and 32 px. |
+| `icon-light.svg`, `icon-dark.svg` | App icon, the same drawing at every size. Drawn on Apple's 1024 px grid with its margin. |
 | `lockup-light.svg`, `lockup-dark.svg` | Mark and name, for light and dark backgrounds |
 | `mark-black.svg`, `mark-white.svg` | One color. The paper and the opening are transparent. |
-| `mark-small-black.svg`, `mark-small-white.svg` | One color, below 64 px |
 
 ## Colors
 
@@ -34,7 +32,7 @@ The files in `src-tauri/icons/` come from the light icon. Export each PNG with a
 
 | File | Drawing | Size |
 |---|---|---|
-| `32x32.png` | `icon-small-light.svg` | 32 px |
+| `32x32.png` | `icon-light.svg` | 32 px |
 | `128x128.png` | `icon-light.svg` | 128 px |
 | `128x128@2x.png` | `icon-light.svg` | 256 px |
 | `icon.png` | `icon-light.svg` | 512 px |
