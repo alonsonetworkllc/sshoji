@@ -4,7 +4,7 @@ import * as m from 'motion/react-m';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
 import { chooseKeyFile, chooseKeyFolder } from '@/app/keys/api';
 import { useShortcutTarget } from '@/components/ui/shortcut/use-shortcut-target';
-import { ShortcutHint } from '@/components/ui/tooltip/shortcut-hint';
+import { Hint } from '@/components/ui/tooltip/hint';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { bindings } from '@/core/shortcuts';
@@ -38,7 +38,7 @@ export function AddKeys({ trigger, disabled, locked, onGenerate, onImport, onCho
 
     return (
         <Menu>
-            <ShortcutHint text={t('keyList.add.title')} shortcut="new">
+            <Hint text={t('keyList.add.title')} shortcut="new">
                 <MenuTrigger
                     ref={trigger}
                     aria-label={t('keyList.add.title')}
@@ -48,7 +48,7 @@ export function AddKeys({ trigger, disabled, locked, onGenerate, onImport, onCho
                 >
                     <Plus aria-hidden="true" />
                 </MenuTrigger>
-            </ShortcutHint>
+            </Hint>
             <MenuContent className="add-keys" align="end">
                 {item('generate', <KeyRound aria-hidden="true" />, onGenerate)}
                 {item('import', <Import aria-hidden="true" />, onImport)}

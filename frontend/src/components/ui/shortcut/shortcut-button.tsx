@@ -1,7 +1,7 @@
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import type { HTMLMotionProps } from 'motion/react';
 import * as m from 'motion/react-m';
-import { ShortcutHint } from '@/components/ui/tooltip/shortcut-hint';
+import { Hint } from '@/components/ui/tooltip/hint';
 import { press } from '@/core/motion';
 import { bindings, type Shortcuts } from '@/core/shortcuts';
 import { useShortcutTarget } from './use-shortcut-target';
@@ -22,8 +22,8 @@ export function ShortcutButton({ shortcut, hint, ref, ...props }: Props) {
     useShortcutTarget(shortcut, button);
 
     return (
-        <ShortcutHint text={hint} shortcut={shortcut}>
+        <Hint text={hint} shortcut={shortcut}>
             <m.button ref={button} aria-keyshortcuts={bindings[shortcut].keys} {...props} {...press} />
-        </ShortcutHint>
+        </Hint>
     );
 }

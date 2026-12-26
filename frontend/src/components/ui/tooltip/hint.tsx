@@ -1,11 +1,29 @@
-import { useContext, type ReactElement } from 'react';
-import { TooltipTrigger } from '@ui-sdk/react/tooltip';
-import { HintContext } from './context';
+import type { ReactElement } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
+import { keysFor, type Shortcuts } from '@/core/shortcuts';
+import './style.scss';
 
-export function Hint({ text, children }: { text: string; children: ReactElement }) {
-    const controller = useContext(HintContext);
+interface Props {
+    /** Shown before the keys. A button with visible text needs only the keys. */
+    text?: string;
+    shortcut?: keyof Shortcuts;
+    children: ReactElement;
+}
 
-    if (!controller) throw new Error('Hint requires HintProvider');
-
-    return <TooltipTrigger controller={controller} payload={text} render={children} />;
+/** Owns its tooltip: a shared one ignores the next hover when a pressed button leaves the page. */
+export function Hint({ text, shortcut, children }: Props) {
+    return (
+        <Tooltip type="description" delay={350} container={document.body}>
+            <TooltipTrigger render={children} />
+            <TooltipContent className="hint" side="bottom" sideOffset={6}>
+                {text && <span>{text}</span>}
+                {shortcut &&
+                    keysFor(shortcut).map((keys) => (
+                        <kbd key={keys} aria-hidden="true">
+                            {keys}
+                        </kbd>
+                    ))}
+            </TooltipContent>
+        </Tooltip>
+    );
 }
