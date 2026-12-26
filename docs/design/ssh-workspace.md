@@ -245,7 +245,7 @@ Connect runs `ssh <alias>` in the user's terminal app, so the user's own SSH set
 
 On Linux, Settings lists the supported terminals found in `PATH`. **System default** runs `x-terminal-emulator`, the program Debian and Ubuntu point at the chosen terminal, and is listed only where that program exists. sshoji starts the program directly with the script's path as an argument, never through a shell. A Linux terminal closes when its command ends, so the script waits for Enter when `ssh` exits with 255 and the reason stays readable.
 
-Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs.
+Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs. It also starts them in the folder the user opened the AppImage from, not in the bundle.
 
 sshoji does not follow the session. It records when Connect was last used, for sorting.
 

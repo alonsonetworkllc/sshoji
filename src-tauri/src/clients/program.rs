@@ -1,23 +1,35 @@
 use std::{
     env,
     ffi::{OsStr, OsString},
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
 };
 
 /// What an AppImage sets to a fixed value instead of a path. The user's own value is already lost.
 const FIXED: [&str; 3] = ["ARGV0", "GDK_BACKEND", "GTK_THEME"];
 
-/// Starts a program that is not part of sshoji, with the environment it has outside the app.
+/// Starts a program that is not part of sshoji, with the environment and folder it has outside the app.
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(program);
-    for (name, value) in changes() {
+    let changes = changes();
+    if !changes.is_empty() {
+        command.current_dir(folder(env::var_os("OWD")));
+    }
+    for (name, value) in changes {
         match value {
             Some(value) => command.env(name, value),
             None => command.env_remove(name),
         };
     }
     command
+}
+
+/// The folder the user started the AppImage from. AppRun itself moves into the bundle.
+fn folder(started_in: Option<OsString>) -> PathBuf {
+    started_in
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_dir())
+        .unwrap_or_else(|| "/".into())
 }
 
 /// The variables to replace, or to remove when there is no value.
@@ -112,6 +124,15 @@ mod tests {
         .map(|(name, value)| (name.to_owned(), value.map(str::to_owned)));
         // "https" and "//example.test/…" are the entries of the URL; neither is in the bundle.
         assert_eq!(cleaned(bundle, &variables), wanted);
+    }
+
+    #[test]
+    fn a_missing_start_folder_does_not_stop_the_program() {
+        let home = tempfile::tempdir().unwrap();
+        let gone = home.path().join("gone");
+        assert_eq!(folder(Some(home.path().into())), home.path());
+        assert_eq!(folder(Some(gone.into())), Path::new("/"));
+        assert_eq!(folder(None), Path::new("/"));
     }
 
     #[test]
