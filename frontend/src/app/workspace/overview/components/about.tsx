@@ -5,6 +5,8 @@ import { ActionDialog } from '@/components/templates/action-dialog/action-dialog
 import { FormActions } from '@/components/ui/field/actions';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import darkIcon from '../../../../../../assets/brand/icon-dark.svg';
+import lightIcon from '../../../../../../assets/brand/icon-light.svg';
 import './about.scss';
 
 const topics: ('files' | 'organization' | 'privacy')[] = ['files', 'organization', 'privacy'];
@@ -27,6 +29,10 @@ export function About({ version }: { version?: string }) {
                     initialFocus=".close"
                 >
                     <div className="form-body">
+                        <picture>
+                            <source media="(prefers-color-scheme: dark)" srcSet={darkIcon} />
+                            <img src={lightIcon} alt="" draggable={false} />
+                        </picture>
                         <p>{t('app.about.purpose')}</p>
                         {topics.map((topic) => (
                             <section key={topic}>

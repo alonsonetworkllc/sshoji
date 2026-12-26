@@ -49,6 +49,7 @@ Only one copy of the app runs. A second start brings the open window to the fron
 | [`frontend/src/components/templates/data-table/`](../../frontend/src/components/templates/data-table) | Coordinate search, row selection and focus across lists. |
 | [`frontend/src/components/ui/drag/pointer-drag.ts`](../../frontend/src/components/ui/drag/pointer-drag.ts) | Move selected items between places in the window. |
 | [`frontend/src/components/`](../../frontend/src/components) | Hold the other shared controls, such as dialogs, pickers, tables and tooltips. |
+| [`assets/brand/`](../../assets/brand) | Hold the logo drawings and the steps to rebuild the app icons. |
 | [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs), [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Register commands and window events, resolve local paths and dispatch work to domain use cases. |
 | [`src-tauri/src/apps/desktop/window.rs`](../../src-tauri/src/apps/desktop/window.rs) | Bring the window to the front and leave the terminal on Linux. |
 | [`src-tauri/src/domains/mod.rs`](../../src-tauri/src/domains/mod.rs) | Declare the domains and provide `workspace_guard`, the lock shared by host saves, key removal and workspace commands. |

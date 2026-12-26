@@ -10,11 +10,11 @@
     --muted: light-dark(#606069, #b3b3bb);
     --faint: light-dark(#0000004d, #ffffff4d);
     --stroke: light-dark(#dedee3, #414145);
-    --accent: light-dark(#004fa9, #91caff);
-    --action: light-dark(#0768d7, #0869d9);
-    --action-hover: light-dark(#005abc, #0061c8);
+    --accent: light-dark(#2a5f88, #93c8ec);
+    --action: light-dark(#356a92, #3a6f98);
+    --action-hover: light-dark(#2b5c82, #32648b);
     --on-action: #fff;
-    --selected: light-dark(#d8e7fd, #254568);
+    --selected: light-dark(#dbe8f2, #27465c);
     --segment-track: light-dark(#00000012, #ffffff10);
     --segment-fill: light-dark(#fff, #ffffff29);
     --segment-edge: light-dark(#0000000a, #ffffff14);
@@ -135,6 +135,6 @@
         --segment-fill: light-dark(#fff, #666);
         --muted: var(--ink);
         --faint: var(--ink);
-        --action: #004795;
+        --action: #1f4a6b;
     }
 }

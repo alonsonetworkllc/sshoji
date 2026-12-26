@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="sshoji">
+  <title>sshoji</title>
+  <path fill-rule="evenodd" d="M64 16H192A48 48 0 0 1 240 64V192A48 48 0 0 1 192 240H64A48 48 0 0 1 16 192V64A48 48 0 0 1 64 16ZM48 32L112 32L112 96L48 96ZM48 112L112 112L112 160L48 160ZM128 32L208 32L208 160L128 160ZM128 176L208 176L160 224L80 224Z"/>
+</svg>
