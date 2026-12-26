@@ -86,6 +86,7 @@
     --space-8: 2rem;
     --control: 1.875rem;
     --bar: 3.625rem;
+    --bottom-bar: 2rem;
     --gutter: clamp(1rem, 2.2vw, 2rem);
     --rail: clamp(10.875rem, 19vw, 13.125rem);
     --list: clamp(14.5rem, 27vw, 22rem);

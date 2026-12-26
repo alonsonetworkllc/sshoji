@@ -1,8 +1,18 @@
+/* Matches the count bar under each list, and the groups scroll beneath it. */
 .sidebar-footer {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: space-between;
-    margin-block: auto var(--space-2);
+    height: var(--bottom-bar);
+    margin: auto calc(-1 * var(--space-2)) 0;
+    padding-inline: var(--space-2);
+    background: var(--paper-glass);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--glass-outline);
 }
 
 .about-button {

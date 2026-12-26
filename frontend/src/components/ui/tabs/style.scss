@@ -36,7 +36,8 @@
             display: flex;
             flex-direction: column;
             overflow: auto;
-            padding: var(--bar) var(--space-2) 0;
+            padding: calc(var(--bar) + var(--space-2)) var(--space-2) 0;
+            scroll-padding-block: var(--bar) var(--bottom-bar);
             border-right: var(--divider);
             background: var(--sidebar);
         }
