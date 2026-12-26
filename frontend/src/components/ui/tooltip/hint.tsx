@@ -1,6 +1,7 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import { keysFor, type Shortcuts } from '@/core/shortcuts';
+import { useHintDelay } from './use-hint-delay';
 import './style.scss';
 
 interface Props {
@@ -12,9 +13,13 @@ interface Props {
 
 /** Owns its tooltip: a shared one ignores the next hover when a pressed button leaves the page. */
 export function Hint({ text, shortcut, children }: Props) {
+    // Undefined until the first hover, because the library sets up a controlled tooltip at once.
+    const [open, setOpen] = useState<boolean>();
+    const { root, trigger } = useHintDelay(setOpen);
+
     return (
-        <Tooltip type="description" delay={350} container={document.body}>
-            <TooltipTrigger render={children} />
+        <Tooltip {...root} open={open} type="description" container={document.body}>
+            <TooltipTrigger {...trigger} render={children} />
             <TooltipContent className="hint" side="bottom" sideOffset={6}>
                 {text && <span>{text}</span>}
                 {shortcut &&
