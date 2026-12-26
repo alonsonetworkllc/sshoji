@@ -1,6 +1,5 @@
 {
-    "name": "@sshui/frontend",
-    "version": "0.1.0",
+    "name": "@sshoji/frontend",
     "private": true,
     "type": "module",
     "scripts": {

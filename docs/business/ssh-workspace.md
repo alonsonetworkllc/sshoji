@@ -7,6 +7,11 @@ description: What users can configure and organize in the SSH desktop workspace.
 SSHUI runs on macOS and Linux. Its text names the system it runs on.
 
 
+## Open and install
+
+
+The app opens from its icon or by typing `sshoji` in a terminal. The command only opens the window and returns the prompt. If the app is already open, its window comes to the front and no second copy starts.
+
 ## Hosts
 
 

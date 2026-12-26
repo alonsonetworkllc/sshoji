@@ -1,6 +1,5 @@
 {
-    "name": "sshui",
-    "version": "0.1.0",
+    "name": "sshoji",
     "private": true,
     "type": "module",
     "engines": {
@@ -9,11 +8,12 @@
     "packageManager": "pnpm@12.18.0",
     "scripts": {
         "dev": "tauri dev",
-        "dev:web": "pnpm --filter @sshui/frontend dev",
+        "dev:web": "pnpm --filter @sshoji/frontend dev",
         "build": "tauri build",
-        "build:web": "pnpm --filter @sshui/frontend build",
-        "types": "pnpm --filter @sshui/frontend types",
-        "test": "pnpm --filter @sshui/frontend test",
+        "build:web": "pnpm --filter @sshoji/frontend build",
+        "setup:notices": "cargo install --locked --features cli cargo-about@0.9.3",
+        "types": "pnpm --filter @sshoji/frontend types",
+        "test": "pnpm --filter @sshoji/frontend test",
         "lint": "oxlint frontend",
         "fmt": "oxfmt frontend package.json pnpm-workspace.yaml && cargo fmt --manifest-path src-tauri/Cargo.toml",
         "fmt:check": "oxfmt --check frontend package.json pnpm-workspace.yaml && cargo fmt --manifest-path src-tauri/Cargo.toml --check",

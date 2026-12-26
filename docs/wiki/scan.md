@@ -196,9 +196,9 @@
 
 ## Manifests
 
-- frontend/package.json: name=@sshui/frontend, version=0.1.0, scripts=[build, dev, test, types]
-- package.json: name=sshui, version=0.1.0, scripts=[build, build:web, check, dev, dev:web, fmt, fmt:check, lint, test, types]
-- src-tauri/Cargo.toml: name=sshui, version=0.1.0
+- frontend/package.json: name=@sshoji/frontend, scripts=[build, dev, test, types]
+- package.json: name=sshoji, scripts=[build, build:web, check, dev, dev:web, fmt, fmt:check, lint, test, types]
+- src-tauri/Cargo.toml: name=sshoji, version=0.1.0
 
 ## Languages
 

@@ -36,6 +36,8 @@ flowchart LR
     I -->|Drop| G[Emit key-import to main window]
 ```
 
+Only one copy of the app runs. A second start brings the open window to the front. On Linux, a release build started from a terminal runs a detached copy of itself, so the prompt returns. Debug builds stay attached for `pnpm dev`.
+
 ## Where it lives
 
 | Path | Responsibility |
@@ -48,6 +50,7 @@ flowchart LR
 | [`frontend/src/components/ui/drag/pointer-drag.ts`](../../frontend/src/components/ui/drag/pointer-drag.ts) | Move selected items between places in the window. |
 | [`frontend/src/components/`](../../frontend/src/components) | Hold the other shared controls, such as dialogs, pickers, tables and tooltips. |
 | [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs), [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Register commands and window events, resolve local paths and dispatch work to domain use cases. |
+| [`src-tauri/src/apps/desktop/window.rs`](../../src-tauri/src/apps/desktop/window.rs) | Bring the window to the front and leave the terminal on Linux. |
 | [`src-tauri/src/domains/mod.rs`](../../src-tauri/src/domains/mod.rs) | Declare the domains and provide `workspace_guard`, the lock shared by host saves, key removal and workspace commands. |
 | [`src-tauri/src/clients/open_panel.rs`](../../src-tauri/src/clients/open_panel.rs) | Open the native file and folder windows of macOS and Linux. |
 | [`src-tauri/src/clients/program.rs`](../../src-tauri/src/clients/program.rs) | Start other programs without the variables an AppImage sets for itself. |

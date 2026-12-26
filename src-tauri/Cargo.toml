@@ -1,7 +1,10 @@
 [package]
-name = "sshui"
+name = "sshoji"
 version = "0.1.0"
-description = "Local desktop workspace for SSH configuration"
+description = "Manage OpenSSH hosts, keys, files and port forwards"
+authors = ["Danilo Alonso"]
+homepage = "https://github.com/OWNER/REPO"
+license = "MIT"
 edition = "2024"
 rust-version = "1.91"
 publish = false
@@ -37,6 +40,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 [target.'cfg(target_os = "linux")'.dependencies]
 gio = "0.18"
 gtk = "0.18"
+tauri-plugin-single-instance = "2"
 
 [target.'cfg(not(any(target_os = "macos", target_os = "linux")))'.dependencies]
 rfd = "0.15"
@@ -56,3 +60,7 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 serde_json = "1"
 tempfile = { version = "3", default-features = false }
+
+[profile.release]
+# macOS 27 refuses to load libraries that Rust 1.91 strips: "mis-aligned LINKEDIT string pool".
+strip = false

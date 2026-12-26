@@ -1,17 +1,17 @@
 {
     "$schema": "https://schema.tauri.app/config/2",
-    "productName": "SSHUI",
-    "identifier": "dev.sshui.desktop",
+    "productName": "sshoji",
+    "identifier": "dev.sshoji.desktop",
     "build": {
         "beforeDevCommand": "pnpm dev:web",
         "devUrl": "http://127.0.0.1:1420",
-        "beforeBuildCommand": "pnpm build:web",
+        "beforeBuildCommand": "pnpm build:web && node packaging/notices.mjs",
         "frontendDist": "../frontend/dist"
     },
     "app": {
         "windows": [
             {
-                "title": "SSHUI",
+                "title": "sshoji",
                 "titleBarStyle": "Overlay",
                 "hiddenTitle": true,
                 "trafficLightPosition": { "x": 16, "y": 31 },
@@ -27,7 +27,45 @@
     },
     "bundle": {
         "active": true,
-        "targets": "all",
-        "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+        "targets": ["app", "dmg", "deb", "rpm", "appimage"],
+        "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.icns"],
+        "category": "DeveloperTool",
+        "copyright": "Copyright © 2026 Danilo Alonso",
+        "longDescription": "Works with the SSH configuration you already have. Shows where each setting comes from and lets you review each change before it is saved.",
+        "macOS": {
+            "minimumSystemVersion": "14.0",
+            "signingIdentity": "-",
+            "files": {
+                "Resources/launcher": "../packaging/macos/launcher",
+                "Resources/es.lproj": "../packaging/macos/es.lproj",
+                "Resources/LICENSE": "../LICENSE",
+                "Resources/third-party-notices.txt": "target/third-party-notices.txt"
+            }
+        },
+        "linux": {
+            "appimage": {
+                "files": {
+                    "/usr/share/doc/sshoji/copyright": "../LICENSE",
+                    "/usr/share/doc/sshoji/third-party-notices.txt": "target/third-party-notices.txt"
+                }
+            },
+            "deb": {
+                "section": "net",
+                "depends": ["openssh-client"],
+                "files": {
+                    "/usr/share/doc/sshoji/copyright": "../LICENSE",
+                    "/usr/share/doc/sshoji/third-party-notices.txt": "target/third-party-notices.txt",
+                    "/usr/share/metainfo/dev.sshoji.desktop.metainfo.xml": "../packaging/linux/metainfo.xml"
+                }
+            },
+            "rpm": {
+                "depends": ["openssh-clients"],
+                "files": {
+                    "/usr/share/licenses/sshoji/LICENSE": "../LICENSE",
+                    "/usr/share/licenses/sshoji/third-party-notices.txt": "target/third-party-notices.txt",
+                    "/usr/share/metainfo/dev.sshoji.desktop.metainfo.xml": "../packaging/linux/metainfo.xml"
+                }
+            }
+        }
     }
 }

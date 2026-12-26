@@ -1,0 +1,21 @@
+pkgbase = @COMMAND@-bin
+	pkgdesc = @DESCRIPTION@
+	pkgver = @VERSION@
+	pkgrel = 1
+	url = @HOMEPAGE@
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	depends = gtk3
+	depends = openssh
+	depends = webkit2gtk-4.1
+	provides = @COMMAND@
+	conflicts = @COMMAND@
+	options = !strip
+	options = !debug
+	source_x86_64 = @HOMEPAGE@/releases/download/v@VERSION@/@PRODUCT@_@VERSION@_amd64.deb
+	sha256sums_x86_64 = @AMD64_SHA256@
+	source_aarch64 = @HOMEPAGE@/releases/download/v@VERSION@/@PRODUCT@_@VERSION@_arm64.deb
+	sha256sums_aarch64 = @ARM64_SHA256@
+
+pkgname = @COMMAND@-bin

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.sshoji.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>sshoji</name>
+  <summary>Manage OpenSSH hosts, keys, files and port forwards</summary>
+  <summary xml:lang="es">Administra hosts, claves, archivos y puertos de OpenSSH</summary>
+  <developer id="dev.sshoji">
+    <name>Danilo Alonso</name>
+  </developer>
+  <description>
+    <p>Works with the SSH configuration you already have. Shows where each setting comes from and lets you review each change before it is saved.</p>
+    <p xml:lang="es">Usa la configuración SSH que ya tienes. Muestra de dónde viene cada ajuste y te deja revisar cada cambio antes de guardarlo.</p>
+    <ul>
+      <li>Edit hosts and organize them in groups with notes and icons</li>
+      <li xml:lang="es">Edita hosts y organízalos en grupos con notas e iconos</li>
+      <li>Find, import and generate keys, and see which hosts use them</li>
+      <li xml:lang="es">Encuentra, importa y genera claves, y mira qué hosts las usan</li>
+      <li>Browse files on your hosts and copy them between places</li>
+      <li xml:lang="es">Explora los archivos de tus hosts y cópialos de un lugar a otro</li>
+      <li>Save port forwards and switch them on when you need them</li>
+      <li xml:lang="es">Guarda redirecciones de puertos y actívalas cuando las necesites</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">sshoji.desktop</launchable>
+  <icon type="stock">sshoji</icon>
+  <url type="homepage">https://github.com/OWNER/REPO</url>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <provides>
+    <binary>sshoji</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

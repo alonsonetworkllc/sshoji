@@ -1,0 +1,28 @@
+name: Set up the build tools
+description: Installs Rust, pnpm, Node.js and the locked packages.
+inputs:
+  targets:
+    description: Extra Rust targets, separated by commas
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        RUST: '1.91.1'
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        if ! command -v rustup > /dev/null; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+        fi
+        rustup toolchain install "$RUST" --profile minimal --component rustfmt --no-self-update ${TARGETS:+--target "$TARGETS"}
+        rustup default "$RUST"
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+        package-manager-cache: false
+    - shell: bash
+      run: pnpm install --frozen-lockfile

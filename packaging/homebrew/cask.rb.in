@@ -1,0 +1,25 @@
+cask "@COMMAND@" do
+  version "@VERSION@"
+  sha256 "@DMG_SHA256@"
+
+  url "@HOMEPAGE@/releases/download/v#{version}/@PRODUCT@_#{version}_universal@DMG_LABEL@.dmg"
+  name "@PRODUCT@"
+  desc "@DESCRIPTION@"
+  homepage "@HOMEPAGE@"
+
+  depends_on macos: :sonoma
+
+  app "@PRODUCT@.app"
+  binary "#{appdir}/@PRODUCT@.app/Contents/Resources/launcher", target: "@COMMAND@"
+
+  uninstall quit: "@IDENTIFIER@"
+
+  zap trash: [
+    "~/Library/Application Support/@IDENTIFIER@",
+    "~/Library/Caches/@IDENTIFIER@",
+    "~/Library/Preferences/@IDENTIFIER@.plist",
+    "~/Library/Saved Application State/@IDENTIFIER@.savedState",
+    "~/Library/WebKit/@IDENTIFIER@",
+  ]
+@UNSIGNED_CAVEATS@
+end

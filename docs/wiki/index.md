@@ -43,8 +43,19 @@ Run from the repository root. `pnpm check` checks Rust compilation but does not 
 | Run frontend tests | `pnpm test` | [`package.json`](../../package.json) |
 | Check lint, formatting, types, web build, frontend tests and Rust compilation | `pnpm check` | [`package.json`](../../package.json) |
 | Run native tests | `cargo test --locked --manifest-path src-tauri/Cargo.toml` | [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml) |
-| Build the desktop bundle | `pnpm build` | [`package.json`](../../package.json) |
+| Build the packages for this system | `pnpm build` | [`package.json`](../../package.json) |
+| Sign and pack the universal macOS app | `packaging/macos/bundle.sh` | [`docs/release.md`](../release.md) |
+| Collect the licenses of the code inside the app | `node packaging/notices.mjs` | [`docs/release.md`](../release.md) |
+| Tag a release | `packaging/release.sh 0.2.0` | [`docs/release.md`](../release.md) |
 
 ## DevOps & CI
 
-The repository defines local checks and packaging in [`package.json`](../../package.json) and [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json). No CI workflow is checked in.
+| Path | Purpose |
+|---|---|
+| [`.github/workflows/check.yml`](../../.github/workflows/check.yml) | Run `pnpm check` and the native tests on macOS and Linux, and the license check, for pull requests and `main`. |
+| [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | Build every package for a version tag, write the checksums and create a draft release. |
+| [`.github/actions/setup/`](../../.github/actions/setup) | Install the build tools for both workflows. |
+| [`packaging/`](../../packaging) | Hold the release, signing, Linux and package manager files. |
+| [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json) | Set the package contents and dependencies. |
+
+The version comes from [`src-tauri/Cargo.toml`](../../src-tauri/Cargo.toml). Don't add one to `package.json` or `tauri.conf.json`.

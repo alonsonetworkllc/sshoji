@@ -284,6 +284,25 @@ A rename stays in the same folder and never replaces an item. SFTP version 3 lea
 
 On Linux, use GLib to move items to the Trash. The app already loads it through GTK, and it knows the Trash of each drive.
 
+### Open and install
+
+
+The terminal command opens the window, returns the prompt and takes no arguments. Only one copy runs, because two would compete for the same database and forwards.
+
+| System | How the command works | How a second start finds the open window |
+|---|---|---|
+| macOS | A small script inside the app runs `open` on the app that contains it. Homebrew links the script. Other users link it once by hand. | macOS keeps one copy per app and sends a reopen event. |
+| Linux | The packages install the program itself on `PATH`. Started from a terminal, it runs a detached copy of itself and exits. | The single-instance plugin asks the running copy over D-Bus. |
+
+Without a display, the Linux program stays attached so the terminal shows the error. On Wayland, the desktop may show a notice instead of raising the window.
+
+Ship one universal `.dmg` for macOS, and a `.deb`, `.rpm` and AppImage for x86_64 and arm64 Linux. Build the Linux packages on Ubuntu 22.04, because a program needs at least the glibc it was built with. Depend on the system's web view and OpenSSH client rather than bundling OpenSSH.
+
+The macOS app uses the hardened runtime with no entitlements. It opens terminals and files through `open`, so it needs no permission to control other apps. macOS asks once before the app or its `ssh` reaches a local network, and the prompt says why.
+
+The version lives only in `src-tauri/Cargo.toml`. A version tag builds every package and creates a draft release. Signing uses values from the environment. Without them the build still works and the file name says `unsigned`. The [release guide](../release.md) has the steps.
+
+
 ## Alternatives and tradeoffs
 
 

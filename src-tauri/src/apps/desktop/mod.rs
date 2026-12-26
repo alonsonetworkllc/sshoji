@@ -7,6 +7,7 @@ mod commands {
     pub mod terminals;
     pub mod workspace;
 }
+mod window;
 
 use std::sync::Arc;
 
@@ -17,7 +18,16 @@ use crate::domains::{
 use tauri::{Emitter, Manager};
 
 pub fn run() -> tauri::Result<()> {
-    let app = tauri::Builder::default()
+    #[cfg(all(target_os = "linux", not(debug_assertions)))]
+    if window::detach() {
+        return Ok(());
+    }
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        window::show(app);
+    }));
+    let app = builder
         .manage(crate::domains::hosts::use_cases::preview::Reviews::default())
         .manage(crate::domains::connections::use_cases::trust_server::Offers::default())
         .manage(Passphrases::default())
@@ -96,13 +106,16 @@ pub fn run() -> tauri::Result<()> {
         .build(tauri::generate_context!())?;
     // `run` creates the windows, so they open in the saved theme.
     commands::terminals::restore_theme(app.handle());
-    app.run(|app, event| {
-        if let tauri::RunEvent::Exit = event {
+    app.run(|app, event| match event {
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Reopen { .. } => window::show(app),
+        tauri::RunEvent::Exit => {
             app.state::<Passphrases>().clear();
             app.state::<Arc<Forwards>>().close();
             app.state::<Copies>()
                 .stop(std::time::Duration::from_secs(3));
         }
+        _ => {}
     });
     Ok(())
 }

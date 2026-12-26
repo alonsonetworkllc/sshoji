@@ -5,5 +5,5 @@ mod clients;
 mod domains;
 
 fn main() {
-    apps::desktop::run().expect("failed to start SSHUI");
+    apps::desktop::run().expect("failed to start sshoji");
 }

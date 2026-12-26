@@ -1,0 +1,22 @@
+# Maintainer: Danilo Alonso
+pkgname=@COMMAND@-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='@DESCRIPTION@'
+arch=('x86_64' 'aarch64')
+url='@HOMEPAGE@'
+license=('MIT')
+depends=('gtk3' 'openssh' 'webkit2gtk-4.1')
+provides=('@COMMAND@')
+conflicts=('@COMMAND@')
+options=('!strip' '!debug')
+source_x86_64=("$url/releases/download/v$pkgver/@PRODUCT@_${pkgver}_amd64.deb")
+source_aarch64=("$url/releases/download/v$pkgver/@PRODUCT@_${pkgver}_arm64.deb")
+sha256sums_x86_64=('@AMD64_SHA256@')
+sha256sums_aarch64=('@ARM64_SHA256@')
+
+package() {
+    bsdtar -xf data.tar.* -C "$pkgdir"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$pkgdir/usr/share/doc/@COMMAND@/"*
+    rm -r "$pkgdir/usr/share/doc"
+}
