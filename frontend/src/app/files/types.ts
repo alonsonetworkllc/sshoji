@@ -45,12 +45,17 @@ export interface Item {
     name: string;
 }
 
+export interface ChosenItem {
+    folder: string;
+    entry: FileEntry;
+}
+
 export interface DeleteJob {
     kind: 'delete';
     location: string;
     /** Empty for this device, where items go to the Trash. */
     alias?: string;
-    items: Item[];
+    items: ChosenItem[];
     confirmed: boolean;
 }
 

@@ -74,7 +74,7 @@ export function useFiles(report: HostReport | undefined, refreshKeys: () => void
                 alias: place?.alias,
                 items: selected
                     .filter(({ path }) => paths.includes(path))
-                    .map(({ path, entry }) => ({ folder: parentPath(path), name: entry.name })),
+                    .map(({ path, entry }) => ({ folder: parentPath(path), entry })),
                 confirmed: false,
             },
         });

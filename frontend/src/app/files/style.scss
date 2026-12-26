@@ -1,3 +1,66 @@
+.files,
+.item-list {
+    .glyph {
+        color: var(--muted);
+
+        img {
+            display: block;
+            width: 100%;
+        }
+    }
+
+    [data-folder] .glyph {
+        color: var(--accent);
+    }
+}
+
+// Dialogs render outside `.files`.
+.item-list {
+    max-height: calc(1.5 * var(--term));
+    overflow: auto;
+    border: var(--divider);
+    border-radius: var(--radius-panel);
+    background: var(--card);
+
+    section + section {
+        border-top: var(--divider);
+    }
+
+    code {
+        font: inherit;
+    }
+
+    h3 {
+        position: sticky;
+        top: 0;
+        margin: 0;
+        padding: var(--space-2) var(--space-3);
+        border-bottom: var(--divider);
+        font: var(--small);
+        color: var(--muted);
+        background: var(--card);
+    }
+
+    ul {
+        margin: 0;
+        padding: var(--space-1) 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-3);
+    }
+
+    .glyph {
+        flex: none;
+        width: var(--icon);
+        margin-top: calc(var(--space-1) / 2);
+    }
+}
+
 .files {
     display: flex;
     flex-direction: column;
@@ -174,19 +237,6 @@
             background: var(--selected);
             outline: var(--focus);
             outline-offset: -2px;
-        }
-
-        .glyph {
-            color: var(--muted);
-
-            img {
-                display: block;
-                width: 100%;
-            }
-        }
-
-        &[data-folder] .glyph {
-            color: var(--accent);
         }
 
         .twist {

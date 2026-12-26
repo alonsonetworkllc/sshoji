@@ -55,7 +55,7 @@ The three actions are in the context menu and in the buttons below the tree. The
 | **Rename** | Changes the name of one item in its folder | Same |
 | **New folder** | Creates it in the open folder, or in the folder you right-clicked | Same |
 
-The question before a deletion lists the full path of every selected item. On a host, the bar at the bottom shows how many items are gone and can stop the deletion. The result says how many were deleted, names the selected items that are still there and gives the first reason. A selected item that is already gone is skipped without an error. Afterwards the pane reads its folders again.
+The question before a deletion lists every selected item by name, grouped under the path of its folder. On a host, the bar at the bottom shows how many items are gone and can stop the deletion. The result says how many were deleted, names the selected items that are still there and gives the first reason. A selected item that is already gone is skipped without an error. Afterwards the pane reads its folders again.
 
 Rust does nothing on a request that is not confirmed when it is a deletion, or when it changes `~/.ssh` on this computer.
 

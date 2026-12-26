@@ -23,14 +23,20 @@ export function CopyQuestion({ names, ssh, answer, close }: Props) {
             <div className="form-body">
                 {ssh && <Callout>{t('files.sshHelp')}</Callout>}
                 {!!names.length && (
-                    <Callout>
-                        {ssh && <strong>{t('files.exists')}</strong>} {t('files.existsHelp')}
-                        <ul>
-                            {names.map((name) => (
-                                <li key={name}>{name}</li>
-                            ))}
-                        </ul>
-                    </Callout>
+                    <>
+                        <Callout>
+                            {ssh && <strong>{t('files.exists')}</strong>} {t('files.existsHelp')}
+                        </Callout>
+                        <div className="item-list">
+                            <ul role="list">
+                                {names.map((name) => (
+                                    <li key={name}>
+                                        <code>{name}</code>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </>
                 )}
             </div>
             <FormActions>

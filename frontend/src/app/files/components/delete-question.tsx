@@ -1,4 +1,4 @@
-import { childPath } from '@/app/files/rules';
+import { ItemList } from '@/app/files/components/item-list';
 import type { DeleteJob } from '@/app/files/types';
 import { usePlaceName } from '@/app/files/use-place-name';
 import { ConfirmDialog } from '@/components/templates/action-dialog/confirm-dialog';
@@ -26,18 +26,8 @@ export function DeleteQuestion({ job, ssh, confirm, close }: Props) {
             close={close}
         >
             {ssh && <Callout>{t('files.sshChange')}</Callout>}
-            <Callout>
-                {t(job.alias ? 'files.deleteHelp' : 'files.trashHelp', { place })}
-                <ul>
-                    {job.items
-                        .map(({ folder, name }) => childPath(folder, name))
-                        .map((path) => (
-                            <li key={path}>
-                                <code dir="ltr">{path}</code>
-                            </li>
-                        ))}
-                </ul>
-            </Callout>
+            <Callout>{t(job.alias ? 'files.deleteHelp' : 'files.trashHelp', { place })}</Callout>
+            <ItemList items={job.items} />
         </ConfirmDialog>
     );
 }

@@ -76,10 +76,11 @@ export async function copyItems(
 
 export async function deleteItems(
     id: string,
-    { location, items, confirmed }: DeleteJob,
+    { location, items: chosen, confirmed }: DeleteJob,
     onProgress: (progress: TransferProgress) => void,
 ): Promise<DeleteOutcome> {
     const progress = new Channel(onProgress);
+    const items: Item[] = chosen.map(({ folder, entry }) => ({ folder, name: entry.name }));
 
     const [outcome, error] = await attempt(() =>
         invoke<DeleteOutcome>('delete_items', { id, location, items, confirmed, progress }),

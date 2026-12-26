@@ -611,8 +611,10 @@ it('deletes several items on a host only after a clear answer', async () => {
     const dialog = await screen.findByRole('dialog', { name: 'Delete permanently?' });
 
     expect(within(dialog).getByText(/on web .*cannot be restored/)).toBeDefined();
-    expect(within(dialog).getByText('/home/web/site')).toBeDefined();
-    expect(within(dialog).getByText('/home/web/notes.txt')).toBeDefined();
+
+    const items = within(within(dialog).getByRole('list', { name: '/home/web' })).getAllByRole('listitem');
+
+    expect(items.map((item) => item.textContent)).toEqual(['site', 'notes.txt']);
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(sent('delete_items').map(([, { confirmed }]) => confirmed)).toEqual([false]);
 
@@ -643,9 +645,31 @@ it('asks before deleting the selected item with the Delete key', async () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete permanently?' });
 
-    expect(within(dialog).getByText('/home/web/site')).toBeDefined();
+    expect(within(within(dialog).getByRole('list', { name: '/home/web' })).getByText('site')).toBeDefined();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(sent('delete_items').map(([, { confirmed }]) => confirmed)).toEqual([false]);
+});
+
+it('groups the items to delete by the folder that holds them', async () => {
+    const { user } = openFiles({ delete_items: () => ({ status: 'confirm', ssh: false }) });
+
+    await user.click(await screen.findByRole('treeitem', { name: 'Documents' }));
+    await user.keyboard('{ArrowRight}');
+    await user.click(await screen.findByRole('treeitem', { name: 'report.csv' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('treeitem', { name: 'photo.png' }));
+    await user.keyboard('{/Shift}');
+    await user.click(screen.getByRole('button', { name: 'Move to Trash' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Move to Trash?' });
+
+    const names = (folder: string) =>
+        within(within(dialog).getByRole('list', { name: folder }))
+            .getAllByRole('listitem')
+            .map((item) => item.textContent);
+
+    expect(names('/Users/me/Documents')).toEqual(['report.csv']);
+    expect(names('/Users/me')).toEqual(['notes.txt', 'photo.png']);
 });
 
 it('moves items here to the Trash, warns about the SSH folder and says what was left', async () => {
