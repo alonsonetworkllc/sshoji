@@ -13,7 +13,7 @@ pub struct Generated {
 }
 
 /// Create both files exclusively under the protected SSH directory.
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub fn execute(
     home: &Path,
     name: &str,
@@ -110,7 +110,7 @@ pub fn execute(
     })
 }
 
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn pem(
     key: &ssh_key::PrivateKey,
     passphrase: &str,
@@ -173,7 +173,7 @@ fn pem(
 }
 
 /// Decline writes on platforms without a proven protected writer.
-#[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn execute(
     _: &Path,
     _: &str,

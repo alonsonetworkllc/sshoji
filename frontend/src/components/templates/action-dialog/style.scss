@@ -1,13 +1,9 @@
 @layer components {
     .action-dialog {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr) auto;
+        // Not a grid: WebKitGTK stretches one with a 1fr row to the full height of the window.
+        display: flex;
+        flex-direction: column;
         gap: var(--space-4);
-
-        &:has(> .form) {
-            grid-template-rows: auto minmax(0, 1fr);
-        }
 
         > header code {
             display: block;

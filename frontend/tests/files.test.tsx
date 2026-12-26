@@ -1,3 +1,4 @@
+// @vitest-environment-options { "userAgent": "Macintosh" }
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

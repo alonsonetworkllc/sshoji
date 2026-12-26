@@ -120,8 +120,12 @@ fn listens_beyond_this_computer_only_when_asked() {
         assert_eq!(bench.next(), starting);
         assert_eq!(bench.next(), Some((ForwardState::Running, None)));
         carries_traffic(port);
-        // Only a port that listens on every address blocks this one.
+        // Only a port that listens on every address blocks this one. On Linux localhost alone
+        // blocks it too, but there every 127 address is this computer.
+        #[cfg(target_os = "macos")]
         assert_eq!(TcpListener::bind(("0.0.0.0", port)).is_err(), wide);
+        #[cfg(target_os = "linux")]
+        assert_eq!(TcpStream::connect(("127.0.0.2", port)).is_ok(), wide);
         bench.forwards.stop(port);
         assert_eq!(bench.next(), None);
     }

@@ -1,6 +1,10 @@
+import { apple } from '@/core/platform';
+
+const computer = apple ? 'Mac' : 'ordenador';
+
 export const es = {
     title: 'Archivos',
-    thisDevice: 'Este Mac',
+    thisDevice: `Este ${computer}`,
     choose: 'Elegir un equipo',
     chooseTitle: 'Mostrar archivos de',
     search: 'Buscar equipos',
@@ -26,7 +30,7 @@ export const es = {
     copyFrom: 'Copiar la selección de {from} a {to}',
     copy: 'Copiar',
     open: 'Abrir',
-    showInFinder: 'Mostrar en el Finder',
+    showInFolder: apple ? 'Mostrar en el Finder' : 'Mostrar en la carpeta',
     goTo: 'Ir a {path}',
     connectWith: 'Conectar con {path}',
     detail: 'Permisos, tamaño y último cambio: {detail}',
@@ -60,8 +64,7 @@ export const es = {
     sshChange:
         'Los archivos de tu propia carpeta ~/.ssh deciden cómo te conectas a tus equipos. Este cambio puede impedir que SSH funcione.',
     ssh: '¿Copiar en tu carpeta SSH?',
-    sshHelp:
-        'Los archivos de ~/.ssh en este Mac deciden cómo te conectas a tus equipos. Un archivo incorrecto puede impedir que SSH funcione o dar acceso a otra persona.',
+    sshHelp: `Los archivos de ~/.ssh en este ${computer} deciden cómo te conectas a tus equipos. Un archivo incorrecto puede impedir que SSH funcione o dar acceso a otra persona.`,
     exists: 'Algunos elementos ya existen',
     existsHelp:
         'Reemplazar sobrescribe los archivos con el mismo nombre. Reemplazar una carpeta conserva los demás archivos que ya contiene.',

@@ -16,7 +16,7 @@ use super::super::{BYTE_LIMIT, Directory, FileId, decode};
 use super::EditError::{BackupUnavailable, Stale, Unsafe, WriteFailed};
 use super::{EditError, Source};
 
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) mod private;
 
 const BACKUPS: &str = "~/.sshui/backups/";

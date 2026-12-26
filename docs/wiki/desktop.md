@@ -42,12 +42,16 @@ flowchart LR
 |---|---|
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx), [`frontend/src/pages/index.tsx`](../../frontend/src/pages/index.tsx) | Mount the router and open the workspace. |
 | [`frontend/src/core/`](../../frontend/src/core) | Share form bindings, motion preferences and labels. Spanish locales select Spanish. English is the fallback. |
+| [`frontend/src/core/platform.ts`](../../frontend/src/core/platform.ts) | Say whether the interface runs on an Apple system. Text, shortcuts and the title bar gap depend on it. |
 | [`frontend/src/core/shortcuts.tsx`](../../frontend/src/core/shortcuts.tsx) | Decide which button a keyboard shortcut presses. |
 | [`frontend/src/components/templates/data-table/`](../../frontend/src/components/templates/data-table) | Coordinate search, row selection and focus across lists. |
 | [`frontend/src/components/ui/drag/pointer-drag.ts`](../../frontend/src/components/ui/drag/pointer-drag.ts) | Move selected items between places in the window. |
 | [`frontend/src/components/`](../../frontend/src/components) | Hold the other shared controls, such as dialogs, pickers, tables and tooltips. |
 | [`src-tauri/src/apps/desktop/mod.rs`](../../src-tauri/src/apps/desktop/mod.rs), [`src-tauri/src/apps/desktop/commands/`](../../src-tauri/src/apps/desktop/commands) | Register commands and window events, resolve local paths and dispatch work to domain use cases. |
 | [`src-tauri/src/domains/mod.rs`](../../src-tauri/src/domains/mod.rs) | Declare the domains and provide `workspace_guard`, the lock shared by host saves, key removal and workspace commands. |
+| [`src-tauri/src/clients/open_panel.rs`](../../src-tauri/src/clients/open_panel.rs) | Open the native file and folder windows of macOS and Linux. |
+| [`src-tauri/src/clients/program.rs`](../../src-tauri/src/clients/program.rs) | Start other programs without the variables an AppImage sets for itself. |
+| [`src-tauri/src/domains/terminals/`](../../src-tauri/src/domains/terminals) | Find the installed terminals and open a host in one. `launcher.rs` covers macOS and `launcher/linux.rs` covers Linux. |
 | [`src-tauri/src/clients/sqlite.rs`](../../src-tauri/src/clients/sqlite.rs) | Open `workspace.sqlite3` with foreign keys enabled on each connection. |
 
 ## Constraints

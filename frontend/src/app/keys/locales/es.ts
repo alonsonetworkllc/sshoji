@@ -26,7 +26,7 @@ export const es: typeof en = {
         invalidName: 'Elige otro nombre de archivo.',
         invalidComment: 'Usa una sola línea de texto sin formato de hasta 1024 bytes.',
         unsafe: 'No se puede escribir de forma segura en ~/.ssh. Revisa los permisos.',
-        unavailable: 'Solo se pueden generar claves en macOS.',
+        unavailable: 'Solo se pueden generar claves en macOS y Linux.',
         failed: 'No se pudo generar el par de claves.',
         pending: 'Generando…',
         success: 'Se creó el par de claves',

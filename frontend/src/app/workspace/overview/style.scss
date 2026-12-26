@@ -6,7 +6,12 @@
         min-height: 0;
         flex: 1;
     }
-    --window-controls: 8.75rem;
+    --window-controls: calc(var(--control) + 2 * var(--gutter));
+
+    // Leaves room for the macOS window buttons, which lie over the page.
+    [data-title-bar='overlay'] & {
+        --window-controls: 8.75rem;
+    }
 
     .tabs:has(> aside[hidden]) :is(.toolbar, .organize > header) {
         padding-inline-start: var(--window-controls);

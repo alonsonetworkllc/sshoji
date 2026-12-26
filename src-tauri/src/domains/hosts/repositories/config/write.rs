@@ -6,7 +6,7 @@ mod macos;
 pub(crate) use macos::no_grants;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix;
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) use unix::private;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use unix::{check, read_copy, replace};

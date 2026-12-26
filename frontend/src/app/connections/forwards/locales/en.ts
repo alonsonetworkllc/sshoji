@@ -1,28 +1,29 @@
 import type { ForwardFailure, ForwardTest } from '@/app/connections/types';
+import { apple } from '@/core/platform';
+
+const computer = apple ? 'Mac' : 'computer';
 
 export const en = {
     title: 'Port forwards',
     add: 'Add port forward',
-    addHint: 'Reach a port on the server from this Mac',
+    addHint: `Reach a port on the server from this ${computer}`,
     edit: 'Edit port forward {port}',
     remove: 'Remove port forward {port}',
     removeHint: 'Delete this saved port forward so another host can use the port',
     toggle: 'Port forward {port}',
-    start: 'Open this port on this Mac',
-    stop: 'Close this port on this Mac',
+    start: `Open this port on this ${computer}`,
+    stop: `Close this port on this ${computer}`,
     starting: 'Starting…',
     running: 'Port forward on',
-    here: 'On this Mac',
-    hereOpen: 'On this Mac, open to other devices',
+    here: `On this ${computer}`,
+    hereOpen: `On this ${computer}, open to other devices`,
     there: 'From the server',
-    listenPort: 'Port on this Mac',
+    listenPort: `Port on this ${computer}`,
     targetHost: 'Host the server connects to',
-    targetHostHelp:
-        'Your Mac never contacts this host. Use localhost for the server itself, or any host the server can reach, such as pg.private.corp.',
+    targetHostHelp: `Your ${computer} never contacts this host. Use localhost for the server itself, or any host the server can reach, such as pg.private.corp.`,
     targetPort: 'Port on that host',
     openToNetwork: 'Allow other devices to connect',
-    openToNetworkHelp:
-        'Listens on 0.0.0.0 instead of only localhost, so anyone who can reach this Mac on the network can use this port.',
+    openToNetworkHelp: `Listens on 0.0.0.0 instead of only localhost, so anyone who can reach this ${computer} on the network can use this port.`,
     label: 'Label',
     save: 'Save port forward',
     test: 'Test port forward {port}',
@@ -47,7 +48,7 @@ export const en = {
     taken: 'Port {port} is already saved for {alias}.',
     conflict: 'This port is already saved for another host.',
     failures: {
-        portInUse: 'Another app on this Mac is using this port.',
+        portInUse: `Another app on this ${computer} is using this port.`,
         authentication: 'The server did not accept your key.',
         hostKey: 'The server key is not trusted yet. Connect once in your terminal to check it.',
         unreachable: 'The server could not be reached.',

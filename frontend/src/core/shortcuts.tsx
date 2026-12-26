@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ObserverEngine } from '@logosdx/observer';
 import { createObserverContext, type ProviderProps } from '@logosdx/react';
 import { formatShortcut } from '@ui-sdk/react/shortcuts';
+import { apple } from '@/core/platform';
 
 export interface Keypress {
     /** Every button that could answer adds itself here. */
@@ -72,8 +73,6 @@ export const bindings: Record<keyof Shortcuts, Binding> = {
         matches: (event) => travels(event, ']', 'ArrowRight'),
     },
 };
-
-const apple = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 /** The key combinations to show for this device. */
 export function keysFor(name: keyof Shortcuts) {

@@ -19,6 +19,8 @@ impl From<Error> for WorkspaceError {
     }
 }
 
+const SCHEMA: &str = include_str!("schema.sql");
+
 pub fn transaction<T>(
     data: &Path,
     action: impl FnOnce(&Transaction<'_>) -> Result<T, WorkspaceError>,
@@ -27,7 +29,7 @@ pub fn transaction<T>(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| WorkspaceError::Unavailable)?;
-    tx.execute_batch(include_str!("schema.sql"))
+    tx.execute_batch(SCHEMA)
         .map_err(|_| WorkspaceError::Unavailable)?;
     for (table, name, definition) in [
         ("machine", "color", "TEXT NOT NULL DEFAULT ''"),
@@ -71,6 +73,18 @@ pub fn transaction<T>(
                 "ALTER TABLE {table} ADD COLUMN {name} {definition}"
             ))?;
         }
+    }
+    // SQLite cannot change a CHECK, so a table from before the newest terminal is made again.
+    let outdated: bool = tx.query_row(
+        "SELECT sql NOT LIKE '%ptyxis%' FROM sqlite_schema WHERE type = 'table' AND name = 'settings'",
+        [],
+        |row| row.get(0),
+    )?;
+    if outdated {
+        let saved = settings::read(&tx)?;
+        tx.execute_batch("DROP TABLE settings")?;
+        tx.execute_batch(SCHEMA)?;
+        settings::save(&saved, &tx)?;
     }
     let result = action(&tx)?;
     tx.commit()?;

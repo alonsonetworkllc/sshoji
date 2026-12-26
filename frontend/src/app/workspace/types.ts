@@ -44,7 +44,20 @@ export interface Workspace {
     keys?: KeyMetadata[];
 }
 
-export type Terminal = 'warp' | 'iterm' | 'terminal';
+export type Terminal =
+    | 'warp'
+    | 'iterm'
+    | 'terminal'
+    | 'system'
+    | 'gnomeTerminal'
+    | 'gnomeConsole'
+    | 'ptyxis'
+    | 'konsole'
+    | 'ghostty'
+    | 'kitty'
+    | 'alacritty'
+    | 'wezterm'
+    | 'xterm';
 
 export type HostSort = 'config' | 'name' | 'lastConnected';
 

@@ -67,10 +67,10 @@ Selecting a file grants access to that file for the session, not its parent dire
 ## Constraints
 
 - Private key contents stay in Rust. Generation defaults to Ed25519 without a passphrase. Enable passphrase protection to encrypt the private key.
-- Import, generation, permission repair and Trash require macOS in production. **Fix permissions** sets an eligible private file to `0600`.
+- Import, generation, permission repair and Trash work on macOS and Linux. On Linux, Trash is the desktop's own trash folder, so file managers can restore the key. **Fix permissions** sets an eligible private file to `0600`.
 - In Keys, only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
 
-- Only a public key line leaves this Mac. An encrypted PEM key hides its public half, so choose its `.pub` file. SSHUI never asks for a sudo password and never removes keys from a server.
+- Only a public key line leaves this computer. An encrypted PEM key hides its public half, so choose its `.pub` file. SSHUI never asks for a sudo password and never removes keys from a server.
 - The install scripts run in the user's login shell, which may be `csh` or `fish`. Keep single quotes and `!` out of them. The result is the exit code. `0` is not a success, because a lost connection also reports it.
 - `container_tests.rs` installs keys on Alpine and Ubuntu servers. It needs Docker: `cargo test --manifest-path src-tauri/Cargo.toml install::container -- --ignored`.
 
@@ -82,4 +82,4 @@ Selecting a file grants access to that file for the session, not its parent dire
 
 [Connections](connections.md) loads and classifies a key through the key probe before it authenticates. Keys shows its **Test connection** button beside hosts under a private key. Installing a key signs in with `planner::plan` and `transport::authenticated_session`, and shows the same reasons and questions as a test through `QuestionDialog`. The review names the target server, not a jump server on the way.
 
-[Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy, overwrite, rename or move key files to the Trash on This Mac, in `~/.ssh` as elsewhere, and delete them permanently on a host. It does so without the checks described here, so it can remove a key that a host still uses. For `~/.ssh` on This Mac, it only warns first.
+[Files](files.md) uses the key links to offer a choice when a host has several identities. It can copy, overwrite, rename or move key files to the Trash on this computer, in `~/.ssh` as elsewhere, and delete them permanently on a host. It does so without the checks described here, so it can remove a key that a host still uses. For `~/.ssh` on this computer, it only warns first.

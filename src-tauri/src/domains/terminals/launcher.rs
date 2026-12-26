@@ -1,3 +1,8 @@
+#[cfg(target_os = "linux")]
+pub(super) mod linux;
+
+#[cfg(target_os = "linux")]
+pub use linux::{installed, open};
 #[cfg(target_os = "macos")]
 pub use macos::{installed, open};
 
@@ -11,33 +16,33 @@ mod macos {
     use crate::domains::terminals::types::ConnectError;
     use crate::domains::workspace::types::{Terminal, WorkspaceError};
 
-    fn bundle(terminal: Terminal) -> &'static str {
-        match terminal {
-            Terminal::Warp => "dev.warp.Warp-Stable",
-            Terminal::Iterm => "com.googlecode.iterm2",
-            Terminal::Apple => "com.apple.Terminal",
-        }
-    }
+    const TERMINALS: [(Terminal, &str); 3] = [
+        (Terminal::Warp, "dev.warp.Warp-Stable"),
+        (Terminal::Iterm, "com.googlecode.iterm2"),
+        (Terminal::Apple, "com.apple.Terminal"),
+    ];
 
-    fn present(terminal: Terminal) -> bool {
+    fn present(bundle: &str) -> bool {
         NSWorkspace::sharedWorkspace()
-            .URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle(terminal)))
+            .URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))
             .is_some()
     }
 
     pub fn installed() -> Vec<Terminal> {
-        [Terminal::Warp, Terminal::Iterm, Terminal::Apple]
+        TERMINALS
             .into_iter()
-            .filter(|terminal| present(*terminal))
+            .filter(|(_, bundle)| present(bundle))
+            .map(|(terminal, _)| terminal)
             .collect()
     }
 
     pub fn open(terminal: Terminal, script: &Path) -> Result<(), ConnectError> {
-        if !present(terminal) {
-            return Err(ConnectError::TerminalMissing);
-        }
+        let (_, bundle) = TERMINALS
+            .into_iter()
+            .find(|(entry, bundle)| *entry == terminal && present(bundle))
+            .ok_or(ConnectError::TerminalMissing)?;
         let status = Command::new("/usr/bin/open")
-            .args(["-b", bundle(terminal)])
+            .args(["-b", bundle])
             .arg(script)
             .status();
         match status {
@@ -47,12 +52,12 @@ mod macos {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn installed() -> Vec<crate::domains::workspace::types::Terminal> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn open(
     _: crate::domains::workspace::types::Terminal,
     _: &std::path::Path,

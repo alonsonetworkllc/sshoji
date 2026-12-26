@@ -1,11 +1,11 @@
 use std::{
     ffi::OsStr,
     io::{self, PipeReader},
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
 };
 
 use super::types::ForwardFailure;
-use crate::domains::workspace::types::Forward;
+use crate::{clients::program, domains::workspace::types::Forward};
 
 const OPTIONS: [&str; 7] = [
     "BatchMode=yes",
@@ -30,7 +30,7 @@ pub fn spawn(
     alias: &str,
 ) -> io::Result<(Child, PipeReader)> {
     let (output, writer) = io::pipe()?;
-    let mut command = Command::new("/bin/sh");
+    let mut command = program::command("/bin/sh");
     command
         .args(["-c", TIED_TO_APP, "sh"])
         .arg(ssh)

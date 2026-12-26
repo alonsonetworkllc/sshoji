@@ -41,7 +41,7 @@ export const en = {
         incomplete:
             'SSHUI could not verify all assignments. Check skipped configuration files and unresolved identity paths.',
         unsafe: 'Check file ownership, permissions and links. Only a regular key file owned by you can be moved.',
-        unavailable: 'Moving keys to Trash is available on macOS only.',
-        failed: 'macOS could not move this key to Trash. Check your access to the file and its folder.',
+        unavailable: 'Moving keys to Trash is available on macOS and Linux only.',
+        failed: 'Could not move this key to Trash. Check your access to the file and its folder.',
     },
 };

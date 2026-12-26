@@ -27,6 +27,53 @@ pub fn put(_: &Path) -> Result<(), &'static str> {
     Err("unavailable")
 }
 
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests {
+    use super::*;
+    use std::{fs, os::unix::fs::symlink, path::PathBuf, process::Command};
+
+    /// GLib reads the home folder once per process, so another run of this test moves the items.
+    #[test]
+    fn moves_items_and_links_to_the_trash_of_the_desktop() {
+        const HOME: &str = "SSHUI_TEST_TRASH_ITEMS";
+
+        if let Some(home) = std::env::var_os(HOME).map(PathBuf::from) {
+            for name in ["link", "broken", "folder"] {
+                put(&home.join(name)).unwrap();
+            }
+            assert_eq!(put(&home.join("missing")), Err("failed"));
+            return;
+        }
+
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path().canonicalize().unwrap();
+        fs::create_dir(home.join("folder")).unwrap();
+        fs::write(home.join("folder/inner"), "text").unwrap();
+        fs::write(home.join("target"), "").unwrap();
+        symlink("target", home.join("link")).unwrap();
+        symlink("nowhere", home.join("broken")).unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "clients::trash::linux_tests::moves_items_and_links_to_the_trash_of_the_desktop",
+            ])
+            .envs([(HOME, &home), ("HOME", &home)])
+            .env_remove("XDG_DATA_HOME")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+
+        let trash = home.join(".local/share/Trash");
+        assert!(trash.join("files/link").is_symlink() && home.join("target").exists());
+        assert!(trash.join("files/broken").is_symlink());
+        assert_eq!(fs::read(trash.join("files/folder/inner")).unwrap(), b"text");
+        for name in ["link", "broken", "folder"] {
+            assert!(!home.join(name).is_symlink() && !home.join(name).exists());
+            assert!(trash.join(format!("info/{name}.trashinfo")).exists());
+        }
+    }
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;

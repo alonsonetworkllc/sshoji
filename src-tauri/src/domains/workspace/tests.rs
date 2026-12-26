@@ -1122,6 +1122,15 @@ fn settings_default_and_keep_the_last_choice() {
         (Some(Terminal::Warp), "config", "light"),
         (Some(Terminal::Iterm), "name", "dark"),
         (Some(Terminal::Apple), "lastConnected", "system"),
+        (Some(Terminal::System), "config", "dark"),
+        (Some(Terminal::GnomeTerminal), "config", "dark"),
+        (Some(Terminal::GnomeConsole), "config", "dark"),
+        (Some(Terminal::Konsole), "config", "dark"),
+        (Some(Terminal::Ghostty), "config", "dark"),
+        (Some(Terminal::Kitty), "config", "dark"),
+        (Some(Terminal::Alacritty), "config", "dark"),
+        (Some(Terminal::Wezterm), "config", "dark"),
+        (Some(Terminal::Xterm), "config", "dark"),
         (None, "config", "dark"),
     ] {
         let preferences: Preferences = serde_json::from_value(serde_json::json!({
@@ -1142,6 +1151,67 @@ fn settings_default_and_keep_the_last_choice() {
             "theme": "system", "terminals": ["iterm", "terminal"]
         })
     );
+}
+
+#[test]
+fn settings_from_before_linux_keep_their_values_and_accept_its_terminals() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE settings (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                terminal TEXT CHECK (terminal IN ('warp', 'iterm', 'terminal')),
+                host_sort TEXT NOT NULL DEFAULT 'config',
+                sort_reversed INTEGER NOT NULL DEFAULT 0,
+                theme TEXT NOT NULL DEFAULT 'system'
+             );
+             INSERT INTO settings VALUES (1, 'iterm', 'name', 1, 'dark');",
+        )
+        .unwrap();
+    let mut preferences = settings::read(home).unwrap();
+    assert_eq!(
+        serde_json::to_value(&preferences).unwrap(),
+        serde_json::json!({
+            "terminal": "iterm", "hostSort": "name", "sortReversed": true, "theme": "dark"
+        })
+    );
+    preferences.terminal = Some(Terminal::Konsole);
+    settings::save(home, &preferences).unwrap();
+    assert_eq!(settings::read(home).unwrap(), preferences);
+}
+
+#[test]
+fn settings_from_before_ptyxis_keep_their_values_and_accept_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE settings (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                terminal TEXT CHECK (terminal IN (
+                    'warp', 'iterm', 'terminal', 'system', 'gnomeTerminal', 'gnomeConsole', 'konsole',
+                    'ghostty', 'kitty', 'alacritty', 'wezterm', 'xterm'
+                )),
+                host_sort TEXT NOT NULL DEFAULT 'config',
+                sort_reversed INTEGER NOT NULL DEFAULT 0,
+                theme TEXT NOT NULL DEFAULT 'system'
+             );
+             INSERT INTO settings VALUES (1, 'konsole', 'name', 1, 'dark');",
+        )
+        .unwrap();
+    let mut preferences = settings::read(home).unwrap();
+    assert_eq!(
+        serde_json::to_value(&preferences).unwrap(),
+        serde_json::json!({
+            "terminal": "konsole", "hostSort": "name", "sortReversed": true, "theme": "dark"
+        })
+    );
+    preferences.terminal = Some(Terminal::Ptyxis);
+    settings::save(home, &preferences).unwrap();
+    assert_eq!(settings::read(home).unwrap(), preferences);
 }
 
 #[test]

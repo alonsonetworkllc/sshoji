@@ -44,7 +44,7 @@ export const es: typeof en = {
         incomplete:
             'No se pudieron comprobar todas las asignaciones. Revisa los archivos omitidos y las rutas de identidad sin resolver.',
         unsafe: 'Revisa los permisos y enlaces. Solo puedes mover archivos de clave normales que te pertenezcan.',
-        unavailable: 'Mover claves a la Papelera solo está disponible en macOS.',
-        failed: 'macOS no pudo mover la clave a la Papelera. Revisa el acceso al archivo y a su carpeta.',
+        unavailable: 'Mover claves a la Papelera solo está disponible en macOS y Linux.',
+        failed: 'No se pudo mover la clave a la Papelera. Revisa el acceso al archivo y a su carpeta.',
     },
 };

@@ -436,6 +436,74 @@ fn shows_only_items_that_exist() {
     );
 }
 
+/// GLib reads its environment once per process, so another run of this test shows the item.
+#[cfg(target_os = "linux")]
+#[test]
+fn opens_the_folder_when_no_file_manager_can_select_an_item() {
+    const ITEM: &str = "SSHUI_TEST_SHOWN_ITEM";
+
+    if let Some(item) = std::env::var_os(ITEM) {
+        let bench = Bench::new();
+        let shown = reveal::execute(&bench.locations, &bench.from, &text(Path::new(&item)));
+        let handled = std::env::var_os("XDG_DATA_HOME").is_some();
+        assert_eq!(shown.is_ok(), handled);
+        return;
+    }
+
+    let bench = Bench::new();
+    let folder = bench.home.join("a folder");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("item"), "").unwrap();
+    let apps = bench.home.join("share/applications");
+    fs::create_dir_all(&apps).unwrap();
+    let (shown, opener) = (bench.home.join("shown"), bench.home.join("opener"));
+    fs::write(
+        &opener,
+        format!("#!/bin/sh\nprintf %s \"$1\" > '{}'\n", shown.display()),
+    )
+    .unwrap();
+    fs::set_permissions(&opener, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(
+        apps.join("folders.desktop"),
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Folders\nExec={} %f\nMimeType=inode/directory;\n",
+            opener.display()
+        ),
+    )
+    .unwrap();
+    fs::write(
+        apps.join("mimeapps.list"),
+        "[Default Applications]\ninode/directory=folders.desktop\n",
+    )
+    .unwrap();
+
+    for handled in [false, true] {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "domains::files::tests::opens_the_folder_when_no_file_manager_can_select_an_item",
+            ])
+            .env(ITEM, folder.join("item"))
+            .env("HOME", &bench.source)
+            .env("XDG_DATA_DIRS", &bench.source)
+            .env("XDG_CONFIG_DIRS", &bench.source)
+            .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CONFIG_HOME");
+        if handled {
+            command.env("XDG_DATA_HOME", bench.home.join("share"));
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while fs::read_to_string(&shown).unwrap_or_default() != text(&folder) {
+        assert!(Instant::now() < deadline, "the folder did not open");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 #[test]
 fn lists_folders_first_with_dotfiles_and_links() {
     lists_a_folder(&Bench::new());

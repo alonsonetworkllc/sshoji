@@ -9,6 +9,16 @@ impl ToSql for Terminal {
             Self::Warp => "warp",
             Self::Iterm => "iterm",
             Self::Apple => "terminal",
+            Self::System => "system",
+            Self::GnomeTerminal => "gnomeTerminal",
+            Self::GnomeConsole => "gnomeConsole",
+            Self::Ptyxis => "ptyxis",
+            Self::Konsole => "konsole",
+            Self::Ghostty => "ghostty",
+            Self::Kitty => "kitty",
+            Self::Alacritty => "alacritty",
+            Self::Wezterm => "wezterm",
+            Self::Xterm => "xterm",
         }
         .into())
     }
@@ -20,6 +30,16 @@ impl FromSql for Terminal {
             "warp" => Ok(Self::Warp),
             "iterm" => Ok(Self::Iterm),
             "terminal" => Ok(Self::Apple),
+            "system" => Ok(Self::System),
+            "gnomeTerminal" => Ok(Self::GnomeTerminal),
+            "gnomeConsole" => Ok(Self::GnomeConsole),
+            "ptyxis" => Ok(Self::Ptyxis),
+            "konsole" => Ok(Self::Konsole),
+            "ghostty" => Ok(Self::Ghostty),
+            "kitty" => Ok(Self::Kitty),
+            "alacritty" => Ok(Self::Alacritty),
+            "wezterm" => Ok(Self::Wezterm),
+            "xterm" => Ok(Self::Xterm),
             _ => Err(FromSqlError::InvalidType),
         }
     }

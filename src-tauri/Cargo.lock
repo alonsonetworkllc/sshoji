@@ -4321,6 +4321,7 @@ dependencies = [
  "ed25519-dalek",
  "gio",
  "glob",
+ "gtk",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

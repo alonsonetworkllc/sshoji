@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use crate::domains::{
     hosts::{private, selection::literal_path, types::Status as ConfigStatus, use_cases::read},
     keys::{
@@ -10,16 +10,16 @@ use crate::domains::{
     },
 };
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
 mod tests;
 
 #[derive(Default)]
 pub struct Reviews {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pending: std::sync::Mutex<Option<(String, Review)>>,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 struct Review {
     path: PathBuf,
     revision: String,
@@ -28,7 +28,7 @@ struct Review {
     fingerprint: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 impl Review {
     fn prepare(home: &Path, label: &str, revision: &str) -> Result<Self, &'static str> {
         use sha2::{Digest, Sha256};
@@ -103,6 +103,7 @@ impl Review {
         })
     }
 
+    #[cfg(target_os = "macos")]
     fn check_reference(&self, url: &objc2_foundation::NSURL) -> Result<(), &'static str> {
         use std::os::unix::fs::MetadataExt;
 
@@ -125,9 +126,25 @@ impl Review {
         }
         Ok(())
     }
+
+    #[cfg(target_os = "macos")]
+    fn discard(&self, home: &Path) -> Result<(), &'static str> {
+        let url = objc2_foundation::NSURL::from_file_path(&self.path)
+            .and_then(|url| url.fileReferenceURL())
+            .ok_or("changed")?;
+        self.verify(home)?;
+        self.check_reference(&url)?;
+        crate::clients::trash::put_url(&url)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn discard(&self, home: &Path) -> Result<(), &'static str> {
+        self.verify(home)?;
+        crate::clients::trash::put(&self.path)
+    }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 impl Reviews {
     pub fn preview(
         &self,
@@ -148,24 +165,17 @@ impl Reviews {
     }
 
     pub fn execute(&self, home: &Path, id: &str) -> Result<PathBuf, &'static str> {
-        use objc2_foundation::NSURL;
-
         let mut pending = self.pending.lock().map_err(|_| "failed")?;
         if pending.as_ref().is_none_or(|(token, _)| token != id) {
             return Err("changed");
         }
         let (_, review) = pending.take().ok_or("changed")?;
-        let url = NSURL::from_file_path(&review.path)
-            .and_then(|url| url.fileReferenceURL())
-            .ok_or("changed")?;
-        review.verify(home)?;
-        review.check_reference(&url)?;
-        crate::clients::trash::put_url(&url)?;
+        review.discard(home)?;
         Ok(review.path)
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 impl Reviews {
     pub fn preview(
         &self,

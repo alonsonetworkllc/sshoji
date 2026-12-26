@@ -1,4 +1,5 @@
-import type { en } from './en';
+import { apple } from '@/core/platform';
+import { en } from './en';
 
 export const es: typeof en = {
     title: 'Ajustes',
@@ -7,7 +8,7 @@ export const es: typeof en = {
     themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
     terminal: 'Terminal',
     terminalHelp: 'Conectar abre tus hosts en esta aplicación.',
-    noTerminals: 'No se encontró ninguna terminal compatible. Instala Warp o iTerm y vuelve a abrir Ajustes.',
+    noTerminals: `No se encontró ninguna terminal compatible. Instala ${apple ? 'Warp o iTerm' : 'GNOME Terminal o Konsole'} y vuelve a abrir Ajustes.`,
     failed: 'No se pudieron leer o guardar tus ajustes. Inténtalo de nuevo.',
-    terminals: { warp: 'Warp', iterm: 'iTerm', terminal: 'Terminal' },
+    terminals: { ...en.terminals, system: 'Predeterminada del sistema', gnomeConsole: 'Consola de GNOME' },
 };

@@ -104,6 +104,17 @@ pub enum Terminal {
     Iterm,
     #[serde(rename = "terminal")]
     Apple,
+    /// The one that `x-terminal-emulator` opens, chosen in the Linux system's own settings.
+    System,
+    GnomeTerminal,
+    GnomeConsole,
+    Ptyxis,
+    Konsole,
+    Ghostty,
+    Kitty,
+    Alacritty,
+    Wezterm,
+    Xterm,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

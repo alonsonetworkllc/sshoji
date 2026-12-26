@@ -24,7 +24,7 @@ export const en = {
         invalidName: 'Choose another file name.',
         invalidComment: 'Use a single line of plain text, up to 1,024 bytes.',
         unsafe: 'Cannot safely write to ~/.ssh. Check its permissions.',
-        unavailable: 'Key generation is available on macOS only.',
+        unavailable: 'Key generation is available on macOS and Linux only.',
         failed: 'Could not generate the key pair.',
         pending: 'Generating…',
         success: 'Key pair created',

@@ -68,7 +68,7 @@ export function FileMenu({
                     disabled={paths.length > 1}
                     onSelect={() => void show()}
                 >
-                    {t('files.showInFinder')}
+                    {t('files.showInFolder')}
                 </ContextMenuItem>
             )}
             <ContextMenuItem icon={<Copy aria-hidden="true" />} onSelect={() => void copyPaths()}>

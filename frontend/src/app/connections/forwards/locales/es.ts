@@ -1,28 +1,29 @@
+import { apple } from '@/core/platform';
 import type { en } from './en';
+
+const computer = apple ? 'Mac' : 'ordenador';
 
 export const es: typeof en = {
     title: 'Reenvíos de puertos',
     add: 'Añadir reenvío de puerto',
-    addHint: 'Acceder a un puerto del servidor desde este Mac',
+    addHint: `Acceder a un puerto del servidor desde este ${computer}`,
     edit: 'Editar reenvío del puerto {port}',
     remove: 'Quitar reenvío del puerto {port}',
     removeHint: 'Eliminar este reenvío guardado para que otro host pueda usar el puerto',
     toggle: 'Reenvío del puerto {port}',
-    start: 'Abrir este puerto en este Mac',
-    stop: 'Cerrar este puerto en este Mac',
+    start: `Abrir este puerto en este ${computer}`,
+    stop: `Cerrar este puerto en este ${computer}`,
     starting: 'Iniciando…',
     running: 'Reenvío de puerto activo',
-    here: 'En este Mac',
-    hereOpen: 'En este Mac, abierto a otros dispositivos',
+    here: `En este ${computer}`,
+    hereOpen: `En este ${computer}, abierto a otros dispositivos`,
     there: 'Desde el servidor',
-    listenPort: 'Puerto en este Mac',
+    listenPort: `Puerto en este ${computer}`,
     targetHost: 'Host al que se conecta el servidor',
-    targetHostHelp:
-        'Tu Mac nunca contacta con este host. Usa localhost para el propio servidor, o cualquier host al que el servidor pueda acceder, como pg.private.corp.',
+    targetHostHelp: `Tu ${computer} nunca contacta con este host. Usa localhost para el propio servidor, o cualquier host al que el servidor pueda acceder, como pg.private.corp.`,
     targetPort: 'Puerto en ese host',
     openToNetwork: 'Permitir que otros dispositivos se conecten',
-    openToNetworkHelp:
-        'Escucha en 0.0.0.0 y no solo en localhost, así que cualquiera que pueda acceder a este Mac por la red puede usar este puerto.',
+    openToNetworkHelp: `Escucha en 0.0.0.0 y no solo en localhost, así que cualquiera que pueda acceder a este ${computer} por la red puede usar este puerto.`,
     label: 'Etiqueta',
     save: 'Guardar reenvío',
     test: 'Probar reenvío del puerto {port}',
@@ -47,7 +48,7 @@ export const es: typeof en = {
     taken: 'El puerto {port} ya está guardado en {alias}.',
     conflict: 'Este puerto ya está guardado en otro host.',
     failures: {
-        portInUse: 'Otra aplicación de este Mac está usando este puerto.',
+        portInUse: `Otra aplicación de este ${computer} está usando este puerto.`,
         authentication: 'El servidor no aceptó tu clave.',
         hostKey: 'La clave del servidor aún no es de confianza. Conéctate una vez en tu terminal para comprobarla.',
         unreachable: 'No se pudo conectar con el servidor.',

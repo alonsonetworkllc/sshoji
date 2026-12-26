@@ -1,3 +1,4 @@
+// @vitest-environment-options { "userAgent": "Macintosh" }
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';

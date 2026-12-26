@@ -49,6 +49,63 @@ fn checks_assignments_before_preview_and_again_at_confirmation() {
     assert_eq!(preview(&home, "~/.ssh/id_ed25519").err(), Some("assigned"));
 }
 
+/// GLib reads the home folder once per process, so another run of this test moves the key.
+#[cfg(target_os = "linux")]
+#[test]
+fn moves_the_key_to_the_trash_of_its_owner() {
+    const HOME: &str = "SSHUI_TEST_TRASH_HOME";
+
+    if let Some(home) = std::env::var_os(HOME) {
+        let home = PathBuf::from(home);
+        let review = preview(&home, "~/.ssh/work").unwrap();
+        let reviews = Reviews::default();
+        let token = reviews
+            .preview(
+                &home,
+                "~/.ssh/work",
+                &review.revision,
+                review.fingerprint.as_deref(),
+            )
+            .unwrap();
+        let expected = if home.join(".local").is_file() {
+            Err("failed")
+        } else {
+            Ok(home.join(".ssh/work"))
+        };
+        assert_eq!(reviews.execute(&home, &token), expected);
+        return;
+    }
+
+    let run = |home: &Path| {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "domains::keys::use_cases::trash::tests::moves_the_key_to_the_trash_of_its_owner",
+            ])
+            .envs([(HOME, home), ("HOME", home)])
+            .env_remove("XDG_DATA_HOME")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    };
+
+    let (_temp, home) = fixture();
+    let key = fs::read(home.join(".ssh/work")).unwrap();
+    run(&home);
+    assert!(!home.join(".ssh/work").exists() && home.join(".ssh/work.pub").exists());
+    let trash = home.join(".local/share/Trash");
+    assert_eq!(fs::read(trash.join("files/work")).unwrap(), key);
+    let info = fs::read_to_string(trash.join("info/work.trashinfo")).unwrap();
+    assert!(info.contains(&format!("Path={}/.ssh/work\n", home.display())));
+
+    let (_temp, home) = fixture();
+    fs::write(home.join(".local"), "").unwrap();
+    run(&home);
+    assert!(home.join(".ssh/work").exists());
+}
+
+#[cfg(target_os = "macos")]
 #[test]
 fn reference_must_still_point_to_the_reviewed_name_and_inode() {
     use objc2_foundation::NSURL;

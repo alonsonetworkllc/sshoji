@@ -1,6 +1,6 @@
 ---
 type: Domain
-description: Browse This Mac and SSH hosts side by side, copy between them, and delete, rename and create folders.
+description: Browse this computer and SSH hosts side by side, copy between them, and delete, rename and create folders.
 tags: [ssh, hosts, desktop]
 ---
 
@@ -8,15 +8,15 @@ tags: [ssh, hosts, desktop]
 
 ## What it does
 
-Files shows two folder trees side by side and copies between them. Each pane holds This Mac or a host saved in the SSH configuration. Use it to move files between this computer and a server, or between two servers, without typing a transfer command. You can also delete or rename items and create folders in either pane. Files does not edit the contents of a file, but a copy can overwrite files at the destination.
+Files shows two folder trees side by side and copies between them. Each pane holds this computer or a host saved in the SSH configuration. The interface says **This Mac** on macOS and **This computer** on Linux. Use it to move files between this computer and a server, or between two servers, without typing a transfer command. You can also delete or rename items and create folders in either pane. Files does not edit the contents of a file, but a copy can overwrite files at the destination.
 
 ## How it works
 
-The first time you open **Files**, the left pane opens the home folder on This Mac and the right pane asks for a host. Each pane offers This Mac and every host block with a single literal alias, except the place in the other pane. Two aliases for the same server count as different places.
+The first time you open **Files**, the left pane opens the home folder on this computer and the right pane asks for a host. Each pane offers this computer and every host block with a single literal alias, except the place in the other pane. Two aliases for the same server count as different places.
 
 Opening a host uses the same planning, server key check and authentication as a connection test, but keeps the session and starts SFTP on it. It runs no shell command. If more than one key is assigned, the pane asks which one to use. **Try again** and **Reconnect** keep that key, and **Choose another key** asks again. Rust gives the window a location ID and holds the session itself. Changing the place closes the old location, and a running copy keeps its own reference until it finishes.
 
-A folder's contents load when you expand it or open it as the top of the pane. **Reload** rereads the folders already loaded. Drag selected items to the other pane, or use the copy button below the tree. Dropping on a folder row copies into that folder. Dropping elsewhere copies into the folder the pane shows. Right-click a row to copy it or its path, or empty space for the open folder. This Mac also offers **Show in Finder**.
+A folder's contents load when you expand it or open it as the top of the pane. **Reload** rereads the folders already loaded. Drag selected items to the other pane, or use the copy button below the tree. Dropping on a folder row copies into that folder. Dropping elsewhere copies into the folder the pane shows. Right-click a row to copy it or its path, or empty space for the open folder. This computer also offers **Show in Finder**, or **Show in folder** on Linux. Linux asks the file manager to select the item, and opens its folder if no file manager can.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
     %% source: src-tauri/src/domains/files/use_cases/copy/plan.rs
     accTitle: Copy items to the other pane
     accDescr: Rust checks for taken names and changes to the SSH folder here before it writes. The user answers once for the whole copy.
-    A["copy_items reads both sides"] --> B{"Are names taken, or would ~/.ssh on this Mac change?"}
+    A["copy_items reads both sides"] --> B{"Are names taken, or would ~/.ssh on this computer change?"}
     B -->|No| E["Write each file to a hidden temporary name"]
     B -->|Yes| C["Return the question without writing"]
     C --> D{"CopyQuestion"}
@@ -49,7 +49,7 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 
 The three actions are in the context menu and in the buttons below the tree.
 
-| Action | On This Mac | On a host |
+| Action | On this computer | On a host |
 |---|---|---|
 | **Move to Trash** or **Delete** | Asks, then moves each selected item to the Trash whole | Asks, then deletes the items and everything in them for good |
 | **Rename** | Changes the name of one item in its folder | Same |
@@ -57,7 +57,7 @@ The three actions are in the context menu and in the buttons below the tree.
 
 The question before a deletion lists the full path of every selected item. On a host, the bar at the bottom shows how many items are gone and can stop the deletion. The result says how many were deleted, names the selected items that are still there and gives the first reason. A selected item that is already gone is skipped without an error. Afterwards the pane reads its folders again.
 
-Rust does nothing on a request that is not confirmed when it is a deletion, or when it changes `~/.ssh` on This Mac.
+Rust does nothing on a request that is not confirmed when it is a deletion, or when it changes `~/.ssh` on this computer.
 
 ## Where it lives
 
@@ -67,10 +67,10 @@ Rust does nothing on a request that is not confirmed when it is a deletion, or w
 | [`frontend/src/app/files/components/`](../../frontend/src/app/files/components) | Show the panes, folder trees, place picker, context menu, progress, the questions before a copy or deletion, and the name dialog. |
 | [`frontend/src/app/files/file-types.ts`](../../frontend/src/app/files/file-types.ts) | Pick an icon for a file from its name or ending, using Material Icon Theme. |
 | [`frontend/src/app/files/drag.ts`](../../frontend/src/app/files/drag.ts) | Carry selected items from one pane to the other. |
-| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, show in Finder, copy, delete, rename, create a folder, cancel and close. |
-| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders, show items in Finder, run copies and deletions, rename items and create folders. |
-| [`src-tauri/src/domains/files/use_cases/copy/plan.rs`](../../src-tauri/src/domains/files/use_cases/copy/plan.rs) | Find name conflicts and changes to `~/.ssh` on This Mac, and refuse impossible copies, before anything is written. |
-| [`src-tauri/src/domains/files/guard.rs`](../../src-tauri/src/domains/files/guard.rs) | Check names, refuse the home folder and those above it, and notice changes to `~/.ssh` on This Mac. |
+| [`src-tauri/src/apps/desktop/commands/files.rs`](../../src-tauri/src/apps/desktop/commands/files.rs) | Expose the commands to open, list, show in the folder, copy, delete, rename, create a folder, cancel and close. |
+| [`src-tauri/src/domains/files/use_cases/`](../../src-tauri/src/domains/files/use_cases) | Open locations, list folders, show items in their folder, run copies and deletions, rename items and create folders. |
+| [`src-tauri/src/domains/files/use_cases/copy/plan.rs`](../../src-tauri/src/domains/files/use_cases/copy/plan.rs) | Find name conflicts and changes to `~/.ssh` on this computer, and refuse impossible copies, before anything is written. |
+| [`src-tauri/src/domains/files/guard.rs`](../../src-tauri/src/domains/files/guard.rs) | Check names, refuse the home folder and those above it, and notice changes to `~/.ssh` on this computer. |
 | [`src-tauri/src/domains/files/copies.rs`](../../src-tauri/src/domains/files/copies.rs) | Track running work, so it can be stopped and a deletion or rename does not meet a copy in the same place. |
 | [`src-tauri/src/clients/trash.rs`](../../src-tauri/src/clients/trash.rs) | Move an item to the Trash of macOS or Linux. |
 | [`src-tauri/src/domains/files/disk/`](../../src-tauri/src/domains/files/disk) | Give local and SFTP file systems one interface. |
@@ -80,7 +80,7 @@ Rust does nothing on a request that is not confirmed when it is a deletion, or w
 
 ## Constraints
 
-- **A copy into `~/.ssh` on This Mac only warns.** The check covers the folder, anything inside it, a link to it and an item that would merge into it. A link elsewhere inside the copied items is not checked. A host's `~/.ssh` gets no warning. After **Replace**, a copy can overwrite any file in a folder the account can write to, even a read-only one, including `config`, `known_hosts`, `authorized_keys` and private keys. Files makes no backup, shows no diff and does not validate keys or their permissions. A private key copied from a file that others can read keeps those permission bits.
+- **A copy into `~/.ssh` on this computer only warns.** The check covers the folder, anything inside it, a link to it and an item that would merge into it. A link elsewhere inside the copied items is not checked. A host's `~/.ssh` gets no warning. After **Replace**, a copy can overwrite any file in a folder the account can write to, even a read-only one, including `config`, `known_hosts`, `authorized_keys` and private keys. Files makes no backup, shows no diff and does not validate keys or their permissions. A private key copied from a file that others can read keeps those permission bits.
 - The question lists only the top-level names. Replacing a folder overwrites matching files inside it without naming them.
 - A file cannot replace an existing folder, or a folder an existing file. Either clash refuses the whole copy before anything is written.
 - **Replace** skips an item that would replace itself, and refuses the copy if the item and the one it replaces contain each other. Copying a folder into itself is allowed and copies what it held at the start.
@@ -92,7 +92,7 @@ Rust does nothing on a request that is not confirmed when it is a deletion, or w
 - An item that cannot go to the Trash, for example on a drive without one, stays where it is. Files never deletes it for good instead.
 - A deletion or rename is refused while a copy or another change uses the same place. Two connections use the same place when they reach the same server over the same route. A server reached both directly and through a jump server counts as two, so nothing keeps those apart. The buttons are off while the bar shows a copy or deletion.
 - A name cannot be empty, only spaces, `.` or `..`, or contain `/`. Neither a rename nor a new folder replaces an existing item. Some SFTP servers replace on rename, so an item created there at that same moment can be lost.
-- Deleting or renaming in `~/.ssh` on This Mac only warns, like a copy into it. A host's `~/.ssh` gets no warning.
+- Deleting or renaming in `~/.ssh` on this computer only warns, like a copy into it. A host's `~/.ssh` gets no warning.
 - Hosts must meet the same requirements as a connection test, including a known server key. If the server is not in `known_hosts` or its key changed, **Review server key** opens the same dialog as the test. If the key has a passphrase, the same dialog asks for it, unless a test or another pane already did. See [Connections](connections.md).
 
 ## Coupling

@@ -9,7 +9,7 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 ## Goals / Non-goals
 
 
-- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this Mac and on hosts, copy them between places, delete or rename them, and create folders. Put a public key on a server so it accepts the key.
+- **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this computer and on hosts, copy them between places, delete or rename them, and create folders. Put a public key on a server so it accepts the key.
 - **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
@@ -30,7 +30,7 @@ Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to mo
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
-In **Files**, the left pane starts in the home folder on this Mac and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the copy button below it. Dropping on a folder copies into that folder. Right-click an item to copy it or its path. On this Mac, **Show in Finder** is there too. **New folder**, **Rename** and **Delete** are in the same menu and below the list. On this Mac, **Move to Trash** takes the place of **Delete**. Deleting always asks first. Any change to `~/.ssh` on this Mac shows a warning and waits for an answer.
+In **Files**, the left pane starts in the home folder on this computer and the right pane asks for a host. Click an arrow to look inside a folder, or double-click the folder to open it on its own. Drag the selection to the other pane, or use the copy button below it. Dropping on a folder copies into that folder. Right-click an item to copy it or its path. On this computer, **Show in Finder** is there too, named **Show in folder** on Linux. **New folder**, **Rename** and **Delete** are in the same menu and below the list. On this computer, **Move to Trash** takes the place of **Delete**. Deleting always asks first. Any change to `~/.ssh` on this computer shows a warning and waits for an answer.
 
 ## Business rules
 
@@ -47,7 +47,7 @@ In **Files**, the left pane starts in the home folder on this Mac and the right 
 - The request to put a dropped key in `~/.ssh` does not say to delete the original. Copy rather than move. Moving would need explicit deletion consent and recovery behavior.
 - Groups can overlap. Restricting a machine to one group would prevent organizing by both client and environment.
 - Dragging copies and never moves, so the source stays as it was. When names are taken, ask once for the whole copy: replace, keep both or skip. Replacing a folder keeps the other files inside it.
-- A deletion on this Mac goes to the Trash, so it can be undone. SFTP has no Trash, so a deletion on a host is permanent and the question says so. If an item here cannot go to the Trash, leave it and say why rather than deleting it.
+- A deletion on this computer goes to the Trash, so it can be undone. SFTP has no Trash, so a deletion on a host is permanent and the question says so. If an item here cannot go to the Trash, leave it and say why rather than deleting it.
 - The local pane shows everything the user's account can read. A smaller boundary would block ordinary copies from external drives or project folders.
 
 ## Design
@@ -154,11 +154,11 @@ Inspect explicit, inherited, conditional and possible default identities separat
 | Generate a pair | Use a vetted local implementation, default Ed25519 | None |
 | Assign or remove a mapping | Apply the approved configuration diff | Refresh both views without deleting key files |
 
-To assign a key stored anywhere, such as a project's `.devops` folder, choose **+** under a host's **Identity files**, then **Choose a file…**. SSHUI checks the key and declares its path without copying it. On macOS, file windows show hidden files and folders.
+To assign a key stored anywhere, such as a project's `.devops` folder, choose **+** under a host's **Identity files**, then **Choose a file…**. SSHUI checks the key and declares its path without copying it. File windows show hidden files and folders.
 
 In **Keys**, choose **+** to add keys. **Generate** and **Import** put files in `~/.ssh`. **Show a key stored elsewhere…** lists one file until you quit. **Add a key folder…** saves a folder, so its keys are listed every time. Neither copies anything. Saved folders appear under **Folders** in the Keys sidebar. Click one to see only its keys, or right-click it to forget it.
 
-On macOS, you can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
+You can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
 
 If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
 
@@ -166,7 +166,7 @@ Choose **+**, then **Generate a key pair**. Enter a file name. Spaces become das
 
 Use **+** under Hosts to search for assignments. Review the diff for each host. The trash button removes only the assignment. Permission repair restricts an eligible private file to its owner (`0600`).
 
-Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. On macOS, confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. SSHUI checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
+Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. Confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. SSHUI checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
 
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
 
@@ -241,18 +241,23 @@ Open one TCP connection to the effective destination and port, then close it. Al
 ### Connect in a terminal
 
 
-Connect runs `ssh <alias>` in Warp, iTerm or Terminal, so the user's own SSH setup handles jump hosts, agents and passphrases. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. SSHUI does not follow the session. It records when Connect was last used, for sorting.
+Connect runs `ssh <alias>` in the user's terminal app, so the user's own SSH setup handles jump hosts, agents and passphrases. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. On macOS the apps are Warp, iTerm and Terminal. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script.
 
-Terminal, sort and appearance choices live in the single row of the `settings` table. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system.
+On Linux, Settings lists the supported terminals found in `PATH`. **System default** runs `x-terminal-emulator`, the program Debian and Ubuntu point at the chosen terminal, and is listed only where that program exists. SSHUI starts the program directly with the script's path as an argument, never through a shell. A Linux terminal closes when its command ends, so the script waits for Enter when `ssh` exits with 255 and the reason stays readable.
+ Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs.
+
+SSHUI does not follow the session. It records when Connect was last used, for sorting.
+
+Terminal, sort and appearance choices live in the single row of the `settings` table. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system. The table limits the terminal to known names, and SQLite cannot change that check. When a release adds a terminal, rebuild the table in the upgrade transaction and keep the row.
 
 ### Forward ports
 
 
 Run the system `ssh` for each forward rather than the connection used for tests. A forward then works for every host the user can reach from a terminal, including those with proxies. This runs the hooks and proxy commands in the user's configuration, as `ssh` in a terminal would. Never prompt: an unknown server or a locked key fails with a reason.
 
-Listen on `127.0.0.1` only, unless the user opens the forward to the network. Then listen on `0.0.0.0` as well as `127.0.0.1`, because macOS lets both be taken by different apps and local apps could otherwise reach the wrong one. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when SSHUI quits. Tie each `ssh` to a pipe that SSHUI holds, so it also ends when SSHUI crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
+Listen on `127.0.0.1` only, unless the user opens the forward to the network. Then listen on `0.0.0.0` as well as `127.0.0.1`, because macOS lets both be taken by different apps and local apps could otherwise reach the wrong one. Linux refuses that pair, so listen on `0.0.0.0` alone there. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when SSHUI quits. Tie each `ssh` to a pipe that SSHUI holds, so it also ends when SSHUI crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
 
-Test a forward with a separate `ssh -W`, which asks the server to open one connection to the target and needs no port on this Mac. Connecting to the forwarded port proves nothing, because `ssh` accepts it before the server tries the target. Only the debug output of `ssh` says whether the target answered, so read it for that and never store, log or return it.
+Test a forward with a separate `ssh -W`, which asks the server to open one connection to the target and needs no port on this computer. Connecting to the forwarded port proves nothing, because `ssh` accepts it before the server tries the target. Only the debug output of `ssh` says whether the target answered, so read it for that and never store, log or return it.
 
 Saving forwards as `LocalForward` lines was rejected. Every connection to the host would then start all of them, and a second connection would find the ports taken.
 
@@ -261,11 +266,15 @@ Saving forwards as `LocalForward` lines was rejected. Every connection to the ho
 
 Use SFTP rather than running `ls` on the host. It returns the same facts, does not depend on the remote shell and is not confused by unusual file names. Connecting follows the same rules as a connection test, so a host with unsupported configuration cannot be browsed either. If several keys are assigned, the user picks one.
 
-The webview gets an identifier for each open place, never a session or a key. A command can list a folder, show an item of this Mac in Finder, copy items between two open places, delete or rename items, create a folder, cancel a copy or deletion, or close a place. No command edits the contents of a file.
+The webview gets an identifier for each open place, never a session or a key. A command can list a folder, show an item of this computer in its folder, copy items between two open places, delete or rename items, create a folder, cancel a copy or deletion, or close a place. No command edits the contents of a file.
 
 To delete, rename or create, the webview sends the folder and the name of each item, never one free path. Rust refuses a name with a separator, `.` and `..`, and refuses to delete or rename the home folder or any folder that contains it. It also asks for the confirmation itself: a request without one changes nothing.
 
-Copies between two hosts pass through this Mac, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
+Copies between two hosts pass through this computer, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
+
+### Fit the interface to the system
+
+`frontend/src/core/platform.ts` is the only place the interface asks which system it runs on. Text, shortcuts, the list of SSH directives and startup code read it, so components need no checks of their own. macOS draws the window buttons over the page, so the sidebar leaves room for them. Linux keeps its own title bar and needs no room.
 
 A deletion or a rename does not start while a copy or another change uses the same place. A new folder can be created during a copy, because it cannot disturb one.
 
@@ -290,6 +299,6 @@ Choose targeted edits. The [OpenSSH configuration rules](https://man.openbsd.org
 ## Open decisions
 
 
-Use `choose_key_import` for a native picker. Native drops and picker selections start the same import. `import_key` resolves a conflict by session ID and optional new basename. `generate_key` takes a basename, algorithm, format, comment, passphrase and permission for an empty passphrase.
+Use `choose_key_import` for a native picker. On Linux, open the GTK dialog directly, because a desktop portal may be missing. Native drops and picker selections start the same import. `import_key` resolves a conflict by session ID and optional new basename. `generate_key` takes a basename, algorithm, format, comment, passphrase and permission for an empty passphrase.
 
-Verify private file creation on each target OS before enabling key writes there.
+Key writes work on macOS and Linux. Verify private file creation on any other OS before enabling them there.

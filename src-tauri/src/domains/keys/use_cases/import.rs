@@ -2,13 +2,13 @@ use std::path::Path;
 
 use serde::Serialize;
 
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod native;
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub use native::Imports;
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use native::Status;
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(super) use native::safe_name;
 
 #[derive(Clone, Serialize)]
@@ -20,7 +20,7 @@ pub struct ImportResult {
     fingerprint: Option<String>,
 }
 
-#[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "lowercase")]
 enum Status {
@@ -39,11 +39,11 @@ impl ImportResult {
     }
 }
 
-#[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 #[derive(Default)]
 pub struct Imports;
 
-#[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 impl Imports {
     pub fn start(&self, _: &Path, source: &Path) -> ImportResult {
         ImportResult::unavailable(source)

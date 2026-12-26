@@ -1,6 +1,10 @@
+import { apple } from '@/core/platform';
+
+const computer = apple ? 'Mac' : 'computer';
+
 export const en = {
     title: 'Files',
-    thisDevice: 'This Mac',
+    thisDevice: `This ${computer}`,
     choose: 'Choose a host',
     chooseTitle: 'Show files from',
     search: 'Search hosts',
@@ -26,7 +30,7 @@ export const en = {
     copyFrom: 'Copy the selection from {from} to {to}',
     copy: 'Copy',
     open: 'Open',
-    showInFinder: 'Show in Finder',
+    showInFolder: apple ? 'Show in Finder' : 'Show in folder',
     goTo: 'Go to {path}',
     connectWith: 'Connect with {path}',
     detail: 'Permissions, size and last change: {detail}',
@@ -60,8 +64,7 @@ export const en = {
     sshChange:
         'The files in your own ~/.ssh folder decide how you connect to your hosts. This change can stop SSH from working.',
     ssh: 'Copy into your SSH folder?',
-    sshHelp:
-        'The files in ~/.ssh on this Mac decide how you connect to your hosts. A wrong file here can stop SSH from working or let someone else in.',
+    sshHelp: `The files in ~/.ssh on this ${computer} decide how you connect to your hosts. A wrong file here can stop SSH from working or let someone else in.`,
     exists: 'Some items already exist',
     existsHelp:
         'Replacing overwrites files with the same name. Replacing a folder keeps the other files already inside it.',

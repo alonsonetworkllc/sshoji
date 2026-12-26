@@ -1,4 +1,8 @@
 import { catalog } from '@/app/hosts/directives/catalog';
+import { apple } from '@/core/platform';
+
+// Only Apple's ssh knows UseKeychain. Any other refuses a configuration that has it.
+const addable = apple ? catalog : catalog.filter((name) => name !== 'UseKeychain');
 
 const common = { hostname: true, user: true, port: true, identityfile: true };
 
@@ -36,7 +40,7 @@ export function directiveOptions(lines: { name: string }[], query: string, showH
     const filter = query.trim().toLowerCase();
     const { rows, counts } = configured(lines, { filter, showHeader });
 
-    const available = catalog.filter((name) => {
+    const available = addable.filter((name) => {
         const key = name.toLowerCase();
 
         return key.includes(filter) && !counts.has(key);

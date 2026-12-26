@@ -63,7 +63,10 @@ CREATE INDEX IF NOT EXISTS machine_forwards ON port_forward(machine_id);
 
 CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
-    terminal TEXT CHECK (terminal IN ('warp', 'iterm', 'terminal')),
+    terminal TEXT CHECK (terminal IN (
+        'warp', 'iterm', 'terminal', 'system', 'gnomeTerminal', 'gnomeConsole', 'konsole', 'ghostty', 'kitty',
+        'alacritty', 'wezterm', 'xterm', 'ptyxis'
+    )),
     host_sort TEXT NOT NULL DEFAULT 'config' CHECK (host_sort IN ('config', 'name', 'lastConnected')),
     sort_reversed INTEGER NOT NULL DEFAULT 0 CHECK (sort_reversed IN (0, 1)),
     theme TEXT NOT NULL DEFAULT 'system' CHECK (theme IN ('system', 'light', 'dark'))

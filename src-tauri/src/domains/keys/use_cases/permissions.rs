@@ -1,7 +1,7 @@
 use std::path::Path;
 
 /// Repair only the already-discovered private file, using its opened descriptor.
-#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub fn execute(path: &Path) -> Result<(), &'static str> {
     use crate::domains::keys::{
         probe,
@@ -31,7 +31,7 @@ pub fn execute(path: &Path) -> Result<(), &'static str> {
     Ok(())
 }
 
-#[cfg(not(any(target_os = "macos", all(test, target_os = "linux"))))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn execute(_: &Path) -> Result<(), &'static str> {
     Err("unavailable")
 }

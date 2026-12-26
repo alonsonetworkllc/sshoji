@@ -16,6 +16,7 @@
 
     .segments {
         display: flex;
+        flex-wrap: wrap;
         padding: var(--segment-inset);
         background: var(--segment-track);
         border-radius: var(--control);
@@ -59,8 +60,13 @@
             isolation: isolate;
             border-radius: var(--control);
             flex: 1;
-            min-width: 0;
+            // Options share one row until their names need more.
+            min-width: max-content;
             cursor: pointer;
+
+            .caption {
+                padding-inline: var(--space-2);
+            }
         }
 
         input {

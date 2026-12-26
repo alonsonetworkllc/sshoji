@@ -117,9 +117,13 @@ impl Forwards {
         let target = ssh::target(forward);
         let [local, network] =
             ["127.0.0.1", "0.0.0.0"].map(|address| format!("{address}:{port}:{target}"));
-        let mut action = vec!["-N", "-T", "-L", &local];
+        let mut action = vec!["-N", "-T"];
         // macOS lets 0.0.0.0 listen while another app holds the port on localhost. Asking for both
-        // reports that, instead of sending local apps to the other one.
+        // reports that, instead of sending local apps to the other one. Linux reports it for
+        // 0.0.0.0 alone, and would refuse the second address.
+        if !forward.open_to_network || cfg!(target_os = "macos") {
+            action.extend(["-L", &local]);
+        }
         if forward.open_to_network {
             action.extend(["-L", &network]);
         }

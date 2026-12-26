@@ -18,6 +18,27 @@ use crate::domains::{
 
 const LEFTOVER: Duration = Duration::from_secs(60);
 
+#[cfg(target_os = "macos")]
+fn command(alias: &str) -> String {
+    format!("exec ssh -- '{alias}'\n")
+}
+
+/// Linux terminals close with their command. ssh ends with 255 when it could not connect, so the
+/// window stays until the user has read why.
+#[cfg(not(target_os = "macos"))]
+fn command(alias: &str) -> String {
+    format!(
+        "ssh -- '{alias}'
+[ $? -eq 255 ] || exit 0
+case \"${{LC_ALL:-${{LC_MESSAGES:-$LANG}}}}\" in
+    es*) printf '\\nPresiona Entrar para cerrar esta ventana. ' ;;
+    *) printf '\\nPress Enter to close this window. ' ;;
+esac
+read -r _
+"
+    )
+}
+
 /// Hands an SSH session for one machine to the user's terminal, then records when.
 pub fn execute(
     data: &Path,
@@ -61,10 +82,10 @@ pub(in crate::domains::terminals) fn write(folder: &Path, alias: &str) -> io::Re
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o700);
-    let alias = alias.replace('\'', r"'\''");
+    let command = command(&alias.replace('\'', r"'\''"));
     let written = options
         .open(&path)?
-        .write_all(format!("#!/bin/sh\nrm -f -- \"$0\"\nexec ssh -- '{alias}'\n").as_bytes());
+        .write_all(format!("#!/bin/sh\nrm -f -- \"$0\"\n{command}").as_bytes());
     if written.is_err() {
         let _ = fs::remove_file(&path);
     }
