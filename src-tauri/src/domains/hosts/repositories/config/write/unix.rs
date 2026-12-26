@@ -15,6 +15,7 @@ use uuid::Uuid;
 use super::super::{BYTE_LIMIT, Directory, FileId, decode};
 use super::EditError::{BackupUnavailable, Stale, Unsafe, WriteFailed};
 use super::{EditError, Source};
+use crate::domains::Locked;
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) mod private;
@@ -287,12 +288,14 @@ pub fn replace(
     let root = open_home(home)?;
     let name = source.path.file_name().ok_or(Unsafe)?;
     let dir = target(&root, source, true)?.ok_or(Stale)?;
-    let original = named_file(&dir, name, source.id, &source.text, false)?;
-    let mut backup = if let Some(file) = &original {
-        file.try_lock().map_err(|error| match error {
+    let original = named_file(&dir, name, source.id, &source.text, false)?
+        .map(Locked::new)
+        .transpose()
+        .map_err(|error| match error {
             TryLockError::WouldBlock => Stale,
             TryLockError::Error(_) => WriteFailed,
         })?;
+    let mut backup = if let Some(file) = &original {
         verify_bytes(file, &source.text)?;
         let copies = backups(&root, true)?.ok_or(WriteFailed)?;
         let copies = child(&copies, &folder, true, true)?.ok_or(WriteFailed)?;
