@@ -27,6 +27,15 @@ impl Loopback {
         let host_key = home.join("host_key");
         let client_key = ssh.join("client_key");
         key(&host_key);
+        let other_host_key = home.join("other_host_key");
+        assert!(
+            Command::new("ssh-keygen")
+                .args(["-q", "-t", "ecdsa", "-N", "", "-f"])
+                .arg(&other_host_key)
+                .status()
+                .unwrap()
+                .success()
+        );
         key(&client_key);
         let authorized = home.join("authorized_keys");
         fs::copy(client_key.with_extension("pub"), &authorized).unwrap();
@@ -35,7 +44,7 @@ impl Loopback {
         drop(listener);
         let user = std::env::var("USER").unwrap();
         let config = home.join("sshd_config");
-        fs::write(&config, format!("Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nAllowTcpForwarding local\nAllowAgentForwarding no\nAllowStreamLocalForwarding no\nLogLevel ERROR\n", host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
+        fs::write(&config, format!("Port {port}\nListenAddress 127.0.0.1\nHostKey {}\nHostKey {}\nPidFile {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin yes\nPermitUserRC no\nMaxSessions {sessions}\nSubsystem sftp internal-sftp -d {}\nAllowTcpForwarding local\nAllowAgentForwarding no\nAllowStreamLocalForwarding no\nLogLevel ERROR\n", host_key.display(), other_host_key.display(), home.join("sshd.pid").display(), authorized.display(), remote.display())).unwrap();
         let server = Command::new("/usr/sbin/sshd")
             .args(["-D", "-e", "-f"])
             .arg(config)

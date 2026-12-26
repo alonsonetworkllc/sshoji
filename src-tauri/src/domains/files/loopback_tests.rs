@@ -89,7 +89,7 @@ fn refuses_a_host_like_the_connection_test() {
     let outcome = open(revision.clone());
     assert!(matches!(outcome, Outcome::Unsupported), "{outcome:?}");
     fs::remove_file(server.home.join(".ssh/known_hosts")).unwrap();
-    assert!(matches!(open(revision), Outcome::MissingKnownHosts));
+    assert!(matches!(open(revision), Outcome::UnknownHost(_)));
 }
 
 #[test]

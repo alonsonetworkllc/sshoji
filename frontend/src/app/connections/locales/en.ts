@@ -40,10 +40,24 @@ export const en = {
     identityUnavailable: 'The identity file could not be read safely.',
     identityUnprotected: 'The identity file is not sufficiently protected.',
     identityUnsupported: 'The identity must be an available, unlocked private key in a supported format.',
-    missingKnownHosts: 'The known_hosts file is missing. Connect once with ssh to trust this server.',
+    missingSshFolder: 'There is no ~/.ssh folder yet. Save this host, then test it.',
     unreachable: 'The server could not be reached.',
     timeout: 'The connection timed out.',
     hostKey: 'The server key could not be verified using known_hosts.',
+    unknownHost: 'This server is not in known_hosts yet. Test again to review its key.',
+    changedHostKey:
+        'known_hosts has a different key for this server. Do not connect until you know why the key changed.',
+    trust: {
+        title: 'Trust this server?',
+        confirm: 'Trust server',
+        explain: 'This server is not in known_hosts yet. Check that its fingerprint is the one its owner gave you.',
+        effect: 'Trusting it adds this key to ~/.ssh/known_hosts.',
+        errors: {
+            expired: 'The server has since shown another key. Close this and try again.',
+            changed: 'known_hosts now has a different key for this server. Nothing was added.',
+            failed: 'Could not add the key to known_hosts. Nothing was trusted.',
+        },
+    },
     authentication: 'The server did not accept the key.',
     failed: 'Could not connect.',
 };

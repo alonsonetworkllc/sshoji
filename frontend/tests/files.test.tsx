@@ -346,6 +346,42 @@ it('lets the user choose which of several keys to connect with', async () => {
     ]);
 });
 
+it('trusts a new server and then opens it', async () => {
+    const unknownHost = { address: 'web', algorithm: 'ssh-ed25519', fingerprint: 'SHA256:abc' };
+    let known = false;
+
+    mockIPC((command, args) => {
+        const { place, path, fingerprint } = JSON.parse(JSON.stringify(args ?? {}));
+
+        if (command === 'list_folder') return { path, entries: [] };
+
+        if (place?.kind === 'local') return { id: 'mac', home: '/Users/me' };
+
+        if (command === 'trust_server') {
+            known = fingerprint === 'SHA256:abc';
+
+            return null;
+        }
+
+        return known ? { id: 'web', home: '/home/web' } : Promise.reject({ unknownHost });
+    });
+
+    render(
+        <Providers>
+            <Files report={report} mappings={new Map()} workspace={null} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a host' }));
+    await user.click(screen.getByRole('button', { name: 'web' }));
+    await user.click(await screen.findByRole('button', { name: 'Review server key' }));
+    expect(await screen.findByText('SHA256:abc')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Trust server' }));
+    expect(await screen.findByRole('tree', { name: 'Files on web' })).toBeDefined();
+});
+
 it('leaves out items inside a chosen folder, and formats paths and sizes', () => {
     expect(outermost(['/a', '/a/b', '/ab'])).toEqual(['/a', '/ab']);
     expect(pathSteps('/home/web').map(({ path }) => path)).toEqual(['/', '/home', '/home/web']);

@@ -1,4 +1,5 @@
 use super::fixture::{Loopback, key};
+use super::use_cases::trust_server::{self, Offers};
 use super::*;
 use std::fs;
 use std::net::TcpListener;
@@ -24,7 +25,7 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
     fs::write(&known_hosts, format!("127.0.0.1 {public}")).unwrap();
     assert!(matches!(
         execute(&home, &report.revision, 0, None),
-        Outcome::HostKey
+        Outcome::UnknownHost(_)
     ));
     fs::remove_file(&known_hosts).unwrap();
     std::os::unix::fs::symlink(host_key.with_extension("pub"), &known_hosts).unwrap();
@@ -199,7 +200,7 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
     .unwrap();
     assert!(matches!(
         execute(&home, &report.revision, 0, None),
-        Outcome::HostKey
+        Outcome::ChangedHostKey
     ));
     fs::write(
         ssh.join("known_hosts"),
@@ -211,4 +212,70 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
         execute(&home, &report.revision, 0, None),
         Outcome::Authentication
     ));
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn trusts_the_key_an_unknown_server_presented() {
+    let server = Loopback::start(0);
+    let known_hosts = server.home.join(".ssh/known_hosts");
+    let address = format!("[127.0.0.1]:{}", server.port);
+    let revision = read::execute(&server.home).revision;
+    fs::remove_file(&known_hosts).unwrap();
+
+    let offers = Offers::default();
+    let outcome = execute(&server.home, &revision, 0, None);
+    offers.remember(&outcome);
+    let Outcome::UnknownHost(offer) = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert_eq!(offer.address, address);
+    let listed = Command::new("ssh-keygen")
+        .arg("-lf")
+        .arg(server.home.join("host_key.pub"))
+        .output()
+        .unwrap();
+    let listed = String::from_utf8(listed.stdout).unwrap();
+    assert!(
+        listed.contains(&format!(" {} ", offer.fingerprint)),
+        "{listed}"
+    );
+    assert!(!known_hosts.exists());
+
+    trust_server::execute(&offers, &server.home, &address, &offer.fingerprint).unwrap();
+    let result = execute(&server.home, &revision, 0, None);
+    assert!(matches!(result, Outcome::Success), "{result:?}");
+    // OpenSSH must find the entry too.
+    assert!(
+        Command::new("ssh-keygen")
+            .args(["-F", &address, "-f"])
+            .arg(&known_hosts)
+            .status()
+            .unwrap()
+            .success()
+    );
+}
+
+#[test]
+#[ignore = "requires local sshd and ssh-keygen"]
+fn asks_the_server_for_the_key_type_already_saved() {
+    let server = Loopback::start(0);
+    let known_hosts = server.home.join(".ssh/known_hosts");
+    let address = format!("[127.0.0.1]:{}", server.port);
+    let revision = read::execute(&server.home).revision;
+    let saved = fs::read_to_string(server.home.join("other_host_key.pub")).unwrap();
+    fs::write(&known_hosts, format!("{address} {saved}")).unwrap();
+    let result = execute(&server.home, &revision, 0, None);
+    assert!(matches!(result, Outcome::Success), "{result:?}");
+
+    assert!(
+        Command::new("ssh-keygen")
+            .args(["-q", "-H", "-f"])
+            .arg(&known_hosts)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let result = execute(&server.home, &revision, 0, None);
+    assert!(matches!(result, Outcome::Success), "{result:?}");
 }

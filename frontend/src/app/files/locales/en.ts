@@ -11,6 +11,8 @@ export const en = {
     empty: 'Choose a host to see its files here, then drag files between the two sides to copy them.',
     connecting: 'Connecting to {place}…',
     retry: 'Try again',
+    unknownHost: 'This server is not in known_hosts yet.',
+    reviewKey: 'Review server key',
     reconnect: 'Reconnect',
     disconnected: 'The connection to {place} was lost.',
     chooseKey: 'This host has several keys. Choose the one to connect with.',

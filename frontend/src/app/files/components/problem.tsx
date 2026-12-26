@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import * as m from 'motion/react-m';
+import { TrustDialog } from '@/app/connections/components/trust-dialog';
 import type { Outcome } from '@/app/connections/types';
 import { useOutcomeMessage } from '@/app/connections/use-outcome-message';
 import type { Pane, Place } from '@/app/files/use-pane';
@@ -24,6 +26,7 @@ export function PaneProblem({ pane: { open }, problem, place, report, mappings }
     const { t } = useLocalize();
     const describe = useOutcomeMessage();
     const nameOf = usePlaceName();
+    const [reviewing, setReviewing] = useState(false);
 
     if (problem === 'multipleIdentities') {
         const block = report?.blocks.find(({ aliases }) => aliases.length === 1 && aliases[0] === place.alias);
@@ -41,6 +44,27 @@ export function PaneProblem({ pane: { open }, problem, place, report, mappings }
                         </m.button>
                     </Hint>
                 ))}
+            </div>
+        );
+    }
+
+    if (typeof problem === 'object' && 'unknownHost' in problem) {
+        return (
+            <div className="pane-message">
+                <Callout error>{t('files.unknownHost')}</Callout>
+                <m.button type="button" onClick={() => setReviewing(true)} {...press}>
+                    {t('files.reviewKey')}
+                </m.button>
+                <m.button type="button" onClick={() => void open(place)} {...press}>
+                    {t('files.retry')}
+                </m.button>
+                {reviewing && (
+                    <TrustDialog
+                        server={problem.unknownHost}
+                        close={() => setReviewing(false)}
+                        trusted={() => void open(place)}
+                    />
+                )}
             </div>
         );
     }

@@ -21,7 +21,7 @@ function isFileError(error: unknown): error is FileError {
 function isOutcome(error: unknown): error is Outcome {
     if (typeof error === 'string') return Object.hasOwn(connections, error);
 
-    return typeof error === 'object' && error !== null && 'unsupportedDirective' in error;
+    return typeof error === 'object' && error !== null && ('unsupportedDirective' in error || 'unknownHost' in error);
 }
 
 function fileError(error: unknown): FileError {

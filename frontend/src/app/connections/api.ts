@@ -17,3 +17,7 @@ export function readForwards() {
 export function listenForForwards(receive: (statuses: ForwardStatus[]) => void) {
     return listen<ForwardStatus[]>('forwards-changed', ({ payload }) => receive(payload));
 }
+
+export function trustServer(address: string, fingerprint: string) {
+    return invoke<null>('trust_server', { address, fingerprint });
+}

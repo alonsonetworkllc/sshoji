@@ -11,6 +11,8 @@ export const es = {
     empty: 'Elige un equipo para ver aquí sus archivos y arrástralos entre los dos lados para copiarlos.',
     connecting: 'Conectando con {place}…',
     retry: 'Reintentar',
+    unknownHost: 'Este servidor aún no está en known_hosts.',
+    reviewKey: 'Revisar la clave del servidor',
     reconnect: 'Volver a conectar',
     disconnected: 'Se perdió la conexión con {place}.',
     chooseKey: 'Este equipo tiene varias claves. Elige con cuál conectarte.',

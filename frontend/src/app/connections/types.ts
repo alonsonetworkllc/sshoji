@@ -34,6 +34,13 @@ export interface ForwardStatus {
     reason: ForwardFailure | null;
 }
 
+/** The key a server presented that known_hosts does not list. */
+export interface ServerKey {
+    address: string;
+    algorithm: string;
+    fingerprint: string;
+}
+
 export type Outcome =
     | 'success'
     | 'stale'
@@ -52,10 +59,12 @@ export type Outcome =
     | 'identityUnavailable'
     | 'identityUnprotected'
     | 'identityUnsupported'
-    | 'missingKnownHosts'
+    | 'missingSshFolder'
     | 'unreachable'
     | 'timeout'
     | 'hostKey'
+    | 'changedHostKey'
     | 'authentication'
     | 'failed'
-    | { unsupportedDirective: string };
+    | { unsupportedDirective: string }
+    | { unknownHost: ServerKey };

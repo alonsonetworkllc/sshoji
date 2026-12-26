@@ -1,9 +1,13 @@
-use super::{Outcome, planner::Plan};
+use super::{
+    Outcome,
+    known_hosts::{self, ServerKey},
+    planner::Plan,
+};
 use crate::domains::keys::{
     probe,
     types::{Kind as KeyKind, Status as KeyStatus},
 };
-use ssh2::{CheckResult, KnownHostFileKind, Session};
+use ssh2::{CheckResult, Session};
 use std::net::{Shutdown, TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::sync::mpsc;
@@ -63,11 +67,7 @@ pub(crate) fn session_with_timeout(
     if entry.kind != KeyKind::Private || entry.status != KeyStatus::Available {
         return Err(Outcome::IdentityUnsupported);
     }
-    let hosts = load_hosts(home)?;
-    let hosts = std::str::from_utf8(&hosts).map_err(|_| Outcome::HostKey)?;
-    if hosts.lines().any(|line| line.trim_start().starts_with('@')) {
-        return Err(Outcome::HostKey);
-    }
+    let hosts = known_hosts::load(home)?;
     let deadline = Instant::now() + timeout;
     let stream = dial(&plan.host, plan.port, deadline)?;
     let watchdog = stream.try_clone().map_err(|_| Outcome::Unreachable)?;
@@ -83,6 +83,8 @@ pub(crate) fn session_with_timeout(
     });
     let result = (|| {
         let mut session = Session::new().map_err(|_| Outcome::Unsupported)?;
+        let address = known_hosts::address(&plan.host, plan.port);
+        known_hosts::prefer_saved(&session, &hosts, &address)?;
         session.set_tcp_stream(stream);
         session.set_timeout(timeout.as_millis().min(u32::MAX as u128) as u32);
         session.handshake().map_err(|error| match error.code() {
@@ -90,25 +92,14 @@ pub(crate) fn session_with_timeout(
             _ => Outcome::Unreachable,
         })?;
         let (host_key, _) = session.host_key().ok_or(Outcome::HostKey)?;
-        let mut known = session.known_hosts().map_err(|_| Outcome::HostKey)?;
-        for line in hosts
-            .lines()
-            .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
-        {
-            known
-                .read_str(line, KnownHostFileKind::OpenSSH)
-                .map_err(|_| Outcome::HostKey)?;
-        }
-        // check_port also trusts bare names on nonstandard ports.
-        let port_label;
-        let label = if plan.port == 22 {
-            &plan.host
-        } else {
-            port_label = format!("[{}]:{}", plan.host, plan.port);
-            &port_label
-        };
-        if !matches!(known.check(label, host_key), CheckResult::Match) {
-            return Err(Outcome::HostKey);
+        match known_hosts::check(&session, &hosts, &address, host_key)? {
+            CheckResult::Match => {}
+            CheckResult::Mismatch => return Err(Outcome::ChangedHostKey),
+            CheckResult::NotFound => {
+                return Err(ServerKey::new(address, host_key)
+                    .map_or(Outcome::HostKey, Outcome::UnknownHost));
+            }
+            CheckResult::Failure => return Err(Outcome::HostKey),
         }
         session
             .userauth_pubkey_memory(&plan.user, None, key, None)
@@ -133,7 +124,7 @@ pub(crate) fn session_with_timeout(
 }
 
 #[cfg(unix)]
-fn protected(file: &std::fs::File, forbidden: u32) -> bool {
+pub(super) fn protected(file: &std::fs::File, forbidden: u32) -> bool {
     use std::os::unix::fs::MetadataExt;
 
     let Ok(meta) = file.metadata() else {
@@ -150,67 +141,6 @@ fn protected(file: &std::fs::File, forbidden: u32) -> bool {
 }
 
 #[cfg(not(unix))]
-fn protected(_: &std::fs::File, _: u32) -> bool {
+pub(super) fn protected(_: &std::fs::File, _: u32) -> bool {
     false
-}
-
-#[cfg(unix)]
-pub(super) fn load_hosts(home: &Path) -> Result<Vec<u8>, Outcome> {
-    use rustix::fs::{Mode, OFlags, open, openat};
-    use std::io::Read;
-    use std::os::unix::fs::MetadataExt;
-    use std::path::Component;
-
-    const MAX_BYTES: u64 = 256 * 1024;
-    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
-    if !home.is_absolute() {
-        return Err(Outcome::HostKey);
-    }
-    let mut dir = std::fs::File::from(
-        open("/", flags | OFlags::DIRECTORY, Mode::empty()).map_err(|_| Outcome::HostKey)?,
-    );
-    for component in home.components() {
-        match component {
-            Component::RootDir => {}
-            Component::Normal(name) => {
-                dir = openat(&dir, name, flags | OFlags::DIRECTORY, Mode::empty())
-                    .map_err(|_| Outcome::HostKey)?
-                    .into();
-            }
-            _ => return Err(Outcome::HostKey),
-        }
-    }
-    let dir: std::fs::File = openat(&dir, ".ssh", flags | OFlags::DIRECTORY, Mode::empty())
-        .map_err(|_| Outcome::HostKey)?
-        .into();
-    if !protected(&dir, 0o022) {
-        return Err(Outcome::HostKey);
-    }
-    let file: std::fs::File = openat(&dir, "known_hosts", flags | OFlags::NOCTTY, Mode::empty())
-        .map_err(|error| {
-            if error == rustix::io::Errno::NOENT {
-                Outcome::MissingKnownHosts
-            } else {
-                Outcome::HostKey
-            }
-        })?
-        .into();
-    let meta = file.metadata().map_err(|_| Outcome::HostKey)?;
-    if !meta.is_file() || meta.nlink() != 1 || meta.len() > MAX_BYTES || !protected(&file, 0o022) {
-        return Err(Outcome::HostKey);
-    }
-    let mut bytes = Vec::with_capacity(meta.len() as usize);
-    (&file)
-        .take(MAX_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Outcome::HostKey)?;
-    if bytes.len() as u64 > MAX_BYTES || !protected(&dir, 0o022) || !protected(&file, 0o022) {
-        return Err(Outcome::HostKey);
-    }
-    Ok(bytes)
-}
-
-#[cfg(not(unix))]
-fn load_hosts(_: &Path) -> Result<Vec<u8>, Outcome> {
-    Err(Outcome::HostKey)
 }

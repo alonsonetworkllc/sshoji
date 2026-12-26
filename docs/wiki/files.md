@@ -70,7 +70,7 @@ Copies between two hosts pass through this computer. Closing the app stops runni
 - Links are copied as links. Devices, sockets and other special files are skipped and counted. Permission bits and modified times carry over, but setuid, setgid and sticky bits do not. A folder that already exists keeps its own permissions.
 - Replacing a remote file takes two renames. If the connection drops between them, the original name can be missing, with the old contents left under a hidden name beside it. A dropped connection can also leave a partial hidden file.
 - Canceling keeps items that were already copied. A request that goes unanswered for 30 seconds closes the location. **Reconnect** returns the pane to the same folder.
-- Hosts must meet the same requirements as a connection test, including a known server key and an unlocked private key. See [Connections](connections.md).
+- Hosts must meet the same requirements as a connection test, including a known server key and an unlocked private key. For a server that is not in `known_hosts`, **Review server key** opens the same trust dialog. See [Connections](connections.md).
 
 ## Coupling
 

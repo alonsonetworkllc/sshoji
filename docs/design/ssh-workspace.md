@@ -170,7 +170,9 @@ Test the saved configuration, or the unsaved draft while a host is being edited.
 
 Keep connection planning and establishing an authenticated session separate from the action that uses it. Files reuses these checks without putting private keys or a general SSH client in the webview. Reject unsupported configuration rather than executing hooks or guessing which target to contact.
 
-Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials or add a server to `known_hosts`.
+Choose a single literal alias with a configured user and one assigned, unlocked private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. The planner accepts keepalive settings but rejects conditional rules, hooks and proxies. SSHUI will not prompt for credentials.
+
+When `known_hosts` has no entry for the server, stop before authentication and show its address, key type and SHA-256 fingerprint. **Trust server** appends that key to `known_hosts` and tests again. Rust remembers the last key each address presented and accepts only that one, so the webview cannot supply a key. Read `known_hosts` again before writing. Never add a key without asking. If the file holds another key for the address, refuse with no way to continue. Ask the server for a key type already saved for it, so a server with several keys is not reported as changed. Also refuse when a name pattern could apply, because the SSH library does not evaluate patterns.
 
 A test has a ten-second network deadline. Trust must match the exact destination, including a nonstandard port. Unsafe configuration files, unsupported trust markers and unprotected credentials stop the test before authentication.
 

@@ -1,5 +1,5 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TestConnection } from '@/app/connections/template';
@@ -120,18 +120,84 @@ it('provides specific English and Spanish guidance for common refusals', () => {
     expect(es.missingUser).toContain('usuario');
     expect(en.multipleIdentities).toContain('Keys');
     expect(es.multipleIdentities).toContain('Claves');
-    expect(en.missingKnownHosts).toContain('known_hosts');
-    expect(es.missingKnownHosts).toContain('known_hosts');
 });
 
-it('reports host key failure without offering to trust it', async () => {
-    mockIPC(() => 'hostKey');
+it.each([
+    ['hostKey', en.hostKey],
+    ['changedHostKey', en.changedHostKey],
+])('never offers to trust a server after %s', async (outcome, message) => {
+    mockIPC(() => outcome);
     render(
         <Providers>
             <TestConnection revision="rev" row={0} />
         </Providers>,
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Test connection' }));
-    expect(await screen.findByText('The server key could not be verified using known_hosts.')).toBeDefined();
-    expect(screen.queryByRole('button', { name: /trust/i })).toBeNull();
+    expect(await screen.findByText(message)).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+const unknownHost = { address: '[example.com]:2222', algorithm: 'ssh-ed25519', fingerprint: 'SHA256:abc' };
+
+it('trusts the key it showed and then tests again', async () => {
+    const user = userEvent.setup();
+    let known = false;
+    const invoke = vi.fn((command: string) => {
+        if (command === 'trust_server') known = true;
+        else return known ? 'success' : { unknownHost };
+    });
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByText('SHA256:abc')).toBeDefined();
+    expect(screen.getByText('[example.com]:2222')).toBeDefined();
+    expect(known).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Trust server' }));
+    expect(await screen.findByText('Connected and authenticated.')).toBeDefined();
+    expect(invoke).toHaveBeenCalledWith('trust_server', { address: '[example.com]:2222', fingerprint: 'SHA256:abc' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('asks again on the next test after the user cancels', async () => {
+    const user = userEvent.setup();
+    const invoke = vi.fn(() => ({ unknownHost: { ...unknownHost } }));
+    mockIPC(invoke);
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(invoke).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByRole('dialog', { name: 'Trust this server?' })).toBeDefined();
+});
+
+it('explains why a key was not trusted and stops offering it', async () => {
+    const user = userEvent.setup();
+    mockIPC((command) => {
+        if (command === 'trust_server') throw 'changed';
+
+        return { unknownHost };
+    });
+    render(
+        <Providers>
+            <TestConnection revision="rev" row={0} />
+        </Providers>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    await user.click(await screen.findByRole('button', { name: 'Trust server' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(en.trust.errors.changed);
+    expect(screen.queryByRole('button', { name: 'Trust server' })).toBeNull();
 });

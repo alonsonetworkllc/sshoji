@@ -12,8 +12,8 @@ pub fn execute(home: &Path, revision: &str, row: usize, path: Option<&str>) -> O
 pub fn execute_draft(home: &Path, session: &BlockSession) -> Outcome {
     match preview::draft(home, session) {
         Ok((report, row)) => connect(home, &report, &session.revision, row, None),
-        // Without ~/.ssh the config cannot be re-read, and there are no known hosts either.
-        Err(EditError::Stale) if !home.join(".ssh").exists() => Outcome::MissingKnownHosts,
+        // Without ~/.ssh the config cannot be re-read. Saving the host creates it.
+        Err(EditError::Stale) if !home.join(".ssh").exists() => Outcome::MissingSshFolder,
         Err(EditError::Stale) => Outcome::Stale,
         Err(EditError::InvalidPort) => Outcome::InvalidPort,
         Err(EditError::InvalidIdentity) => Outcome::UnresolvedIdentity,

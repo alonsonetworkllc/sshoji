@@ -1,4 +1,6 @@
+use super::known_hosts::ServerKey;
 use super::use_cases::ping;
+use super::use_cases::trust_server::{self, Offers};
 use super::*;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -123,7 +125,7 @@ fn explains_a_new_host_without_an_ssh_directory() {
     let revision = read::execute(home.path()).revision;
     assert!(matches!(
         execute_draft(home.path(), &session(&revision, None, "bob", "~/.ssh/id")),
-        Outcome::MissingKnownHosts
+        Outcome::MissingSshFolder
     ));
     assert!(!home.path().join(".ssh").exists());
 }
@@ -193,23 +195,114 @@ fn explains_planning_refusals_without_values() {
     }
 }
 
+fn presented(address: &str, seed: u8) -> Outcome {
+    let mut key = vec![0, 0, 0, 11];
+    key.extend(b"ssh-ed25519");
+    key.extend([0, 0, 0, 32]);
+    key.extend([seed; 32]);
+    Outcome::UnknownHost(ServerKey::new(address.into(), &key).unwrap())
+}
+
+fn trust(home: &std::path::Path, offers: &Offers, outcome: &Outcome) -> Result<(), TrustError> {
+    let Outcome::UnknownHost(server) = outcome else {
+        panic!("{outcome:?}");
+    };
+    trust_server::execute(offers, home, &server.address, &server.fingerprint)
+}
+
 #[test]
-fn distinguishes_missing_known_hosts_from_untrusted_files() {
-    let home = fixture("Host work\n User alice\n IdentityFile ~/.ssh/id\n");
+fn trusts_only_the_last_key_a_server_presented() {
+    let home = fixture("Host work\n");
     let root = home.path().canonicalize().unwrap();
+    let known_hosts = root.join(".ssh/known_hosts");
+    let offers = Offers::default();
+    let (first, second) = (presented("example.com", 1), presented("example.com", 2));
 
-    assert!(matches!(
-        transport::load_hosts(&root),
-        Err(Outcome::MissingKnownHosts)
-    ));
+    assert_eq!(trust(&root, &offers, &first), Err(TrustError::Expired));
+    offers.remember(&first);
+    offers.remember(&second);
+    assert_eq!(trust(&root, &offers, &first), Err(TrustError::Expired));
+    assert!(!known_hosts.exists());
 
-    let known_hosts = home.path().join(".ssh/known_hosts");
-    fs::write(&known_hosts, "").unwrap();
-    fs::set_permissions(&known_hosts, fs::Permissions::from_mode(0o666)).unwrap();
-    assert!(matches!(
-        transport::load_hosts(&root),
-        Err(Outcome::HostKey)
-    ));
+    assert_eq!(trust(&root, &offers, &second), Ok(()));
+    let mode = fs::metadata(&known_hosts).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+
+    // Another view may still offer the key that was just trusted.
+    let saved = fs::read(&known_hosts).unwrap();
+    assert_eq!(trust(&root, &offers, &second), Ok(()));
+    assert_eq!(fs::read(&known_hosts).unwrap(), saved);
+}
+
+#[test]
+fn adds_a_server_without_touching_saved_entries() {
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let known_hosts = root.join(".ssh/known_hosts");
+    let offers = Offers::default();
+    let (first, second) = (
+        presented("example.com", 1),
+        presented("[example.com]:2222", 2),
+    );
+    offers.remember(&first);
+    trust(&root, &offers, &first).unwrap();
+    // The last line may lack its newline when the file was edited by hand.
+    let saved = fs::read_to_string(&known_hosts).unwrap();
+    let saved = format!("# mine\n{}", saved.trim_end());
+    fs::write(&known_hosts, &saved).unwrap();
+
+    offers.remember(&second);
+    trust(&root, &offers, &second).unwrap();
+    let both = fs::read_to_string(&known_hosts).unwrap();
+    assert!(both.starts_with(&format!("{saved}\n[example.com]:2222 ssh-ed25519 ")));
+    assert_eq!(both.lines().count(), 3);
+
+    offers.remember(&first);
+    assert_eq!(trust(&root, &offers, &first), Ok(()));
+    let changed = presented("example.com", 3);
+    offers.remember(&changed);
+    assert_eq!(trust(&root, &offers, &changed), Err(TrustError::Changed));
+    assert_eq!(fs::read_to_string(&known_hosts).unwrap(), both);
+}
+
+#[test]
+fn refuses_to_trust_when_known_hosts_cannot_rule_out_another_key() {
+    let home = fixture("Host work\n");
+    let root = home.path().canonicalize().unwrap();
+    let known_hosts = root.join(".ssh/known_hosts");
+    let offers = Offers::default();
+    let server = presented("example.com", 1);
+    offers.remember(&server);
+    trust(&root, &offers, &server).unwrap();
+    let saved = fs::read_to_string(&known_hosts).unwrap();
+
+    let wildcard = saved.replace("example.com", "*.org");
+    let marker = format!("@revoked {saved}");
+    for (text, mode) in [(&wildcard, 0o600), (&marker, 0o600), (&saved, 0o666)] {
+        fs::write(&known_hosts, text).unwrap();
+        fs::set_permissions(&known_hosts, fs::Permissions::from_mode(mode)).unwrap();
+        let server = presented("example.net", 1);
+        offers.remember(&server);
+        assert_eq!(trust(&root, &offers, &server), Err(TrustError::Failed));
+        assert_eq!(&fs::read_to_string(&known_hosts).unwrap(), text);
+    }
+}
+
+#[test]
+fn writes_addresses_the_way_openssh_looks_them_up() {
+    assert_eq!(known_hosts::address("Example.COM", 22), "example.com");
+    assert_eq!(
+        known_hosts::address("Example.COM", 2222),
+        "[example.com]:2222"
+    );
+    let Outcome::UnknownHost(server) = presented("example.com", 1) else {
+        unreachable!();
+    };
+    assert_eq!(server.algorithm, "ssh-ed25519");
+    for address in ["a,b", "*.example.com", "a\tb", "#a", "@revoked", ""] {
+        let key = [&[0, 0, 0, 7][..], b"ssh-rsa"].concat();
+        assert!(ServerKey::new(address.into(), &key).is_none(), "{address}");
+    }
 }
 
 #[test]

@@ -4,6 +4,7 @@ use serde::Serialize;
 pub(crate) mod fixture;
 #[cfg(all(test, unix))]
 mod inheritance_tests;
+pub(crate) mod known_hosts;
 #[cfg(all(test, unix))]
 mod loopback_tests;
 pub(crate) mod planner;
@@ -42,11 +43,24 @@ pub enum Outcome {
     IdentityUnavailable,
     IdentityUnprotected,
     IdentityUnsupported,
-    MissingKnownHosts,
+    MissingSshFolder,
     Unreachable,
     Timeout,
+    /// known_hosts cannot be read safely, so it cannot confirm any server.
     HostKey,
+    UnknownHost(known_hosts::ServerKey),
+    /// known_hosts holds another key for this server.
+    ChangedHostKey,
     Authentication,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TrustError {
+    /// The address has presented another key since, or never presented this one.
+    Expired,
+    Changed,
+    Failed,
 }
 
 /// Reasons to leave a saved host alone that hold whatever the connection is for.

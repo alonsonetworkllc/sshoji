@@ -23,11 +23,13 @@ flowchart TD
     %% source: src-tauri/src/domains/connections/use_cases/test_connection.rs
     %% source: src-tauri/src/domains/connections/planner.rs
     %% source: src-tauri/src/domains/connections/transport.rs
+    %% source: src-tauri/src/domains/connections/known_hosts.rs
     A["read::execute reads the saved configuration"] --> B{"Can planner::plan resolve the host and key?"}
     B -->|No| C["Return the reason without connecting"]
     B -->|Yes| D["transport::authenticated_session checks local files and starts SSH"]
     D --> E{"Does the server key match known_hosts?"}
-    E -->|No| F["Return HostKey without authenticating"]
+    E -->|"Not listed"| F["Return UnknownHost. trust_server can add the key, then test again"]
+    E -->|"Another key"| J["Return ChangedHostKey without authenticating"]
     E -->|Yes| G["userauth_pubkey_memory tries the configured key"]
     G -->|Accepted| H["Drop the session and return Success"]
     G -->|Rejected| I["Return Authentication"]
@@ -43,6 +45,8 @@ The button stays disabled while the request runs. Its icon and tooltip report th
 | [`src-tauri/src/domains/connections/use_cases/test_connection.rs`](../../src-tauri/src/domains/connections/use_cases/test_connection.rs) | Read the current or drafted host report and return the test outcome. |
 | [`src-tauri/src/domains/connections/planner.rs`](../../src-tauri/src/domains/connections/planner.rs) | Resolve inherited settings and check the selected identity. |
 | [`src-tauri/src/domains/connections/transport.rs`](../../src-tauri/src/domains/connections/transport.rs) | Check file permissions, enforce the network deadline and authenticate. |
+| [`src-tauri/src/domains/connections/known_hosts.rs`](../../src-tauri/src/domains/connections/known_hosts.rs) | Read `known_hosts`, compare a server key and add a trusted one. |
+| [`src-tauri/src/domains/connections/use_cases/trust_server.rs`](../../src-tauri/src/domains/connections/use_cases/trust_server.rs) | Remember the keys servers presented and trust only those. |
 | [`frontend/tests/connections.test.tsx`](../../frontend/tests/connections.test.tsx) | Cover selection changes, retries and refusal messages. |
 | [`src-tauri/src/domains/connections/loopback_tests.rs`](../../src-tauri/src/domains/connections/loopback_tests.rs) | Exercise authentication and unknown server keys against a local SSH server. |
 
@@ -52,7 +56,7 @@ The button stays disabled while the request runs. Its icon and tooltip report th
 - The first applicable `HostName`, `User` and `Port` values win in source order. The host defaults to the alias and the port to `22`. `User` is required. In the blocks that apply to the alias, the only additional directives allowed are `ServerAliveInterval` and `ServerAliveCountMax`. The test runs no hooks, commands or forwarding.
 - Without an explicit selection, exactly one `IdentityFile` must apply. A selected path must resolve to an assigned key. The test never prompts for credentials or tries another key.
 - The test requires an unlocked private key with restrictive file permissions. SSHUI cannot test passphrase-protected keys.
-- The server key must already be in `~/.ssh/known_hosts`. A nonstandard port requires a `[host]:port` entry. The test never adds a server key. It refuses every host if `known_hosts` contains an `@` marker line or is a link, or if other users can write to it or to `~/.ssh`. DNS, TCP connection, SSH handshake and authentication share a 10-second deadline, which ends once authentication succeeds.
+- The server key must be in `~/.ssh/known_hosts`. A nonstandard port requires a `[host]:port` entry. If the server is not listed, the user can review the key it presented and add it. A different saved key is never replaced, and a server is not offered when the file has a name pattern that might cover it. The test refuses every host if `known_hosts` contains an `@` marker line or is a link, or if other users can write to it or to `~/.ssh`. DNS, TCP connection, SSH handshake and authentication share a 10-second deadline, which ends once authentication succeeds.
 
 ## Coupling
 

@@ -16,6 +16,7 @@ use tauri::{Emitter, Manager};
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .manage(crate::domains::hosts::use_cases::preview::Reviews::default())
+        .manage(crate::domains::connections::use_cases::trust_server::Offers::default())
         .manage(commands::keys::Locations::default())
         .manage(crate::domains::keys::use_cases::import::Imports::default())
         .manage(crate::domains::keys::use_cases::trash::Reviews::default())
@@ -34,6 +35,7 @@ pub fn run() -> tauri::Result<()> {
             commands::connections::ping_host,
             commands::connections::test_connection,
             commands::connections::test_host_draft,
+            commands::connections::trust_server,
             commands::forwards::save_forward,
             commands::forwards::delete_forward,
             commands::forwards::start_forward,

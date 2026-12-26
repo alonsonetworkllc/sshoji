@@ -7,6 +7,8 @@ export function useOutcomeMessage() {
     return (outcome: Outcome) => {
         if (typeof outcome === 'string') return t(`connections.${outcome}`);
 
+        if ('unknownHost' in outcome) return t('connections.unknownHost');
+
         return `${t('connections.unsupportedDirective')} ${outcome.unsupportedDirective}`;
     };
 }

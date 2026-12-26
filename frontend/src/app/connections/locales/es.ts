@@ -40,10 +40,24 @@ export const es: typeof en = {
     identityUnavailable: 'No se pudo leer el archivo de identidad de forma segura.',
     identityUnprotected: 'El archivo de identidad no está suficientemente protegido.',
     identityUnsupported: 'La identidad debe ser una clave privada disponible y desbloqueada en un formato compatible.',
-    missingKnownHosts: 'Falta el archivo known_hosts. Conéctate una vez con ssh para confiar en este servidor.',
+    missingSshFolder: 'Aún no existe la carpeta ~/.ssh. Guarda este servidor y pruébalo de nuevo.',
     unreachable: 'No se pudo conectar con el servidor.',
     timeout: 'Se agotó el tiempo de conexión.',
     hostKey: 'No se pudo verificar la clave del servidor con known_hosts.',
+    unknownHost: 'Este servidor aún no está en known_hosts. Prueba de nuevo para revisar su clave.',
+    changedHostKey:
+        'known_hosts tiene otra clave para este servidor. No te conectes hasta saber por qué cambió la clave.',
+    trust: {
+        title: '¿Confiar en este servidor?',
+        confirm: 'Confiar en el servidor',
+        explain: 'Este servidor aún no está en known_hosts. Comprueba que su huella sea la que te dio su responsable.',
+        effect: 'Al confiar, esta clave se agrega a ~/.ssh/known_hosts.',
+        errors: {
+            expired: 'El servidor mostró otra clave después. Cierra esto e inténtalo de nuevo.',
+            changed: 'known_hosts ahora tiene otra clave para este servidor. No se agregó nada.',
+            failed: 'No se pudo agregar la clave a known_hosts. No se confió en el servidor.',
+        },
+    },
     authentication: 'El servidor no aceptó la clave.',
     failed: 'No se pudo conectar.',
 };
