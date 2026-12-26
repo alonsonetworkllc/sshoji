@@ -165,7 +165,7 @@ pub(crate) fn classify(text: &str, entry: &mut KeyEntry) {
         entry.reason = Some(Reason::MalformedPem);
     }
     if text.starts_with("-----BEGIN OPENSSH PRIVATE KEY-----") {
-        if let Ok(key) = PrivateKey::from_openssh(text) {
+        if let Ok(key) = PrivateKey::from_openssh(rewrap(text).as_bytes()) {
             match (key.key_data(), key.kdf()) {
                 (KeypairData::Encrypted(data), Kdf::Bcrypt { salt, rounds })
                     if !salt.is_empty()
@@ -189,6 +189,33 @@ pub(crate) fn classify(text: &str, entry: &mut KeyEntry) {
             describe(entry, Kind::Public, key.key_data());
         }
     }
+}
+
+/// OpenSSH reads any line width, but ssh-key accepts only 70. Go programs such as Pulumi write 64.
+fn rewrap(text: &str) -> Zeroizing<String> {
+    // Room for the added line breaks, so growing never leaves a copy of the key behind.
+    let mut wrapped = Zeroizing::new(String::with_capacity(text.len() * 2));
+    let mut width = 0;
+    for line in text.lines() {
+        if line.starts_with("-----") {
+            if width > 0 {
+                wrapped.push('\n');
+            }
+            wrapped.push_str(line);
+            wrapped.push('\n');
+            width = 0;
+            continue;
+        }
+        for letter in line.chars() {
+            if width == 70 {
+                wrapped.push('\n');
+                width = 0;
+            }
+            wrapped.push(letter);
+            width += 1;
+        }
+    }
+    wrapped
 }
 
 // ssh-key checks block alignment. The plaintext must also fit two checkints,

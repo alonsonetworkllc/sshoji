@@ -67,6 +67,20 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
     let result = execute(&home, &report.revision, 0, None);
     assert!(matches!(result, Outcome::Success), "{result:?}");
 
+    // Go programs such as Pulumi wrap the same key at 64 characters instead of 70.
+    let original = fs::read_to_string(&client_key).unwrap();
+    let lines: Vec<_> = original.lines().collect();
+    let mut narrow = format!("{}\n", lines[0]);
+    for line in lines[1..lines.len() - 1].concat().as_bytes().chunks(64) {
+        narrow += std::str::from_utf8(line).unwrap();
+        narrow += "\n";
+    }
+    narrow += &format!("{}\n", lines[lines.len() - 1]);
+    assert_ne!(narrow, original);
+    fs::write(&client_key, narrow).unwrap();
+    let result = execute(&home, &report.revision, 0, None);
+    assert!(matches!(result, Outcome::Success), "{result:?}");
+
     let saved = fs::read_to_string(ssh.join("config")).unwrap();
     for (name, accepted) in [("sshui-no-such-user", false), (user.as_str(), true)] {
         let draft = HostDraft {

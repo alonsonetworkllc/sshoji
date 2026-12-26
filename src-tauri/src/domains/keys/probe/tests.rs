@@ -54,6 +54,31 @@ fn public_private_and_pkcs8_share_only_public_metadata() {
 }
 
 #[test]
+fn reads_openssh_keys_wrapped_at_any_width() {
+    let signing = SigningKey::from_bytes(&[7; 32]);
+    let pair = Ed25519Keypair::from_bytes(&signing.to_keypair_bytes()).unwrap();
+    let key = PrivateKey::new(pair.into(), "").unwrap();
+    let pem = key.to_openssh(LineEnding::LF).unwrap();
+    let lines: Vec<_> = pem.trim().lines().collect();
+    let (first, last) = (lines[0], lines[lines.len() - 1]);
+    let body = lines[1..lines.len() - 1].concat();
+    for width in [64, 76, body.len()] {
+        let body: Vec<_> = body
+            .as_bytes()
+            .chunks(width)
+            .map(|line| std::str::from_utf8(line).unwrap())
+            .collect();
+        for ending in ["\n", "\r\n"] {
+            let text = [&[first], body.as_slice(), &[last]].concat().join(ending);
+            let mut entry = empty(String::new());
+            classify(&text, &mut entry);
+            assert_eq!(entry.kind, Kind::Private, "{width}");
+            assert_eq!(entry.status, Status::Available, "{width}");
+        }
+    }
+}
+
+#[test]
 fn distinguishes_missing_unrelated_and_oversized_files() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().canonicalize().unwrap().join("id_rsa");
