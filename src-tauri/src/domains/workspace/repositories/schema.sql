@@ -67,3 +67,7 @@ CREATE TABLE IF NOT EXISTS settings (
     host_sort TEXT NOT NULL DEFAULT 'config' CHECK (host_sort IN ('config', 'name', 'lastConnected')),
     sort_reversed INTEGER NOT NULL DEFAULT 0 CHECK (sort_reversed IN (0, 1))
 );
+
+CREATE TABLE IF NOT EXISTS key_folder (
+    path TEXT PRIMARY KEY NOT NULL
+);

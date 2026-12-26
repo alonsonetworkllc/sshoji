@@ -69,7 +69,7 @@ mod tests {
         };
         chmod("+a", "everyone allow read");
         let report = read::execute(&home);
-        let inventory = inventory::execute(&home, &report, &[]);
+        let inventory = inventory::execute(&home, &report, &[], &[]);
         let entry = inventory
             .keys
             .iter()

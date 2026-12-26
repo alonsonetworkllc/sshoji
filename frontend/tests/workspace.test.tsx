@@ -166,6 +166,61 @@ it('leaves the focus in the search after going forward to a row', async () => {
     expect(document.activeElement).toBe(search);
 });
 
+it('filters keys by a saved folder and forgets it', async () => {
+    const forgotten: unknown[] = [];
+    let folders = [
+        { path: '~/a/.devops', missing: false },
+        { path: '~/a/.dev', missing: true },
+    ];
+
+    mockIPC((command, args) => {
+        if (command === 'forget_key_folder') {
+            forgotten.push(args);
+            folders = folders.slice(1);
+
+            return null;
+        }
+        if (command === 'read_workspace') return { machines: [], groups: [], keys: [] };
+        if (command === 'read_keys') {
+            const keys = ['~/.ssh/main', '~/a/.devops/deploy'].map((path) => ({
+                path,
+                kind: 'private',
+                status: 'available',
+                links: [],
+            }));
+
+            return { revision: 'rev', partial: false, keys, folders };
+        }
+        if (command !== 'read_hosts') return Promise.reject('unavailable');
+
+        return { revision: 'rev', status: 'ready', diagnostics: [], createReason: null, blocks: [] };
+    });
+    render(
+        <Providers>
+            <RouterProvider router={createAppRouter(createMemoryHistory({ initialEntries: ['/'] }))} />
+        </Providers>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('tab', { name: 'Keys' }));
+
+    const folder = await screen.findByRole('button', { name: 'a/.devops' });
+
+    await user.click(folder);
+    expect(screen.queryByRole('button', { name: '~/.ssh/main' })).toBeNull();
+    expect(screen.getByRole('button', { name: '~/a/.devops/deploy' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'a/.dev' }));
+    expect(screen.queryByRole('button', { name: '~/a/.devops/deploy' })).toBeNull();
+
+    await user.click(folder);
+    fireEvent.contextMenu(folder);
+    await user.click(await screen.findByRole('menuitem', { name: /Forget folder/, hidden: true }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'a/.devops' })).toBeNull());
+    expect(forgotten).toEqual([{ path: '~/a/.devops' }]);
+    expect(await screen.findByRole('button', { name: '~/.ssh/main' })).toBeDefined();
+});
+
 it('leaves Option with an arrow to text and stays put while an edit is unsaved', async () => {
     const { user, row, go, shown } = await openPlaces();
 
@@ -334,6 +389,11 @@ it('refreshes key links after a host edit and preserves other explicit identitie
 
     mockIPC(
         (command, args) => {
+            if (command === 'choose_identity') {
+                const choice = choices.shift();
+
+                return choice === 'unsafe' ? Promise.reject(choice) : (choice ?? null);
+            }
             if (command === 'read_hosts') return report();
             if (command === 'read_workspace')
                 return {
@@ -388,6 +448,9 @@ it('refreshes key links after a host edit and preserves other explicit identitie
             <RouterProvider router={router} />
         </Providers>,
     );
+    // Unsafe, already assigned, cancelled, then a key in a project folder.
+    const choices: (string | null)[] = ['unsafe', '~/.ssh/first', null, '~/app/.devops/deploy'];
+
     await user.click(await screen.findByRole('button', { name: /~\/\.ssh\/second/ }));
 
     const inventory = await screen.findByRole('tabpanel', { name: 'Keys' });
@@ -408,7 +471,25 @@ it('refreshes key links after a host edit and preserves other explicit identitie
         ['Work', 'another~/.ssh/another'],
         ['Ungrouped', 'loose~/.ssh/loose'],
     ]);
-    await user.click(within(add).getByRole('button', { name: /another/ }));
+
+    const chooseFile = within(add).getByRole('button', { name: 'Choose a file…' });
+
+    await user.click(chooseFile);
+    expect((await within(add).findByRole('alert')).textContent).toContain('chmod 600');
+    await user.click(chooseFile);
+    expect((await within(add).findByRole('alert')).textContent).toContain('already uses');
+    await user.click(chooseFile);
+    expect(within(add).queryByRole('alert')).toBeNull();
+    await user.click(chooseFile);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('~/app/.devops')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Remove identity file 3' }));
+    await user.click(screen.getByRole('button', { name: 'Add identity file' }));
+    await user.click(
+        within(await screen.findByRole('dialog', { name: 'Add identity file' })).getByRole('button', {
+            name: /another/,
+        }),
+    );
     expect(screen.getByRole('button', { name: '~/.ssh/another' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Remove identity file 3' }));
     await user.click((await screen.findAllByRole('button', { name: 'Swap' }))[1]);

@@ -19,6 +19,7 @@ export interface PickerProps<T extends PickerItem> {
     onSelect: (id: string) => void;
     close: () => void;
     action?: ReactNode;
+    error?: string;
     /** Arranges the matching items. They are listed in order without it. */
     children?: (visible: T[], choice: (item: T) => ReactNode) => ReactNode;
 }
@@ -33,6 +34,7 @@ export function PickerDialog<T extends PickerItem>({
     onSelect,
     close,
     action,
+    error,
     children = (visible, choice) => visible.map(choice),
 }: PickerProps<T>) {
     const { t } = useLocalize();
@@ -72,6 +74,7 @@ export function PickerDialog<T extends PickerItem>({
                     ))}
                 </div>
             </div>
+            {error && <p role="alert">{error}</p>}
             <FormActions>
                 {selected && (
                     <small role="status">

@@ -47,8 +47,14 @@ export interface ImportResult {
         | 'unavailable';
 }
 
+export interface KeyFolder {
+    path: string;
+    missing: boolean;
+}
+
 export interface Inventory {
     revision: string;
     keys: KeyEntry[];
     partial: boolean;
+    folders?: KeyFolder[];
 }

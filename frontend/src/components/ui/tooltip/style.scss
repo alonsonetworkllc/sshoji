@@ -8,4 +8,9 @@
         color: var(--ink);
         pointer-events: none;
     }
+
+    // An open menu starts at the pointer, where the hint would cover it.
+    body:has([data-slot='menu-content']:not([data-closed], [hidden])) .hint {
+        visibility: hidden;
+    }
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { attempt } from '@logosdx/utils';
 import { previewTrashKey } from '@/app/keys/api';
 import { isPattern } from '@/app/hosts/rules';
-import { keyId, literalIdentity } from '@/app/keys/rules';
+import { filteredFolder, inFolder, keyId, literalIdentity } from '@/app/keys/rules';
 import { AssignDialog } from './assign-dialog';
 import { TrashDialog, type TrashRequest } from './trash-dialog';
 import { keyColumns } from '../columns';
@@ -79,13 +79,18 @@ export function KeyTable({
     const groups = useMemo(() => groupsFor('key', workspace?.groups), [workspace?.groups]);
     const groupIds = useMemo(() => new Set(groups.map((group) => group.id)), [groups]);
 
+    const folder = filteredFolder(activeGroup);
+
     const visible = useMemo(() => {
+        if (folder !== undefined) return entries.filter((entry) => inFolder(folder, entry.path));
+
         if (!activeGroup || !workspace) return entries;
 
         return entries.filter((entry) => inGroup(activeGroup, metadata.get(entry.path)?.groups ?? [], groupIds));
-    }, [activeGroup, entries, groupIds, metadata, workspace]);
+    }, [activeGroup, entries, folder, groupIds, metadata, workspace]);
 
-    const columns = useMemo(() => keyColumns(metadata, groups, activeGroup), [metadata, groups, activeGroup]);
+    const group = folder === undefined ? activeGroup : undefined;
+    const columns = useMemo(() => keyColumns(metadata, groups, group), [metadata, groups, group]);
 
     return (
         <>

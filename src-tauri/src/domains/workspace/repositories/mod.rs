@@ -5,6 +5,7 @@ use rusqlite::{Error, ErrorCode, Transaction, TransactionBehavior};
 use super::types::WorkspaceError;
 use crate::clients::sqlite;
 
+pub mod key_folder;
 pub mod machine;
 pub mod settings;
 

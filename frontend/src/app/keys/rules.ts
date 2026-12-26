@@ -11,6 +11,24 @@ export function keyId({ status, path }: Pick<KeyEntry, 'status' | 'path'>) {
     return `${status === 'unresolved'}:${path}`;
 }
 
+const folderPrefix = 'folder:';
+
+/** A folder as a sidebar filter, which otherwise holds a group ID. */
+export function folderFilter(path: string) {
+    return folderPrefix + path;
+}
+
+/** The folder a sidebar filter names, if it names one. */
+export function filteredFolder(filter = '') {
+    return filter.startsWith(folderPrefix) ? filter.slice(folderPrefix.length) : undefined;
+}
+
+export function inFolder(folder: string, path: string) {
+    const base = folder.replace(/[/\\]$/, '');
+
+    return path.startsWith(base) && /[/\\]/.test(path.charAt(base.length));
+}
+
 export function literalIdentity(path: string) {
     if (/[%*?\p{Cc}\u2028\u2029]|\$\{|PRIVATE KEY-----/u.test(path)) return false;
 

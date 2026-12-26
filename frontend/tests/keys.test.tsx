@@ -595,7 +595,7 @@ it('does not offer edits with stale rows or another active draft', async () => {
     open(inventory, true);
     expect(button('Reload').hasAttribute('disabled')).toBe(true);
     fireEvent.click(button('Add keys'));
-    for (const name of [/stored elsewhere/, /in a folder/])
+    for (const name of [/stored elsewhere/, /key folder/])
         expect((await screen.findByRole('menuitem', { name, hidden: true })).getAttribute('aria-disabled')).toBe(
             'true',
         );
@@ -648,7 +648,7 @@ it('prevents edits in both views while a native picker is pending', async () => 
             }),
     );
     const { user, onEditingChange, onReload } = open();
-    await add(user, /in a folder/);
+    await add(user, /key folder/);
     expect(screen.queryByRole('button', { name: /Remove from|Assign/ })).toBeNull();
     expect(onEditingChange).toHaveBeenCalledWith(true);
     picker.resolve?.(true);
@@ -662,6 +662,6 @@ it('refreshes selected locations only after permission is granted', async () => 
     const { user, onReload } = open();
     await add(user, /stored elsewhere/);
     expect(onReload).not.toHaveBeenCalled();
-    await add(user, /in a folder/);
+    await add(user, /key folder/);
     expect(onReload).toHaveBeenCalledTimes(1);
 });

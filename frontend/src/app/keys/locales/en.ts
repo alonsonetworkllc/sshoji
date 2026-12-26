@@ -52,7 +52,7 @@ export const en = {
         changed: 'File changed. Choose it again.',
         unavailable: 'Key import is unavailable on this platform.',
     },
-    summary: 'Includes ~/.ssh and declared identities. Additional selections are read only for this session.',
+    summary: 'Includes ~/.ssh, declared identities and saved folders. Files you choose stay listed until you quit.',
     loading: 'Reading keys…',
     failed: 'Could not read keys. Reload to try again.',
     chooseFailed: 'Could not open that location.',

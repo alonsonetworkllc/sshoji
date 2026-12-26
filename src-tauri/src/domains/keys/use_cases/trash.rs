@@ -50,7 +50,7 @@ impl Review {
         {
             return Err("incomplete");
         }
-        let inventory = inventory::execute(home, &report, &[]);
+        let inventory = inventory::execute(home, &report, &[], &[]);
         if inventory.partial
             || inventory
                 .keys

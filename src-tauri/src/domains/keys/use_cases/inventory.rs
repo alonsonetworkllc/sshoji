@@ -10,8 +10,13 @@ mod mappings;
 #[cfg(test)]
 mod tests;
 
-/// Inspect exact identities and session grants without expanding a file grant into a tree.
-pub fn execute(home: &Path, report: &HostReport, selected: &[(PathBuf, bool)]) -> Inventory {
+/// Inspect exact identities, files chosen this session and saved folders.
+pub fn execute(
+    home: &Path,
+    report: &HostReport,
+    files: &[PathBuf],
+    folders: &[String],
+) -> Inventory {
     let mut scan = Scan {
         home,
         keys: BTreeMap::new(),
@@ -26,17 +31,27 @@ pub fn execute(home: &Path, report: &HostReport, selected: &[(PathBuf, bool)]) -
             }
         }
     }
-    for (path, directory) in selected {
-        if !directory {
-            scan.file(path, true);
-        }
+    for path in files {
+        scan.file(path, true);
     }
     scan.tree(&home.join(".ssh"), 0, true);
-    for (path, directory) in selected {
-        if *directory {
-            scan.tree(path, 0, false);
-        }
-    }
+    let folders = folders
+        .iter()
+        .map(|label| {
+            let path = match label.strip_prefix("~/") {
+                Some(relative) => home.join(relative),
+                None => PathBuf::from(label),
+            };
+            let missing = !path.is_dir();
+            if !missing {
+                scan.tree(&path, 0, false);
+            }
+            KeyFolder {
+                path: label.clone(),
+                missing,
+            }
+        })
+        .collect();
     scan.partial |= !mappings::attach(home, report, &mut scan.keys, &mut scan.unresolved);
     Inventory {
         revision: report.revision.clone(),
@@ -46,6 +61,7 @@ pub fn execute(home: &Path, report: &HostReport, selected: &[(PathBuf, bool)]) -
             .chain(scan.unresolved.into_values())
             .collect(),
         partial: scan.partial,
+        folders,
     }
 }
 
@@ -71,7 +87,7 @@ fn is_socket(_: &Path) -> bool {
     false
 }
 
-pub(super) fn display(home: &Path, path: &Path) -> Option<String> {
+pub(crate) fn display(home: &Path, path: &Path) -> Option<String> {
     match path.strip_prefix(home) {
         Ok(relative) => {
             let label = format!("~/{}", relative.to_str()?);

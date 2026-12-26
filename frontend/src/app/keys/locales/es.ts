@@ -55,7 +55,7 @@ export const es: typeof en = {
         unavailable: 'La importación de claves no está disponible en esta plataforma.',
     },
     summary:
-        'Incluye ~/.ssh y las identidades declaradas. Las ubicaciones adicionales solo se leen durante esta sesión.',
+        'Incluye ~/.ssh, las identidades declaradas y las carpetas guardadas. Los archivos que eliges aparecen hasta que cierres la aplicación.',
     loading: 'Leyendo claves…',
     failed: 'No se pudieron leer las claves. Vuelve a cargar para reintentar.',
     chooseFailed: 'No se pudo abrir esa ubicación.',

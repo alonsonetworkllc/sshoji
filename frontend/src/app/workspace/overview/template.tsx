@@ -5,6 +5,7 @@ import { HostList } from '@/app/hosts/list/template';
 import { GroupFilters } from '@/app/hosts/list/components/group-filters';
 import { SidebarTabs } from '@/components/ui/tabs/tabs';
 import { Hint } from '@/components/ui/tooltip/hint';
+import { KeyFolders } from '@/app/keys/folders/template';
 import { ImportResults } from '@/app/keys/import/template';
 import { useImports } from '@/app/keys/import/use-imports';
 import { KeyList } from '@/app/keys/list/template';
@@ -104,12 +105,21 @@ export function Workspace() {
                     {
                         value: 'keys',
                         navigation: (
-                            <GroupFilters
-                                hosts={hosts}
-                                editingKey={editingKey}
-                                keys={{ selected: activeGroup }}
-                                onSelect={(keyGroup) => visit({ keyGroup })}
-                            />
+                            <>
+                                <GroupFilters
+                                    hosts={hosts}
+                                    editingKey={editingKey}
+                                    keys={{ selected: activeGroup }}
+                                    onSelect={(keyGroup) => visit({ keyGroup })}
+                                />
+                                <KeyFolders
+                                    folders={inventory?.folders ?? []}
+                                    selected={activeGroup}
+                                    disabled={hosts.loading || editingKey || !!hosts.session || editing || saving}
+                                    onSelect={(keyGroup) => visit({ keyGroup })}
+                                    refreshKeys={refreshKeys}
+                                />
+                            </>
                         ),
                         label: t('keys.title'),
                         icon: <KeyRound aria-hidden="true" />,

@@ -16,7 +16,7 @@ fn fixture(config: &str) -> (tempfile::TempDir, PathBuf, HostReport) {
 fn unresolved_expressions_do_not_hide_literal_files() {
     let (_dir, home, report) = fixture("Host db\n IdentityFile ~/.ssh/%h.pem\n");
     fs::write(home.join(".ssh/%h.pem"), PUBLIC).unwrap();
-    let inventory = execute(&home, &report, &[]);
+    let inventory = execute(&home, &report, &[], &[]);
     let expression = inventory
         .keys
         .iter()
@@ -37,7 +37,7 @@ fn maps_patterns_negations_none_and_dynamic_paths() {
     let (_dir, home, report) = fixture(
         "Host web1 WEB1 web2\nHost web? !web2\n IdentityFile ~/Work/key\nHost web2\n IdentityFile none\nHost db\n IdentityFile %h.pem\nMatch exec false\n IdentityFile ~/maybe\n",
     );
-    let inventory = execute(&home, &report, &[]);
+    let inventory = execute(&home, &report, &[], &[]);
     assert_eq!(inventory.revision, report.revision);
     let find = |path| inventory.keys.iter().find(|k| k.path == path).unwrap();
     let work = find("~/Work/key");
@@ -72,13 +72,18 @@ fn limits_external_discovery_to_exact_paths_and_directory_grants() {
     )
     .unwrap();
     let report = read::execute(&home);
-    let single = execute(&home, &report, &[]);
+    let single = execute(&home, &report, &[], &[]);
     assert_eq!(single.keys.len(), 1);
     assert_eq!(single.keys[0].kind, Kind::Public);
     assert_eq!(single.keys[0].links[0].declared, key.to_str().unwrap());
-    let denied = execute(&home, &report, &[(folder.clone(), false)]);
+    let denied = execute(&home, &report, &[folder.clone()], &[]);
     assert!(!denied.keys.iter().any(|k| k.path.ends_with("two")));
-    let all = execute(&home, &report, &[(folder, true)]);
+    let saved = [folder.to_str().unwrap().to_owned(), "~/gone".to_owned()];
+    let all = execute(&home, &report, &[], &saved);
+    assert_eq!(
+        all.folders.iter().map(|f| f.missing).collect::<Vec<_>>(),
+        [false, true]
+    );
     assert_eq!(all.keys.len(), 2);
     assert_eq!(all.keys[0].fingerprint, all.keys[1].fingerprint);
 }
@@ -88,7 +93,7 @@ fn possible_defaults_only_for_hosts_without_declared_identities() {
     let (_dir, home, report) =
         fixture("Host a\nHost b\n IdentityFile none\nHost c\n IdentityFile ~/other\n");
     fs::write(home.join(".ssh/id_ed25519"), PUBLIC).unwrap();
-    let inventory = execute(&home, &report, &[]);
+    let inventory = execute(&home, &report, &[], &[]);
     let key = inventory
         .keys
         .iter()
@@ -105,11 +110,11 @@ fn agent_sockets_do_not_make_the_scan_incomplete() {
     let (_dir, home, report) = fixture("Host a\n");
     fs::create_dir(home.join(".ssh/agent")).unwrap();
     let _agent = std::os::unix::net::UnixListener::bind(home.join(".ssh/agent/s")).unwrap();
-    let inventory = execute(&home, &report, &[]);
+    let inventory = execute(&home, &report, &[], &[]);
     assert!(!inventory.partial);
     assert!(inventory.keys.is_empty());
     std::os::unix::fs::symlink(home.join("other"), home.join(".ssh/agent/link")).unwrap();
-    assert!(execute(&home, &report, &[]).partial);
+    assert!(execute(&home, &report, &[], &[]).partial);
 }
 
 #[cfg(unix)]
@@ -119,7 +124,7 @@ fn does_not_traverse_linked_ancestors() {
     fs::create_dir(home.join("other")).unwrap();
     fs::write(home.join("other/key"), PUBLIC).unwrap();
     std::os::unix::fs::symlink(home.join("other"), home.join(".ssh/link")).unwrap();
-    let inventory = execute(&home, &report, &[(home.join(".ssh/link"), true)]);
+    let inventory = execute(&home, &report, &[], &["~/.ssh/link".to_owned()]);
     assert!(inventory.partial);
     assert_eq!(inventory.keys.len(), 1);
     assert!(inventory.keys[0].fingerprint.is_none());

@@ -62,6 +62,15 @@ export function chooseKeyFile() {
     return invoke<boolean>('choose_key_file');
 }
 
+/** Resolves to the path to assign, or null when the user cancels. */
+export function chooseIdentity() {
+    return invoke<string | null>('choose_identity');
+}
+
 export function chooseKeyFolder() {
     return invoke<boolean>('choose_key_folder');
+}
+
+export function forgetKeyFolder(path: string) {
+    return invoke<void>('forget_key_folder', { path });
 }

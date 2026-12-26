@@ -1,9 +1,12 @@
+import { attempt } from '@logosdx/utils';
 import { ArrowLeftRight, Plus } from 'lucide-react';
+import * as m from 'motion/react-m';
 import { useState } from 'react';
 import { identityLimit } from '@/app/hosts/edit/schema';
 import type { OrganizationIndex } from '@/app/hosts/list/use-organization';
 import { inheritedKeys } from '@/app/hosts/rules';
 import type { HostDraft } from '@/app/hosts/types';
+import { chooseIdentity } from '@/app/keys/api';
 import { KeyLink } from '@/app/keys/components/key-link';
 import { MappingStatus } from '@/app/keys/components/mapping-status';
 import { keyGlyph, literalIdentity } from '@/app/keys/rules';
@@ -13,9 +16,14 @@ import type { MappedKey } from '@/app/workspace/overview/use-workspace';
 import { groupsFor } from '@/app/workspace/rules';
 import { IconButton } from '@/components/ui/button/icon-button';
 import { useTypedAppFormContext } from '@/core/form';
+import { press } from '@/core/motion';
 import { baseName } from '@/core/path';
 import { useLocalize } from '@/core/providers';
 import { IdentityActions } from './identity-actions';
+
+const fileErrors = ['unsafe', 'notKey', 'unreadable', 'path', 'used'] as const;
+
+type FileError = (typeof fileErrors)[number] | 'failed';
 
 interface Props {
     defaults: HostDraft;
@@ -29,6 +37,12 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
     const { t } = useLocalize();
     const form = useTypedAppFormContext({ defaultValues: defaults });
     const [selecting, setSelecting] = useState<{ index: number; original: string | null } | null>(null);
+    const [fileError, setFileError] = useState<FileError>();
+
+    function select(index: number, original: string | null) {
+        setFileError(undefined);
+        setSelecting({ index, original });
+    }
 
     function identity(path: string) {
         const mapped = mappings?.find(({ link }) => link.origin === 'explicit' && link.declared === path);
@@ -77,6 +91,17 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
                     setSelecting(null);
                 }
 
+                async function chooseFile() {
+                    setFileError(undefined);
+
+                    const [path, error] = await attempt(() => chooseIdentity());
+
+                    if (error) setFileError(fileErrors.find((name) => String(error) === name) ?? 'failed');
+                    else if (path && paths.some((other, index) => other === path && index !== selecting?.index))
+                        setFileError('used');
+                    else if (path) choose(path);
+                }
+
                 return (
                     <section className="identities">
                         <header className="section-heading">
@@ -85,7 +110,7 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
                                 className="accent"
                                 label={t('editor.addIdentity')}
                                 disabled={!inventory || paths.length >= identityLimit}
-                                onClick={() => setSelecting({ index: paths.length, original: null })}
+                                onClick={() => select(paths.length, null)}
                             >
                                 <Plus aria-hidden="true" />
                             </IconButton>
@@ -104,7 +129,7 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
                                         label={t('editor.swapIdentity')}
                                         hint={t('editor.replaceIdentity', { number: index + 1 })}
                                         disabled={!inventory}
-                                        onClick={() => setSelecting({ index, original: path })}
+                                        onClick={() => select(index, path)}
                                     >
                                         <ArrowLeftRight aria-hidden="true" />
                                     </IconButton>
@@ -130,6 +155,12 @@ export function IdentityPicker({ defaults, inventory, mappings, organization, on
                                 groups={groupsFor('key', [...(organization?.groups.values() ?? [])])}
                                 onSelect={choose}
                                 close={() => setSelecting(null)}
+                                error={fileError && t(`editor.fileErrors.${fileError}`)}
+                                action={
+                                    <m.button type="button" onClick={() => void chooseFile()} {...press}>
+                                        {t('editor.chooseFile')}
+                                    </m.button>
+                                }
                             />
                         )}
                     </section>

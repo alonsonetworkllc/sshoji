@@ -136,7 +136,7 @@ A database transaction cannot commit a file replacement. Record the pending asso
 ### Discover and assign keys
 
 
-`read_keys` inspects `~/.ssh`, exact literal identity paths and locations selected through `choose_key_file` or `choose_key_folder`. Selecting a location grants read access for this session. It does not copy files or authorize a scan of the parent directory. Private key contents never leave Rust. A public fingerprint can appear at several paths.
+`read_keys` inspects `~/.ssh`, exact literal identity paths and locations selected through `choose_key_file` or `choose_key_folder`. A chosen file is readable for this session. A chosen folder is saved by path in the `key_folder` table and read every time until `forget_key_folder` removes it. Neither choice copies files or authorizes a scan of the parent directory. Private key contents never leave Rust. A public fingerprint can appear at several paths.
 
 Inspect explicit, inherited, conditional and possible default identities separately. Neither a path nor a fingerprint proves that a server accepts a key. Choose a machine from Keys to change its explicit identities, or edit the host directly. Review the configuration diff before saving. Removing an identity from a host leaves the file on disk.
 
@@ -147,7 +147,9 @@ Inspect explicit, inherited, conditional and possible default identities separat
 | Generate a pair | Use a vetted local implementation, default Ed25519 | None |
 | Assign or remove a mapping | Apply the approved configuration diff | Refresh both views without deleting key files |
 
-In **Keys**, choose **+** to add keys. **Generate** and **Import** put files in `~/.ssh`. The two **Show** actions list a key or folder stored elsewhere until you quit, without copying it.
+To assign a key stored anywhere, such as a project's `.devops` folder, choose **+** under a host's **Identity files**, then **Choose a file…**. SSHUI checks the key and declares its path without copying it. On macOS, file windows show hidden files and folders.
+
+In **Keys**, choose **+** to add keys. **Generate** and **Import** put files in `~/.ssh`. **Show a key stored elsewhere…** lists one file until you quit. **Add a key folder…** saves a folder, so its keys are listed every time. Neither copies anything. Saved folders appear under **Folders** in the Keys sidebar. Click one to see only its keys, or right-click it to forget it.
 
 On macOS, you can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
 

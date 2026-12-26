@@ -6,6 +6,14 @@ pub struct Inventory {
     pub revision: String,
     pub keys: Vec<KeyEntry>,
     pub partial: bool,
+    pub folders: Vec<KeyFolder>,
+}
+
+/// A saved folder. A missing one stays listed, because its drive may be disconnected.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct KeyFolder {
+    pub path: String,
+    pub missing: bool,
 }
 
 #[derive(Debug, Serialize)]

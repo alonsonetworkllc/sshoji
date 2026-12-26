@@ -18,7 +18,9 @@ Changing a host assignment and moving a key file are separate actions.
 |---|---|---|
 | Discover | Inspect files in place | Show references without editing them |
 | Import | Copy a private key into `~/.ssh` | None |
-| Show a key or folder stored elsewhere | List it until the app quits, without copying it | None |
+| Show a key stored elsewhere | List it until the app quits, without copying it | None |
+| Add a key folder | Save its path and list its keys every time, without copying them | None |
+| Forget a folder | Stop listing its keys and delete nothing | None |
 | Generate | Create a private key and its `.pub` file in `~/.ssh` | None |
 | Assign with **+** | Leave key files in place | Choose hosts listed by group, then review an additional `IdentityFile` for each one |
 | Remove beside a host | Leave key files in place | Review removal of the selected declaration only |

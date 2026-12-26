@@ -5,7 +5,7 @@ import { useHostList } from '@/app/hosts/list/use-host-list';
 import { blockIds } from '@/app/hosts/rules';
 import type { HostBlock, HostReport } from '@/app/hosts/types';
 import { readKeys } from '@/app/keys/api';
-import { keyId } from '@/app/keys/rules';
+import { filteredFolder, keyId } from '@/app/keys/rules';
 import type { Inventory, KeyEntry, KeyLink } from '@/app/keys/types';
 import { usePlaces } from '@/app/workspace/overview/use-places';
 
@@ -37,15 +37,12 @@ function indexKeys(report?: HostReport, inventory?: Inventory | null) {
 export function useWorkspace() {
     const [editingKey, setEditingKey] = useState(false);
     const { place, visit, back, forward } = usePlaces();
-    const { section, keyGroup } = place;
+    const { keyGroup } = place;
     const hosts = useHostList(editingKey, place.hostGroup);
     const { report, loading } = hosts;
     const [filesOpened, setFilesOpened] = useState(false);
     const [version, setVersion] = useState<string>();
     const groups = hosts.organization.workspace?.groups;
-
-    const activeGroup =
-        keyGroup === 'ungrouped' || groups?.some((item) => item.id === keyGroup && item.keys !== false) ? keyGroup : '';
 
     const [keyVersion, setKeyVersion] = useState(0);
 
@@ -94,6 +91,13 @@ export function useWorkspace() {
     // The last keys stay listed while the next ones load, so a search or selection survives.
     const inventory = snapshot?.inventory;
     const mappings = useMemo(() => indexKeys(report, inventory), [report, inventory]);
+
+    const keyFilterExists =
+        keyGroup === 'ungrouped' ||
+        groups?.some((item) => item.id === keyGroup && item.keys !== false) ||
+        inventory?.folders?.some(({ path }) => path === filteredFolder(keyGroup));
+
+    const activeGroup = keyFilterExists ? keyGroup : '';
 
     return {
         hosts,

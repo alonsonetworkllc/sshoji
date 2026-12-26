@@ -1,12 +1,16 @@
-use crate::domains::{
-    hosts::use_cases::read,
-    keys::{
-        types::Inventory,
-        use_cases::{
-            generate,
-            import::{ImportResult, Imports},
-            inventory, permissions, trash,
+use crate::{
+    clients::open_panel::{self, Choice},
+    domains::{
+        hosts::use_cases::read,
+        keys::{
+            types::Inventory,
+            use_cases::{
+                choose, generate,
+                import::{ImportResult, Imports},
+                inventory, permissions, trash,
+            },
         },
+        workspace::use_cases::key_folders,
     },
 };
 use std::{path::PathBuf, sync::Mutex};
@@ -39,10 +43,7 @@ pub fn drop_keys(window: &tauri::Window, event: &WindowEvent) {
 
 #[tauri::command]
 pub async fn choose_key_import(app: tauri::AppHandle) -> Result<Vec<ImportResult>, &'static str> {
-    let Some(files) = rfd::AsyncFileDialog::new().pick_files().await else {
-        return Ok(Vec::new());
-    };
-    let paths = files.iter().map(|file| file.path().to_owned()).collect();
+    let paths = open_panel::pick(&app, Choice::Files).await?;
     tauri::async_runtime::spawn_blocking(move || import_files(&app, paths))
         .await
         .map_err(|_| "failed")
@@ -103,7 +104,7 @@ pub async fn fix_key_permissions(path: String) -> Result<(), &'static str> {
             .filter(|file| file.starts_with(home.join(".ssh")))
             .ok_or("unsafe")?;
         let report = read::execute(&home);
-        let inventory = inventory::execute(&home, &report, &[]);
+        let inventory = inventory::execute(&home, &report, &[], &[]);
         let found = inventory.keys.iter().any(|entry| {
             entry.path == path
                 && entry.kind == crate::domains::keys::types::Kind::Private
@@ -147,57 +148,98 @@ pub async fn trash_key(app: tauri::AppHandle, id: String) -> Result<(), &'static
         let locations = app.state::<Locations>();
         let mut selected = locations.0.lock().map_err(|_| "failed")?;
         let moved = app.state::<trash::Reviews>().execute(&home, &id)?;
-        selected.retain(|(path, _)| *path != moved);
+        selected.retain(|path| *path != moved);
         Ok(())
     })
     .await
     .map_err(|_| "failed")?
 }
 
+/// Files chosen this session.
 #[derive(Default)]
-pub struct Locations(Mutex<Vec<(PathBuf, bool)>>);
+pub struct Locations(Mutex<Vec<PathBuf>>);
 
 impl Locations {
-    fn remember(
-        &self,
-        choice: Option<rfd::FileHandle>,
-        directory: bool,
-    ) -> Result<bool, &'static str> {
-        let Some(choice) = choice else {
+    fn remember(&self, chosen: Vec<PathBuf>) -> Result<bool, &'static str> {
+        let Some(path) = chosen.into_iter().next() else {
             return Ok(false);
         };
         let mut selected = self.0.lock().map_err(|_| "failed")?;
-        let entry = (choice.path().to_owned(), directory);
-        if !selected.contains(&entry) {
-            selected.push(entry);
+        if !selected.contains(&path) {
+            selected.push(path);
         }
         Ok(true)
     }
 }
 
 #[tauri::command]
-pub async fn choose_key_file(locations: tauri::State<'_, Locations>) -> Result<bool, &'static str> {
-    let choice = rfd::AsyncFileDialog::new().pick_file().await;
-    locations.remember(choice, false)
-}
-
-#[tauri::command]
-pub async fn choose_key_folder(
+pub async fn choose_key_file(
+    app: tauri::AppHandle,
     locations: tauri::State<'_, Locations>,
 ) -> Result<bool, &'static str> {
-    let choice = rfd::AsyncFileDialog::new().pick_folder().await;
-    locations.remember(choice, true)
+    locations.remember(open_panel::pick(&app, Choice::File).await?)
+}
+
+/// Returns the path to assign to a host. The key stays where it is.
+#[tauri::command]
+pub async fn choose_identity(app: tauri::AppHandle) -> Result<Option<String>, &'static str> {
+    let Some(path) = open_panel::pick(&app, Choice::File).await?.pop() else {
+        return Ok(None);
+    };
+    let home = std::env::home_dir()
+        .filter(|path| path.is_absolute())
+        .ok_or("failed")?;
+    tauri::async_runtime::spawn_blocking(move || choose::execute(&home, &path).map(Some))
+        .await
+        .map_err(|_| "failed")?
+}
+
+/// Saves a folder so its keys are listed every time.
+#[tauri::command]
+pub async fn choose_key_folder(app: tauri::AppHandle) -> Result<bool, &'static str> {
+    let Some(path) = open_panel::pick(&app, Choice::Folder).await?.pop() else {
+        return Ok(false);
+    };
+    let data = app.path().app_data_dir().map_err(|_| "failed")?;
+    let home = std::env::home_dir()
+        .filter(|path| path.is_absolute())
+        .ok_or("failed")?;
+    let folder = inventory::display(&home, &path).ok_or("failed")?;
+    tauri::async_runtime::spawn_blocking(move || key_folders::remember(&data, &folder))
+        .await
+        .map_err(|_| "failed")?
+        .map_err(|_| "failed")?;
+    Ok(true)
+}
+
+/// Stops listing a folder's keys. Leaves the folder alone.
+#[tauri::command]
+pub async fn forget_key_folder(app: tauri::AppHandle, path: String) -> Result<(), &'static str> {
+    let data = app.path().app_data_dir().map_err(|_| "failed")?;
+    tauri::async_runtime::spawn_blocking(move || key_folders::forget(&data, &path))
+        .await
+        .map_err(|_| "failed")?
+        .map_err(|_| "failed")
 }
 
 #[tauri::command]
-pub async fn read_keys(locations: tauri::State<'_, Locations>) -> Result<Inventory, &'static str> {
+pub async fn read_keys(
+    app: tauri::AppHandle,
+    locations: tauri::State<'_, Locations>,
+) -> Result<Inventory, &'static str> {
+    let data = app.path().app_data_dir().map_err(|_| "failed")?;
     let home = std::env::home_dir()
         .filter(|path| path.is_absolute())
         .ok_or("homeUnavailable")?;
     let selected = locations.0.lock().map_err(|_| "failed")?.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let report = read::execute(&home);
-        inventory::execute(&home, &report, &selected)
+        // Without its saved folders the list still works, but says it is incomplete.
+        let folders = key_folders::list(&data);
+        let mut keys =
+            inventory::execute(&home, &report, &selected, folders.as_deref().unwrap_or(&[]));
+        keys.partial |= folders.is_err();
+        keys
     })
     .await
     .map_err(|_| "failed")

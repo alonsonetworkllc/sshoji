@@ -8,7 +8,7 @@ fn stops_at_depth_limit_and_keeps_explicit_files() {
     fs::write(deep.join("outside"), PUBLIC).unwrap();
     let selected = home.join("article");
     fs::write(&selected, "not a key").unwrap();
-    let inventory = execute(&home, &report, &[(selected, false)]);
+    let inventory = execute(&home, &report, &[selected], &[]);
     assert!(inventory.partial);
     assert_eq!(inventory.keys.len(), 2);
     assert!(inventory.keys.iter().any(|k| k.status == Status::Invalid));
@@ -26,5 +26,5 @@ fn marks_expensive_pattern_sets_partial() {
     let (_dir, home, report) = fixture(&format!("Host {aliases}\n"));
     fs::write(home.join(".ssh/id_ed25519"), PUBLIC).unwrap();
     assert!(report.diagnostics.is_empty());
-    assert!(execute(&home, &report, &[]).partial);
+    assert!(execute(&home, &report, &[], &[]).partial);
 }
