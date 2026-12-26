@@ -58,6 +58,8 @@ type Handler = (args: Record<string, unknown>) => unknown;
 function openFiles(handlers: Record<string, Handler> = {}) {
     const calls: [string, Record<string, unknown>][] = [];
 
+    const refreshKeys = vi.fn();
+
     const defaults: Record<string, Handler> = {
         open_location: ({ place }) =>
             JSON.stringify(place).includes('local')
@@ -78,11 +80,15 @@ function openFiles(handlers: Record<string, Handler> = {}) {
 
     render(
         <Providers>
-            <Files report={report} mappings={new Map()} workspace={null} />
+            <Files report={report} mappings={new Map()} workspace={null} refreshKeys={refreshKeys} />
         </Providers>,
     );
 
-    return { user: userEvent.setup(), sent: (command: string) => calls.filter(([name]) => name === command) };
+    return {
+        user: userEvent.setup(),
+        sent: (command: string) => calls.filter(([name]) => name === command),
+        refreshKeys,
+    };
 }
 
 /** The buttons below the list have the same names as the menu items. */
@@ -338,7 +344,7 @@ it('lets the user choose which of several keys to connect with', async () => {
 
     render(
         <Providers>
-            <Files report={report} mappings={mappings} workspace={null} />
+            <Files report={report} mappings={mappings} workspace={null} refreshKeys={() => {}} />
         </Providers>,
     );
 
@@ -376,7 +382,7 @@ it('trusts a new server and then opens it', async () => {
 
     render(
         <Providers>
-            <Files report={report} mappings={new Map()} workspace={null} />
+            <Files report={report} mappings={new Map()} workspace={null} refreshKeys={() => {}} />
         </Providers>,
     );
 
@@ -413,7 +419,7 @@ it('replaces a changed server key and then opens it', async () => {
 
     render(
         <Providers>
-            <Files report={report} mappings={new Map()} workspace={null} />
+            <Files report={report} mappings={new Map()} workspace={null} refreshKeys={() => {}} />
         </Providers>,
     );
 
@@ -444,7 +450,7 @@ it('tries the chosen key again and lets the user choose another one', async () =
 
     render(
         <Providers>
-            <Files report={report} mappings={twoKeys()} workspace={null} />
+            <Files report={report} mappings={twoKeys()} workspace={null} refreshKeys={() => {}} />
         </Providers>,
     );
 
@@ -486,7 +492,7 @@ it('asks for the passphrase of the chosen key and opens the host with that key',
 
     render(
         <Providers>
-            <Files report={report} mappings={mappings} workspace={null} />
+            <Files report={report} mappings={mappings} workspace={null} refreshKeys={() => {}} />
         </Providers>,
     );
 
@@ -629,7 +635,7 @@ it('deletes several items on a host only after a clear answer', async () => {
 });
 
 it('moves items here to the Trash, warns about the SSH folder and says what was left', async () => {
-    const { user, sent } = openFiles({
+    const { user, sent, refreshKeys } = openFiles({
         delete_items: ({ confirmed }) =>
             confirmed
                 ? { status: 'deleted', removed: 0, left: ['notes.txt'], cancelled: false, error: 'trash' }
@@ -643,6 +649,7 @@ it('moves items here to the Trash, warns about the SSH folder and says what was 
 
     expect(within(dialog).getByText(/~\/\.ssh/)).toBeDefined();
     expect(within(dialog).queryByText(/cannot be restored/)).toBeNull();
+    expect(refreshKeys).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Move to Trash' }));
 
     const alert = await screen.findByText(/Still there: notes\.txt/);
@@ -650,6 +657,7 @@ it('moves items here to the Trash, warns about the SSH folder and says what was 
     expect(alert.textContent).toContain('could not be moved to the Trash');
     expect(alert.getAttribute('role')).toBe('alert');
     expect(sent('list_folder')).toHaveLength(2);
+    expect(refreshKeys).toHaveBeenCalledOnce();
 });
 
 it('stops a running deletion and says what was left', async () => {
@@ -675,7 +683,7 @@ it('stops a running deletion and says what was left', async () => {
 it('renames an item, and keeps the dialog open while the name is taken', async () => {
     let name = 'notes.txt';
 
-    const { user, sent } = openFiles({
+    const { user, sent, refreshKeys } = openFiles({
         list_folder: ({ path }) => ({ path, entries: [entry('photo.png'), entry(name)] }),
         rename_item: (args) => {
             if (args.name === 'photo.png') return Promise.reject('exists');
@@ -696,10 +704,13 @@ it('renames an item, and keeps the dialog open while the name is taken', async (
     await user.clear(field);
     await user.type(field, 'photo.png{Enter}');
     expect(await within(dialog).findByText('This name is already in use.')).toBeDefined();
+    expect(refreshKeys).not.toHaveBeenCalled();
     await user.clear(field);
     await user.type(field, 'a b.txt{Enter}');
 
     const renamed = await screen.findByRole('treeitem', { name: 'a b.txt' });
+
+    expect(refreshKeys).toHaveBeenCalledOnce();
 
     expect(renamed.getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -60,7 +60,8 @@ sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/sshoji.app/Contents/Re
 
 ## Security
 
-- The app uses the `ssh` on your computer and your own config files. It has no account, no server and no telemetry.
+- The app reads your own SSH config files. **Connect** and port forwards run the `ssh` on your computer. Connection tests, Files and key installs use an SSH client built into the app.
+- It has no account, no server and no telemetry.
 - It connects only to hosts you choose. A new server's key is added to `known_hosts` only after you accept it.
 - Your private keys stay on your computer. Importing a key makes a private copy and leaves the original in place.
 - A passphrase stays in memory until you quit the app. It is never saved.

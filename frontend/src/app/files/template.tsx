@@ -15,12 +15,14 @@ interface Props {
     report: HostReport | undefined;
     mappings: KeyMappings;
     workspace: Workspace | null | undefined;
+    /** Copying, renaming or deleting can change a key that Keys lists. */
+    refreshKeys: () => void;
     navigation?: ReactNode;
 }
 
-export function Files({ report, mappings, workspace, navigation }: Props) {
+export function Files({ report, mappings, workspace, refreshKeys, navigation }: Props) {
     const { t } = useLocalize();
-    const files = useFiles(report);
+    const files = useFiles(report, refreshKeys);
     const { left, right, copy, remove, question, deletion, working } = files;
     const shared = { report, mappings, workspace, copy, remove, busy: working };
 

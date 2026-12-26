@@ -157,6 +157,7 @@ export function Workspace() {
                                 report={hosts.report}
                                 mappings={mappings}
                                 workspace={hosts.organization.workspace}
+                                refreshKeys={refreshKeys}
                                 navigation={navigation}
                             />
                         ),

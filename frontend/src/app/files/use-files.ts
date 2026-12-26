@@ -6,9 +6,9 @@ import type { Existing } from '@/app/files/types';
 import { usePane, type Pane } from '@/app/files/use-pane';
 import type { HostReport } from '@/app/hosts/types';
 
-export function useFiles(report: HostReport | undefined) {
-    const left = usePane(report);
-    const right = usePane(report);
+export function useFiles(report: HostReport | undefined, refreshKeys: () => void) {
+    const left = usePane(report, refreshKeys);
+    const right = usePane(report, refreshKeys);
     const [state, send] = useMachine(transfer);
     const { outcome, progress, job } = state.context;
     const { open } = left;
@@ -22,6 +22,8 @@ export function useFiles(report: HostReport | undefined) {
     // Reads the panes as they are now, since either may show another place since the job began.
     useEffect(() => {
         if (!job || !outcome || outcome.status === 'ask' || outcome.status === 'confirm') return;
+
+        refreshKeys();
 
         const lost = outcome.status === 'failed' && outcome.error === 'closed';
 

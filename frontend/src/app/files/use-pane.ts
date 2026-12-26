@@ -21,7 +21,7 @@ function contents(result: FileEntry[] | FileError) {
 
 export type Pane = ReturnType<typeof usePane>;
 
-export function usePane(report: HostReport | undefined) {
+export function usePane(report: HostReport | undefined, refreshKeys: () => void) {
     const [place, setPlace] = useState<Place>();
     const [key, setKey] = useState<string | null>(null);
     const [location, setLocation] = useState<Location>();
@@ -125,6 +125,8 @@ export function usePane(report: HostReport | undefined) {
         const path = childPath(folder, name);
 
         setChoice({ selected: [path], active: path, anchor: path });
+
+        if (!place?.alias) refreshKeys();
 
         if (folder === root || expanded.includes(folder)) reload(folder);
         else toggle(folder);

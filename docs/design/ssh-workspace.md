@@ -244,7 +244,8 @@ Open one TCP connection to the effective destination and port, then close it. Al
 Connect runs `ssh <alias>` in the user's terminal app, so the user's own SSH setup handles jump hosts, agents and passphrases. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. On macOS the apps are Warp, iTerm and Terminal. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script.
 
 On Linux, Settings lists the supported terminals found in `PATH`. **System default** runs `x-terminal-emulator`, the program Debian and Ubuntu point at the chosen terminal, and is listed only where that program exists. sshoji starts the program directly with the script's path as an argument, never through a shell. A Linux terminal closes when its command ends, so the script waits for Enter when `ssh` exits with 255 and the reason stays readable.
- Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs.
+
+Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs.
 
 sshoji does not follow the session. It records when Connect was last used, for sorting.
 
@@ -272,10 +273,6 @@ To delete, rename or create, the webview sends the folder and the name of each i
 
 Copies between two hosts pass through this computer, because the hosts may not be able to reach or trust each other. Write each file under a temporary name and rename it when complete, so a cancelled or failed copy never leaves half a file under the real name. Run one copy at a time. Items finished before a cancellation stay.
 
-### Fit the interface to the system
-
-`frontend/src/core/platform.ts` is the only place the interface asks which system it runs on. Text, shortcuts, the list of SSH directives and startup code read it, so components need no checks of their own. macOS draws the window buttons over the page, so the sidebar leaves room for them. Linux keeps its own title bar and needs no room.
-
 A deletion or a rename does not start while a copy or another change uses the same place. A new folder can be created during a copy, because it cannot disturb one.
 
 To delete a folder on a host, list everything in it first, then remove the contents before the folder. A link is removed as a link and never opened. Before removing the items of a folder, check that the folder is still in its place, so one swapped for a link does not lead the deletion elsewhere. An item the host refuses to delete does not stop the rest, and the result names what is still there. A selected item that is already gone, here or on a host, counts as nothing left to do.
@@ -283,6 +280,11 @@ To delete a folder on a host, list everything in it first, then remove the conte
 A rename stays in the same folder and never replaces an item. SFTP version 3 leaves that choice to the server, so look for the new name first. On a server that replaces, an item created between the two steps can still be lost.
 
 On Linux, use GLib to move items to the Trash. The app already loads it through GTK, and it knows the Trash of each drive.
+
+### Fit the interface to the system
+
+
+`frontend/src/core/platform.ts` is the only place the interface asks which system it runs on. Text, shortcuts, the list of SSH directives and startup code read it, so components need no checks of their own. macOS draws the window buttons over the page, so the sidebar leaves room for them. Linux keeps its own title bar and needs no room.
 
 ### Open and install
 

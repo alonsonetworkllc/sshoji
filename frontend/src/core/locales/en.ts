@@ -82,7 +82,6 @@ export const en = {
         restored: 'Earlier version restored.',
         versions: {
             title: 'Earlier versions',
-            subtitle: 'Choose a version to see what restoring it changes.',
             search: 'Search earlier versions',
             loading: 'Loading earlier versions…',
             empty: 'No earlier versions',

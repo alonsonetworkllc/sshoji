@@ -35,8 +35,10 @@ export const es: typeof en = {
         unknownName: 'El servidor no encuentra el nombre {host}. Comprueba cómo está escrito y el DNS del servidor.',
         noAnswer: '{target} no respondió al servidor. Puede que un cortafuegos lo bloquee.',
         forbidden: 'El servidor no permite reenviar puertos a {target}.',
-        authentication: 'El servidor no aceptó tu clave.',
-        hostKey: 'La clave del servidor aún no es de confianza. Conéctate una vez en tu terminal para comprobarla.',
+        authentication:
+            'El servidor no aceptó tu clave. Si la clave tiene frase de contraseña, añádela primero a ssh-agent.',
+        hostKey:
+            'La clave del servidor es desconocida o ha cambiado. Compruébala con Probar conexión o en tu terminal.',
         unreachable: 'No se pudo conectar con el servidor.',
         stale: 'La configuración del host cambió. Vuelve a cargarla e inténtalo de nuevo.',
         failed: 'No se pudo probar este reenvío.',
@@ -49,8 +51,10 @@ export const es: typeof en = {
     conflict: 'Este puerto ya está guardado en otro host.',
     failures: {
         portInUse: `Otra aplicación de este ${computer} está usando este puerto.`,
-        authentication: 'El servidor no aceptó tu clave.',
-        hostKey: 'La clave del servidor aún no es de confianza. Conéctate una vez en tu terminal para comprobarla.',
+        authentication:
+            'El servidor no aceptó tu clave. Si la clave tiene frase de contraseña, añádela primero a ssh-agent.',
+        hostKey:
+            'La clave del servidor es desconocida o ha cambiado. Compruébala con Probar conexión o en tu terminal.',
         unreachable: 'No se pudo conectar con el servidor.',
         stopped: 'La conexión con el servidor terminó.',
         failed: 'No se pudo iniciar este reenvío.',

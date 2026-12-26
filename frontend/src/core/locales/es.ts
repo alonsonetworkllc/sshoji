@@ -91,7 +91,6 @@ export const es: Strings = {
         restored: 'Versión anterior restaurada.',
         versions: {
             title: 'Versiones anteriores',
-            subtitle: 'Elige una versión para ver qué cambia al restaurarla.',
             search: 'Buscar versiones anteriores',
             loading: 'Cargando versiones anteriores…',
             empty: 'No hay versiones anteriores',

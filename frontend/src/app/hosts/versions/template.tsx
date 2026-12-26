@@ -23,7 +23,6 @@ export function Versions({ onRestore, close }: Props) {
     return (
         <PickerDialog
             title={t('hosts.versions.title')}
-            subtitle={t('hosts.versions.subtitle')}
             searchLabel={t('hosts.versions.search')}
             empty={t(versions === undefined ? 'hosts.versions.loading' : 'hosts.versions.empty')}
             error={versions === null ? t('hosts.versions.failed') : undefined}
