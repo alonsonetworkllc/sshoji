@@ -65,6 +65,7 @@
             cursor: pointer;
 
             .caption {
+                gap: var(--space-2);
                 padding-inline: var(--space-2);
             }
         }

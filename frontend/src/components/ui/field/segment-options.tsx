@@ -1,11 +1,12 @@
 import { LayoutGroup } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import './style.scss';
 
 export interface SegmentOption<Value extends string = string> {
     value: Value;
     label: string;
+    icon?: ReactNode;
     disabled?: boolean;
 }
 
@@ -51,7 +52,10 @@ export function SegmentOptions<Value extends string>({
                         {value === option.value && (
                             <m.span aria-hidden="true" className="indicator" layoutId="selection" />
                         )}
-                        <span className="caption">{option.label}</span>
+                        <span className="caption">
+                            {option.icon}
+                            {option.label}
+                        </span>
                     </label>
                 ))}
             </div>

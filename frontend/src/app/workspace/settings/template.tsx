@@ -1,6 +1,8 @@
-import { Settings } from 'lucide-react';
+import { Monitor, Moon, Settings, Sun } from 'lucide-react';
 import * as m from 'motion/react-m';
+import type { ReactNode } from 'react';
 import type { Theme } from '@/app/workspace/types';
+import { TerminalIcon } from '@/app/workspace/settings/components/terminal-icon';
 import type { useSettings } from '@/app/workspace/settings/use-settings';
 import { ActionDialog } from '@/components/templates/action-dialog/action-dialog';
 import { IconButton } from '@/components/ui/button/icon-button';
@@ -9,7 +11,11 @@ import { SegmentOptions } from '@/components/ui/field/segment-options';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 
-const themes: Theme[] = ['system', 'light', 'dark'];
+const themes: { value: Theme; icon: ReactNode }[] = [
+    { value: 'system', icon: <Monitor aria-hidden="true" /> },
+    { value: 'light', icon: <Sun aria-hidden="true" /> },
+    { value: 'dark', icon: <Moon aria-hidden="true" /> },
+];
 
 export function SettingsButton({ settings }: { settings: ReturnType<typeof useSettings> }) {
     const { t } = useLocalize();
@@ -27,7 +33,10 @@ export function SettingsButton({ settings }: { settings: ReturnType<typeof useSe
                         {current && (
                             <SegmentOptions
                                 label={t('settings.theme')}
-                                options={themes.map((value) => ({ value, label: t(`settings.themes.${value}`) }))}
+                                options={themes.map((theme) => ({
+                                    ...theme,
+                                    label: t(`settings.themes.${theme.value}`),
+                                }))}
                                 value={current.theme}
                                 onChange={(theme) => void save({ theme })}
                             />
@@ -40,6 +49,7 @@ export function SettingsButton({ settings }: { settings: ReturnType<typeof useSe
                                 options={current.terminals.map((value) => ({
                                     value,
                                     label: t(`settings.terminals.${value}`),
+                                    icon: <TerminalIcon terminal={value} />,
                                 }))}
                                 value={current.terminal ?? ''}
                                 onChange={(terminal) => void save({ terminal })}
