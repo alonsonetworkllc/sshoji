@@ -19,7 +19,7 @@ export const es: typeof en = {
         file: 'Mostrar una clave guardada en otro lugar…',
         fileInfo: 'Aparece en la lista hasta que cierres la aplicación. No se copia nada.',
         folder: 'Agregar una carpeta de claves…',
-        folderInfo: 'Sus claves aparecen cada vez que abres SSHUI. No se copia nada.',
+        folderInfo: 'Sus claves aparecen cada vez que abres sshoji. No se copia nada.',
     },
     folders: {
         title: 'Carpetas',

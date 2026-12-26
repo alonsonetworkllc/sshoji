@@ -92,7 +92,7 @@ pub(super) fn replace(home: &Path, old: &str, new: &str) -> Result<(), TrustErro
     // Opened for writing, so a file made read-only on purpose is not replaced.
     let original = entry(&dir, OFlags::RDWR).map_err(|_| TrustError::Failed)?;
     let meta = original.metadata().map_err(|_| TrustError::Failed)?;
-    let name = format!(".sshui-{}.tmp", uuid::Uuid::new_v4());
+    let name = format!(".sshoji-{}.tmp", uuid::Uuid::new_v4());
     let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let mut staged: File = openat(&dir, name.as_str(), flags, Mode::RUSR | Mode::WUSR)
         .map_err(|_| TrustError::Failed)?

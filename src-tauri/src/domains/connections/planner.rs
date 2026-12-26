@@ -155,7 +155,7 @@ impl<'a> Target<'a> {
             .is_some_and(|argument| argument.eq_ignore_ascii_case(value))
     }
 
-    /// Fails when an option asks for something SSHUI would not do.
+    /// Fails when an option asks for something sshoji would not do.
     fn check_options(&self) -> Result<(), Outcome> {
         let refused = self.directives().find(|option| {
             !is_proxy(option)

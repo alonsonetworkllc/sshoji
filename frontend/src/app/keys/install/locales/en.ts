@@ -39,8 +39,8 @@ export const en = {
     close: 'Close',
     errors: {
         expired: 'This review is no longer valid. Try again.',
-        key: 'SSHUI could not read one public key from this file. If the private key is locked, choose its .pub file.',
-        commands: 'This server did not let SSHUI list its users. It may only allow file transfers.',
+        key: 'sshoji could not read one public key from this file. If the private key is locked, choose its .pub file.',
+        commands: 'This server did not let sshoji list its users. It may only allow file transfers.',
         notAllowed: 'Installing for this user needs root or sudo without a password.',
         already: 'This user already has the key. Nothing was changed.',
         noHome: 'This user’s home folder does not exist or cannot be opened. Nothing was changed.',

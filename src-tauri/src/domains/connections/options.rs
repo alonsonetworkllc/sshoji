@@ -1,7 +1,7 @@
 use super::Outcome;
 use crate::domains::hosts::types::DeclaredOption;
 
-/// Refused options SSHUI may name. An unlisted one could hold anything, so its name stays hidden.
+/// Refused options sshoji may name. An unlisted one could hold anything, so its name stays hidden.
 const REFUSED: &[&str] = &[
     "AddressFamily",
     "BindAddress",
@@ -51,7 +51,7 @@ pub(super) fn refuse(option: &DeclaredOption) -> Outcome {
         })
 }
 
-/// Whether a connection made by SSHUI does what this option asks, or cannot be affected by it.
+/// Whether a connection made by sshoji does what this option asks, or cannot be affected by it.
 /// docs/design/ssh-workspace.md records the reason for each option.
 pub(super) fn supported(option: &DeclaredOption) -> bool {
     let value = match option.arguments.as_slice() {
@@ -60,7 +60,7 @@ pub(super) fn supported(option: &DeclaredOption) -> bool {
     };
     let value = value.as_str();
     match option.name.to_ascii_lowercase().as_str() {
-        // SSHUI offers the one configured key itself. It has no agent or keychain to change that.
+        // sshoji offers the one configured key itself. It has no agent or keychain to change that.
         "addkeystoagent" | "identitiesonly" | "identityagent" | "usekeychain"
         // It asks for a passphrase in a window, and never signs in any other way than with the key.
         | "batchmode" | "challengeresponseauthentication" | "enablesshkeysign"
@@ -83,7 +83,7 @@ pub(super) fn supported(option: &DeclaredOption) -> bool {
         | "canonicaldomains" | "canonicalizefallbacklocal" | "canonicalizemaxdots"
         | "canonicalizepermittedcnames" | "fingerprinthash" | "ignoreunknown" | "loglevel"
         | "logverbose" | "syslogfacility" | "tag" | "visualhostkey" | "warnweakcrypto"
-        // SSHUI never learns keys from a server, so known_hosts only gets what the user reviewed.
+        // sshoji never learns keys from a server, so known_hosts only gets what the user reviewed.
         | "updatehostkeys" => true,
         "canonicalizehostname"
         | "checkhostip"

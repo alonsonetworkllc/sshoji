@@ -4,7 +4,7 @@ description: What users can configure and organize in the SSH desktop workspace.
 
 # SSH workspace
 
-SSHUI runs on macOS and Linux. Its text names the system it runs on.
+The app is called sshoji, always in lowercase. Its icon is a sliding paper door that opens onto a beach, and its accent color is ocean blue. It runs on macOS and Linux, and its text names the system it runs on.
 
 
 ## Open and install
@@ -28,7 +28,7 @@ Each literal alias has its own description, icon, annotations and groups. `Host 
 ## Keys
 
 
-SSHUI may inspect the exact key files named by literal `IdentityFile` paths outside `~/.ssh`. That permission does not include neighboring files. Users can select additional files for the current session. They can also save the folders where they keep keys, such as a project's `.devops` folder, so those keys are listed every time. SSHUI stores only each folder's path. Forgetting a folder deletes no files.
+sshoji may inspect the exact key files named by literal `IdentityFile` paths outside `~/.ssh`. That permission does not include neighboring files. Users can select additional files for the current session. They can also save the folders where they keep keys, such as a project's `.devops` folder, so those keys are listed every time. sshoji stores only each folder's path. Forgetting a folder deletes no files.
 
 Users can manage keys in `~/.ssh` and elsewhere on their system, create new keys and import existing ones. Dropping a downloaded SSH key into the app imports it into `~/.ssh` automatically. Users can find which key maps to which configuration.
 
@@ -49,7 +49,7 @@ Groups apply to both hosts and keys by default. Users can choose either scope, c
 ## Connection tests
 
 
-A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. The user can add a new server to `known_hosts`. If a server shows a different key than the saved one, the user can replace the saved key after reviewing both and a warning about interception. Never trust a different key silently. Connect through configured jump servers, and verify each one with its own user and key. If a key has a passphrase, ask for it and keep it only in memory until SSHUI quits. Run no remote command, local hooks or forwarding, except the connection a jump server opens to the next server. Do not silently try other keys.
+A user can request one bounded SSH authentication attempt for a configured host and identity. Verify the known host key first. The user can add a new server to `known_hosts`. If a server shows a different key than the saved one, the user can replace the saved key after reviewing both and a warning about interception. Never trust a different key silently. Connect through configured jump servers, and verify each one with its own user and key. If a key has a passphrase, ask for it and keep it only in memory until sshoji quits. Run no remote command, local hooks or forwarding, except the connection a jump server opens to the next server. Do not silently try other keys.
 
 A user can also ping a host without a key. It only checks that the host's port answers.
 
@@ -61,7 +61,7 @@ Users can choose light or dark mode in **Settings**. Connect opens the host in t
 ## Port forwards
 
 
-Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in SSHUI, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on.
+Users save the ports they want to forward for each host, under **Identity files**. Saved forwards stay in sshoji, not in the SSH configuration. Each has its own on/off switch, and nothing forwards until the user turns it on.
 
 The port on this computer identifies a forward, because the computer cannot open the same port twice. Two hosts cannot save the same one. Forwards open a port on this computer only, not on the host. Only apps on this computer can use it, unless the user allows other devices to connect to that forward. Always show which port is on this computer and which address is on the server's side.
 

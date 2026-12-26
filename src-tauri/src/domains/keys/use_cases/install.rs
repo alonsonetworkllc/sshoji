@@ -33,7 +33,7 @@ const STALL: Duration = Duration::from_secs(30);
 pub enum Failure {
     /// The review was used or closed.
     Expired,
-    /// The local file does not hold a single public key SSHUI can read.
+    /// The local file does not hold a single public key sshoji can read.
     Key,
     /// The server does not run the fixed commands.
     Commands,

@@ -32,7 +32,7 @@ export const es: typeof en = {
     chooseFile: 'Elegir un archivo…',
     fileErrors: {
         unsafe: 'ssh no usará esta clave porque otros usuarios podrían acceder a ella. Ejecuta chmod 600 en el archivo y vuelve a elegirlo.',
-        notKey: 'Este archivo no es una clave SSH que SSHUI pueda leer.',
+        notKey: 'Este archivo no es una clave SSH que sshoji pueda leer.',
         unreadable: 'No se pudo leer este archivo. Comprueba tu acceso al archivo y a su carpeta.',
         path: 'SSH no puede usar esta ruta tal como está. Cambia el nombre del archivo o la carpeta para quitar caracteres especiales como % o *.',
         used: 'Este host ya usa esa clave.',
@@ -82,15 +82,15 @@ export const es: typeof en = {
         readOnly:
             'Esta configuración ya no se puede editar. Cancela para ver los equipos actuales o corrige el archivo y vuelve a cargarlo.',
         stale: 'La configuración ha cambiado. Recárgala para comparar el borrador con la última versión.',
-        unsafe: 'SSHUI no puede sustituir este archivo de forma segura. Revisa el propietario, los permisos y los enlaces.',
+        unsafe: 'sshoji no puede sustituir este archivo de forma segura. Revisa el propietario, los permisos y los enlaces.',
         writeFailed: 'No se pudieron guardar los cambios. Revisa los permisos del archivo y el espacio disponible.',
         workspaceUnavailable:
             'No se puede actualizar el vínculo del equipo. Revisa el almacenamiento y vuelve a la vista previa. No se modificó el archivo SSH.',
         noChanges: 'No hay cambios que mostrar.',
         limit: 'El cambio supera el límite de tamaño o de entradas. Redúcelo e inténtalo de nuevo.',
         backupUnavailable:
-            'La copia de seguridad de esta versión falta o no es seguro leerla. Revisa los archivos de ~/.sshui/backups.',
-        incomplete: 'SSHUI no podría leer toda la configuración con esta versión, así que no se restauró.',
+            'La copia de seguridad de esta versión falta o no es seguro leerla. Revisa los archivos de ~/.sshoji/backups.',
+        incomplete: 'sshoji no podría leer toda la configuración con esta versión, así que no se restauró.',
         failed: 'No se pudo completar la solicitud. Revisa la configuración antes de intentarlo de nuevo.',
     },
 };

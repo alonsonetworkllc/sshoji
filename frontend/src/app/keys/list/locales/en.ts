@@ -17,7 +17,7 @@ export const en = {
         file: 'Show a key stored elsewhere…',
         fileInfo: 'Lists it until you quit. Nothing is copied.',
         folder: 'Add a key folder…',
-        folderInfo: 'Lists the keys inside every time you open SSHUI. Nothing is copied.',
+        folderInfo: 'Lists the keys inside every time you open sshoji. Nothing is copied.',
     },
     folders: {
         title: 'Folders',
@@ -39,7 +39,7 @@ export const en = {
         assigned: 'This key is assigned to a host. Reload Keys to see its assignments.',
         changed: 'The key or configuration changed. Reload Keys and review it again.',
         incomplete:
-            'SSHUI could not verify all assignments. Check skipped configuration files and unresolved identity paths.',
+            'sshoji could not verify all assignments. Check skipped configuration files and unresolved identity paths.',
         unsafe: 'Check file ownership, permissions and links. Only a regular key file owned by you can be moved.',
         unavailable: 'Moving keys to Trash is available on macOS and Linux only.',
         failed: 'Could not move this key to Trash. Check your access to the file and its folder.',

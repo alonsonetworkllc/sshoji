@@ -71,7 +71,7 @@ export interface Preferences {
 }
 
 export interface Settings extends Preferences {
-    /** The installed terminals SSHUI can open. */
+    /** The installed terminals sshoji can open. */
     terminals: Terminal[];
 }
 

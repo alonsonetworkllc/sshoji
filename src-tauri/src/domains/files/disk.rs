@@ -67,7 +67,7 @@ pub fn sibling(path: &Path) -> PathBuf {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     // Leave room for the suffix within the usual 255 byte limit.
     let short = &name[..name.floor_char_boundary(200)];
-    path.with_file_name(format!(".{short}.sshui-{}", uuid::Uuid::new_v4()))
+    path.with_file_name(format!(".{short}.sshoji-{}", uuid::Uuid::new_v4()))
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@ export const es: typeof en = {
     help,
     title: 'Todas las directivas',
     warning:
-        'Los cambios afectan a todos los hosts que coincidan con este bloque. SSHUI nunca ejecuta los comandos de estas opciones, pero SSH puede ejecutarlos al conectar.',
+        'Los cambios afectan a todos los hosts que coincidan con este bloque. sshoji nunca ejecuta los comandos de estas opciones, pero SSH puede ejecutarlos al conectar.',
     fields: 'Campos',
     source: 'Texto del bloque',
     block: 'Bloque Host',

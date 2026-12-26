@@ -70,7 +70,7 @@ Selecting a file grants access to that file for the session, not its parent dire
 - Import, generation, permission repair and Trash work on macOS and Linux. On Linux, Trash is the desktop's own trash folder, so file managers can restore the key. **Fix permissions** sets an eligible private file to `0600`.
 - In Keys, only unassigned key files directly under `~/.ssh` qualify for Trash. An incomplete scan, unresolved identity or changed configuration blocks removal. Agent sockets, such as those in `~/.ssh/agent`, do not make a scan incomplete. For inherited or default identities, change the SSH settings that select the file first.
 
-- Only a public key line leaves this computer. An encrypted PEM key hides its public half, so choose its `.pub` file. SSHUI never asks for a sudo password and never removes keys from a server.
+- Only a public key line leaves this computer. An encrypted PEM key hides its public half, so choose its `.pub` file. sshoji never asks for a sudo password and never removes keys from a server.
 - The install scripts run in the user's login shell, which may be `csh` or `fish`. Keep single quotes and `!` out of them. The result is the exit code. `0` is not a success, because a lost connection also reports it.
 - `container_tests.rs` installs keys on Alpine and Ubuntu servers. It needs Docker: `cargo test --manifest-path src-tauri/Cargo.toml install::container -- --ignored`.
 

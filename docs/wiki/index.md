@@ -1,6 +1,6 @@
 ---
 type: Index
-description: Where SSHUI manages OpenSSH hosts and keys, tests connections, installs public keys on servers, copies and manages files, and stores local organization.
+description: Where sshoji manages OpenSSH hosts and keys, tests connections, installs public keys on servers, copies and manages files, and stores local organization.
 ---
 <wiki-type>repo</wiki-type>
 <scan-sha>15507307b9a26b81c4b92dccb9f45b9228b45642</scan-sha>
@@ -10,7 +10,7 @@ description: Where SSHUI manages OpenSSH hosts and keys, tests connections, inst
 
 ## What this repo is
 
-SSHUI is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys and install them on servers, test a host’s SSH connection, including unsaved changes, browse files on this computer and their hosts, copy them between places, delete or rename them, create folders, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file changes and SQLite.
+sshoji is a desktop app for inspecting and editing OpenSSH configuration. Users can manage keys and install them on servers, test a host’s SSH connection, including unsaved changes, browse files on this computer and their hosts, copy them between places, delete or rename them, create folders, and organize machines without writing their groups to SSH files. The React interface requests specific actions from Rust, which owns SSH files, network connections, file changes and SQLite.
 
 ## Domains
 

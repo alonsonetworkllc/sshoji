@@ -53,7 +53,7 @@ fn checks_assignments_before_preview_and_again_at_confirmation() {
 #[cfg(target_os = "linux")]
 #[test]
 fn moves_the_key_to_the_trash_of_its_owner() {
-    const HOME: &str = "SSHUI_TEST_TRASH_HOME";
+    const HOME: &str = "SSHOJI_TEST_TRASH_HOME";
 
     if let Some(home) = std::env::var_os(HOME) {
         let home = PathBuf::from(home);

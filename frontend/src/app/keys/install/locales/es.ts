@@ -39,9 +39,9 @@ export const es: typeof en = {
     close: 'Cerrar',
     errors: {
         expired: 'Esta revisión ya no es válida. Inténtalo de nuevo.',
-        key: 'SSHUI no pudo leer una clave pública en este archivo. Si la clave privada está bloqueada, elige su archivo .pub.',
+        key: 'sshoji no pudo leer una clave pública en este archivo. Si la clave privada está bloqueada, elige su archivo .pub.',
         commands:
-            'Este servidor no permitió que SSHUI listara sus usuarios. Puede que solo permita transferir archivos.',
+            'Este servidor no permitió que sshoji listara sus usuarios. Puede que solo permita transferir archivos.',
         notAllowed: 'Instalar para este usuario requiere root o sudo sin contraseña.',
         already: 'Este usuario ya tiene la clave. No se cambió nada.',
         noHome: 'La carpeta personal de este usuario no existe o no se puede abrir. No se cambió nada.',

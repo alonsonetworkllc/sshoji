@@ -6,7 +6,7 @@ use super::{Access, Account, Failure, accounts};
 const MAX_OUTPUT: u64 = 4 * 1024 * 1024;
 
 const ACCOUNTS: &str = r#"
-echo sshui-accounts;
+echo sshoji-accounts;
 id -un;
 printf "%s\n" "$HOME" "$SHELL";
 if [ "$(id -u)" = 0 ]; then echo root;
@@ -73,12 +73,12 @@ const SWITCH: &str = r#"
 cd /;
 PATH=$PATH:/usr/sbin:/sbin;
 if command -v runuser >/dev/null 2>&1; then
-  exec runuser -u "$3" -- /bin/sh -c "$1" sshui "$2" "$4";
+  exec runuser -u "$3" -- /bin/sh -c "$1" sshoji "$2" "$4";
 fi;
 if command -v sudo >/dev/null 2>&1; then
-  exec sudo -n -u "$3" -- /bin/sh -c "$1" sshui "$2" "$4";
+  exec sudo -n -u "$3" -- /bin/sh -c "$1" sshoji "$2" "$4";
 fi;
-exec su -s /bin/sh "$3" -c "$1" sshui "$2" "$4"
+exec su -s /bin/sh "$3" -c "$1" sshoji "$2" "$4"
 "#;
 
 #[derive(Clone, Copy, Debug)]
@@ -102,7 +102,7 @@ fn one_line(script: &str) -> String {
 }
 
 fn script(source: &str, arguments: &[&str]) -> String {
-    let mut command = format!("/bin/sh -c {} sshui", quote(&one_line(source)));
+    let mut command = format!("/bin/sh -c {} sshoji", quote(&one_line(source)));
     for argument in arguments {
         command.push(' ');
         command.push_str(&quote(argument));

@@ -90,7 +90,7 @@ fn preview_creates_nothing_and_first_save_is_private_and_exclusive() {
         Err(EditError::Stale)
     );
     assert_eq!(fs::read_to_string(root.join("config")).unwrap(), CHANGED);
-    assert!(!home.path().join(".sshui").exists());
+    assert!(!home.path().join(".sshoji").exists());
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn numbers_backups_within_a_safe_folder_for_each_host() {
             let label = replace(home.path(), &source, alias, CHANGED)
                 .unwrap()
                 .unwrap();
-            assert_eq!(label, format!("~/.sshui/backups/{folder}/{number}.conf"));
+            assert_eq!(label, format!("~/.sshoji/backups/{folder}/{number}.conf"));
             let copy = home.path().join(label.strip_prefix("~/").unwrap());
             assert_eq!(fs::read_to_string(copy).unwrap(), source.text);
             let meta = fs::metadata(home.path().join(".ssh/config")).unwrap();
@@ -125,12 +125,12 @@ fn replaces_the_selected_include_and_keeps_a_private_copy_outside_ssh() {
     fs::write(root.join("config"), "Include parts/*").unwrap();
     let old = fs::File::open(&target).unwrap();
     check(home.path(), &source).unwrap();
-    assert!(!home.path().join(".sshui").exists());
+    assert!(!home.path().join(".sshoji").exists());
     let label = replace(home.path(), &source, "fixture", CHANGED)
         .unwrap()
         .unwrap();
     let backup = home.path().join(label.strip_prefix("~/").unwrap());
-    assert_eq!(label, "~/.sshui/backups/fixture/1.conf");
+    assert_eq!(label, "~/.sshoji/backups/fixture/1.conf");
     assert_eq!(mode(backup.parent().unwrap()), 0o700);
     assert_eq!(mode(&backup), 0o600);
     assert_eq!(fs::read_to_string(backup).unwrap(), ORIGINAL);
@@ -246,7 +246,7 @@ fn refuses_an_unsafe_ancestor_or_target_without_relaxing_permissions() {
 fn refuses_a_linked_backup_directory_and_leaves_no_staging_file() {
     let (home, source) = fixture("config");
     let root = home.path().join(".ssh");
-    let app = home.path().join(".sshui");
+    let app = home.path().join(".sshoji");
     fs::create_dir(&app).unwrap();
     fs::set_permissions(&app, Permissions::from_mode(0o700)).unwrap();
     symlink(&root, app.join("backups")).unwrap();
@@ -287,10 +287,10 @@ fn accepts_the_home_delete_denial_but_refuses_extended_grants() {
 fn a_refused_record_or_a_change_during_it_keeps_the_file_and_no_copy() {
     let (home, source) = fixture("config");
     let config = home.path().join(".ssh/config");
-    let copies = home.path().join(".sshui/backups/fixture");
+    let copies = home.path().join(".sshoji/backups/fixture");
     for text in [Some(CHANGED), None] {
         let refused = super::replace(home.path(), &source, "fixture", text, |label| {
-            assert_eq!(label, Some("~/.sshui/backups/fixture/1.conf"));
+            assert_eq!(label, Some("~/.sshoji/backups/fixture/1.conf"));
             Err(EditError::WorkspaceUnavailable)
         });
         assert_eq!(refused, Err(EditError::WorkspaceUnavailable));

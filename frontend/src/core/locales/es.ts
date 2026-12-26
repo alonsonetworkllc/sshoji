@@ -38,19 +38,19 @@ export const es: Strings = {
         selected: 'Seleccionados',
         clearSearch: 'Borrar búsqueda',
         about: {
-            open: 'Acerca de SSHUI',
+            open: 'Acerca de sshoji',
             version: 'Versión {version}',
             purpose:
-                'SSHUI te permite ver, editar y organizar tus hosts y claves SSH en un solo lugar, sin editar archivos a mano.',
+                'sshoji te permite ver, editar y organizar tus hosts y claves SSH en un solo lugar, sin editar archivos a mano.',
             files: 'Tus archivos',
             filesHelp:
-                'SSHUI trabaja directamente con tus archivos de OpenSSH, así que ssh y Git usan la misma configuración. Revisas cada cambio de un host antes de guardarlo.',
+                'sshoji trabaja directamente con tus archivos de OpenSSH, así que ssh y Git usan la misma configuración. Revisas cada cambio de un host antes de guardarlo.',
             organization: 'Tu organización',
             organizationHelp:
                 'Los favoritos, grupos, iconos, colores, notas y reenvíos de puertos se guardan aparte en este dispositivo. Nunca cambian tu configuración SSH.',
             privacy: 'Tu privacidad',
             privacyHelp:
-                'Sin cuentas ni analíticas. SSHUI contacta con un servidor solo cuando te conectas a él, le haces ping, lo pruebas, reenvías un puerto, abres sus archivos o instalas una clave en él.',
+                'Sin cuentas ni analíticas. sshoji contacta con un servidor solo cuando te conectas a él, le haces ping, lo pruebas, reenvías un puerto, abres sus archivos o instalas una clave en él.',
             close: 'Cerrar',
         },
     },
@@ -78,11 +78,11 @@ export const es: Strings = {
         title: 'Equipos',
         loading: 'Leyendo la configuración SSH…',
         failed: 'No se pudieron cargar los equipos',
-        failedHelp: 'Abre SSHUI en la aplicación de escritorio y vuelve a cargar la lista.',
+        failedHelp: 'Abre sshoji en la aplicación de escritorio y vuelve a cargar la lista.',
         homeUnavailable: 'No se encuentra tu carpeta personal',
-        homeUnavailableHelp: 'Verifica la ubicación de tu carpeta personal y reinicia SSHUI.',
+        homeUnavailableHelp: 'Verifica la ubicación de tu carpeta personal y reinicia sshoji.',
         readFailed: 'La lectura de SSH se interrumpió',
-        readFailedHelp: 'Vuelve a cargar la configuración. Si el problema persiste, reinicia SSHUI.',
+        readFailedHelp: 'Vuelve a cargar la configuración. Si el problema persiste, reinicia sshoji.',
         missing: 'No se encontró la configuración SSH',
         missingHelp: 'Al guardar el primer equipo se creará ~/.ssh/config.',
         newHost: 'Nuevo equipo',

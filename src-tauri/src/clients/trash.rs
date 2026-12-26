@@ -35,7 +35,7 @@ mod linux_tests {
     /// GLib reads the home folder once per process, so another run of this test moves the items.
     #[test]
     fn moves_items_and_links_to_the_trash_of_the_desktop() {
-        const HOME: &str = "SSHUI_TEST_TRASH_ITEMS";
+        const HOME: &str = "SSHOJI_TEST_TRASH_ITEMS";
 
         if let Some(home) = std::env::var_os(HOME).map(PathBuf::from) {
             for name in ["link", "broken", "folder"] {
@@ -94,7 +94,7 @@ mod tests {
                     "-fs",
                     "APFS",
                     "-volname",
-                    "sshui-test",
+                    "sshoji-test",
                 ])
                 .arg(&image));
             run(Command::new("hdiutil")

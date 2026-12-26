@@ -10,7 +10,7 @@ A machine may be known by an alias in one file and use a key stored elsewhere. F
 
 
 - **Goals:** Show where a host's settings come from, make deliberate edits, and let users find a key from a host or a host from a key. Keep personal organization independent of OpenSSH syntax. Browse files on this computer and on hosts, copy them between places, delete or rename them, and create folders. Put a public key on a server so it accepts the key.
-- **Non-goals:** Showing terminal sessions inside SSHUI, syncing folders, managing an agent, editing system configuration or syncing secrets.
+- **Non-goals:** Showing terminal sessions inside sshoji, syncing folders, managing an agent, editing system configuration or syncing secrets.
 
 ## Proposed behavior
 
@@ -22,11 +22,11 @@ Given this configuration, searching for `reports` shows the alias, destination, 
         User analyst
         IdentityFile "~/Work Keys/reports.pem"
 
-The user drops `quarterly.pem` from Downloads into Keys. SSHUI imports the file into `~/.ssh` and leaves the download intact. The existing host still points to its original key. Only assigning the imported key to `reports` and approving the file diff changes `IdentityFile`.
+The user drops `quarterly.pem` from Downloads into Keys. sshoji imports the file into `~/.ssh` and leaves the download intact. The existing host still points to its original key. Only assigning the imported key to `reports` and approving the file diff changes `IdentityFile`.
 
 The user can put `reports` in Finance, add a note and choose an icon. Reopening the app restores that context. Opening the SSH file in an editor shows only the approved SSH changes.
 
-Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to move through the list. **Back** and **Forward** return to earlier sections, groups and selected items. They are off while an edit is unsaved. Visited places are kept in memory until the app closes. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. SSHUI checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
+Choose **Hosts**, **Keys** or **Files** in the sidebar. Use the arrow keys to move through the list. **Back** and **Forward** return to earlier sections, groups and selected items. They are off while an edit is unsaved. Visited places are kept in memory until the app closes. The adjacent pane shows the selected item, so comparing machines or keys does not require opening and closing an editor. Switching sections keeps the current search, selection and draft. sshoji checks the SSH config every five seconds and shows outside changes, except while something is being edited or a dialog is open. **Reload** reads the files at once.
 
 In **Hosts**, choose a group in the sidebar or search for an alias, destination, user, port, key path, group, description or annotation. Click a value in the inspector to change it. **Details & notes** saves local changes separately from SSH settings. **Keys** shows the hosts that reference each file. Selecting a file for discovery leaves it in place. Importing makes a private copy.
 
@@ -56,7 +56,7 @@ In **Files**, the left pane starts in the home folder on this computer and the r
 ### Ownership
 
 
-React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL. The only commands SSHUI sends to a server itself are the two fixed ones that [install a key](#install-a-key-on-a-server). Only the file commands accept paths, because browsing needs them.
+React follows the [frontend architecture](../../frontend/AGENTS.md#architecture). Use the existing Hosts and Keys sections, TanStack Table for lists and TanStack Form for edits. XState owns the transition from preview to approval, cancellation or conflict recovery. LogosDX Observer delivers events without keeping a second copy of the workflow. Keep local file operations behind Tauri commands, not a loopback HTTP service. Follow the [Rust boundaries](../../AGENTS.md#native-code). No command accepts arbitrary scripts or SQL. The only commands sshoji sends to a server itself are the two fixed ones that [install a key](#install-a-key-on-a-server). Only the file commands accept paths, because browsing needs them.
 
 The two stores answer different questions. Neither replaces the other.
 
@@ -104,11 +104,11 @@ flowchart TD
     G -->|Success| H["Read both views again"]
 ```
 
-The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original as a numbered copy in the host's folder, such as `~/.sshui/backups/work/3.conf`, outside the include tree. The save confirmation shows the backup path and **Undo**.
+The first save creates a private config if it is missing. An inaccessible or malformed file is not empty. Check the file's identity, ownership and contents before replacing it. Back up the original as a numbered copy in the host's folder, such as `~/.sshoji/backups/work/3.conf`, outside the include tree. The save confirmation shows the backup path and **Undo**.
 
 **Undo** and **Earlier versions** put a whole file back as it was before a save. **Earlier versions** lists the last 100 saves, so undo also works after a restart. Both show the diff against the current file and need approval like any other save. The review says when the file changed after that save, because restoring also undoes those changes. If the save created the file, restoring removes it. A restore is itself a save with a backup, so it can be undone.
 
-The interface sends a version ID, never a path. SSHUI records each backup in the workspace database just before it replaces the file. It refuses a backup that is missing, is a link or can be changed by another user, and a version that would leave the configuration incomplete. Backup files are never deleted, including those of saves that have left the list.
+The interface sends a version ID, never a path. sshoji records each backup in the workspace database just before it replaces the file. It refuses a backup that is missing, is a link or can be changed by another user, and a version that would leave the configuration incomplete. Backup files are never deleted, including those of saves that have left the list.
 
 ### Organize machines
 
@@ -117,7 +117,7 @@ Double-click or right-click the icon beside a host alias to choose its icon and 
 
 Type directly in a note to change it or in **New annotation** to add one. Return saves a note and Shift+Return adds a line. Each note saves separately. Aliases on a shared `Host` line have separate notes. Filtering by group narrows the list, but editing an SSH setting still affects every alias on the shared block.
 
-The app name and version at the bottom of the sidebar open **About SSHUI**, which shows the app icon. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
+The app name and version at the bottom of the sidebar open **About sshoji**, which shows the app icon. Use **+** beside Groups to create a group. Right-click a group to edit its color, icon or scope. Drag a host or key onto a group to add it. Both scopes start enabled. Hiding a scope preserves its memberships. Deleting the group removes memberships, not hosts or key files. Key appearance and groups follow the file path, not the fingerprint.
 
 Shift-click to select a range in the visible list. Command-click to add or remove individual rows. Drag the selection onto a group. The bar below the list shows how many rows are selected. A translucent preview follows with the pointer inside its top-left corner. It stacks one card per item, up to four, and shows the count for two or more. Existing group memberships stay intact.
 
@@ -154,11 +154,11 @@ Inspect explicit, inherited, conditional and possible default identities separat
 | Generate a pair | Use a vetted local implementation, default Ed25519 | None |
 | Assign or remove a mapping | Apply the approved configuration diff | Refresh both views without deleting key files |
 
-To assign a key stored anywhere, such as a project's `.devops` folder, choose **+** under a host's **Identity files**, then **Choose a file…**. SSHUI checks the key and declares its path without copying it. File windows show hidden files and folders.
+To assign a key stored anywhere, such as a project's `.devops` folder, choose **+** under a host's **Identity files**, then **Choose a file…**. sshoji checks the key and declares its path without copying it. File windows show hidden files and folders.
 
 In **Keys**, choose **+** to add keys. **Generate** and **Import** put files in `~/.ssh`. **Show a key stored elsewhere…** lists one file until you quit. **Add a key folder…** saves a folder, so its keys are listed every time. Neither copies anything. Saved folders appear under **Folders** in the Keys sidebar. Click one to see only its keys, or right-click it to forget it.
 
-You can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. SSHUI checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
+You can also import private keys by dropping them on the window, which shows an outline while you drag files over it. Check each result for the original and destination paths. sshoji checks the key format, not the filename extension. It can recognize a locked OpenSSH container without unlocking it. Public keys, certificates and unsupported encrypted PEM files are not importable.
 
 If a name is taken, choose another name. Reuse is available only for an existing private copy with identical bytes. A matching public fingerprint alone is not enough: two copies can have different passphrases.
 
@@ -166,7 +166,7 @@ Choose **+**, then **Generate a key pair**. Enter a file name. Spaces become das
 
 Use **+** under Hosts to search for assignments. Review the diff for each host. The trash button removes only the assignment. Permission repair restricts an eligible private file to its owner (`0600`).
 
-Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. Confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. SSHUI checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
+Right-click a key to copy its path or fingerprint, assign it to hosts or choose **Move to Trash**. Confirm the exact file directly in `~/.ssh`. The other half of the pair stays in place. If a host uses the key, detach it first. sshoji checks assignments and the reviewed file again before moving it. Restore it from Trash if needed.
 
 Use exclusive creation with user-only protection from the first byte. Reject unsafe links. Never overwrite a destination. Offer reuse of a verified duplicate or a different name. Clean up incomplete outputs without deleting pre-existing files. Do not expose private key bytes to the webview. Keep secrets out of SQLite, arguments, diagnostics and previews.
 
@@ -179,29 +179,29 @@ Keep connection planning and establishing an authenticated session separate from
 
 Choose a single literal alias with a configured user and one assigned private key. When the host has multiple identities, test a specific assignment from Keys. Matching `Host` patterns are case-sensitive. Reject conditional rules, because `Match exec` would run a command.
 
-**Settings.** Honor a setting, or refuse it by name if ignoring it could change the server, user or key, run something, or weaken trust. Only the first value of a setting counts, as in OpenSSH. Refuse a setting SSHUI does not know without naming it, because the text could hold anything. [`options.rs`](../../src-tauri/src/domains/connections/options.rs) holds the full lists.
+**Settings.** Honor a setting, or refuse it by name if ignoring it could change the server, user or key, run something, or weaken trust. Only the first value of a setting counts, as in OpenSSH. Refuse a setting sshoji does not know without naming it, because the text could hold anything. [`options.rs`](../../src-tauri/src/domains/connections/options.rs) holds the full lists.
 
 | Settings | Decision | Reason |
 |---|---|---|
-| `AddKeysToAgent`, `IdentitiesOnly`, `IdentityAgent`, `UseKeychain` | Accept | SSHUI offers only the configured key, and uses no agent or keychain. |
-| `BatchMode`, `NumberOfPasswordPrompts`, `PasswordAuthentication`, `KbdInteractiveAuthentication`, `GSSAPIAuthentication`, `HostbasedAuthentication` and related settings | Accept | SSHUI signs in with the key and nothing else. |
-| `LocalForward`, `RemoteForward`, `DynamicForward`, `ForwardAgent`, `ForwardX11`, `Tunnel`, `RequestTTY`, `SendEnv`, `SetEnv` and related settings | Accept | SSHUI opens no terminal, starts none of these forwards and sends no variables. |
-| `ControlMaster`, `ControlPath`, `ControlPersist`, `Compression`, `ConnectTimeout`, `ConnectionAttempts`, `ServerAliveInterval`, `TCPKeepAlive`, `IPQoS` and related settings | Accept | They tune a connection. SSHUI always opens its own, with its own limits. |
+| `AddKeysToAgent`, `IdentitiesOnly`, `IdentityAgent`, `UseKeychain` | Accept | sshoji offers only the configured key, and uses no agent or keychain. |
+| `BatchMode`, `NumberOfPasswordPrompts`, `PasswordAuthentication`, `KbdInteractiveAuthentication`, `GSSAPIAuthentication`, `HostbasedAuthentication` and related settings | Accept | sshoji signs in with the key and nothing else. |
+| `LocalForward`, `RemoteForward`, `DynamicForward`, `ForwardAgent`, `ForwardX11`, `Tunnel`, `RequestTTY`, `SendEnv`, `SetEnv` and related settings | Accept | sshoji opens no terminal, starts none of these forwards and sends no variables. |
+| `ControlMaster`, `ControlPath`, `ControlPersist`, `Compression`, `ConnectTimeout`, `ConnectionAttempts`, `ServerAliveInterval`, `TCPKeepAlive`, `IPQoS` and related settings | Accept | They tune a connection. sshoji always opens its own, with its own limits. |
 | `LogLevel`, `VisualHostKey`, `FingerprintHash`, `IgnoreUnknown`, `Tag`, `CanonicalDomains` and related settings | Accept | They change messages, or matter only with a setting that is refused. |
-| `UpdateHostKeys` | Accept | SSHUI never learns keys from a server. |
-| `AddressFamily`, `HashKnownHosts` | Honor | They limit the addresses to try, and hash the names SSHUI writes to `known_hosts`. |
+| `UpdateHostKeys` | Accept | sshoji never learns keys from a server. |
+| `AddressFamily`, `HashKnownHosts` | Honor | They limit the addresses to try, and hash the names sshoji writes to `known_hosts`. |
 | `StrictHostKeyChecking` | Accept `yes` and `ask` | Other values trust a new or changed key without asking. |
-| `PubkeyAuthentication`, `PreferredAuthentications` | Accept if they allow public keys | Otherwise the user turned off the only method SSHUI has. |
+| `PubkeyAuthentication`, `PreferredAuthentications` | Accept if they allow public keys | Otherwise the user turned off the only method sshoji has. |
 | `CanonicalizeHostname`, `CheckHostIP`, `VerifyHostKeyDNS`, `PermitLocalCommand`, `NoHostAuthenticationForLocalhost`, `NoHostAuthenticationForProxyCommand` | Accept `no` | Other values change the server or how it is trusted, or run a command. |
-| `KnownHostsCommand`, `RevokedHostKeys`, `PKCS11Provider`, `RemoteCommand` | Accept `none` | Other values run something, load a library or hold trust rules SSHUI does not read. |
+| `KnownHostsCommand`, `RevokedHostKeys`, `PKCS11Provider`, `RemoteCommand` | Accept `none` | Other values run something, load a library or hold trust rules sshoji does not read. |
 | `ProxyCommand`, `LocalCommand`, `SecurityKeyProvider` | Refuse | They run a command or load a library. |
 | `UserKnownHostsFile`, `GlobalKnownHostsFile`, `HostKeyAlias`, `CertificateFile` | Refuse | They change where trust or the identity comes from. |
-| `Ciphers`, `MACs`, `KexAlgorithms`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms`, `CASignatureAlgorithms`, `RequiredRSASize`, `RekeyLimit` | Refuse | They limit the encryption to use, and SSHUI does not apply them. |
+| `Ciphers`, `MACs`, `KexAlgorithms`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms`, `CASignatureAlgorithms`, `RequiredRSASize`, `RekeyLimit` | Refuse | They limit the encryption to use, and sshoji does not apply them. |
 | `BindAddress`, `BindInterface`, `RefuseConnection` | Refuse | They change how, or whether, to reach the server. |
 
 **Jump servers.** Connect through each server in `ProxyJump`, in order. Plan every server before opening a connection. Each one uses its own settings, user and key, and passes the same server key check. A jump written as `user@host:port` keeps that user and port, and takes the rest from the blocks that match its name. If no key can be determined for it, say which jump server lacks one. As in OpenSSH, only the first server in the list can use a `ProxyJump` of its own. Refuse a route that reaches the same server twice. Review an unknown jump server under its own address.
 
-**Protected keys.** Ask for the passphrase in a dialog. Check it against the key file before connecting. Keep a correct one in Rust memory until SSHUI quits, so Files and later tests do not ask again. Never store, log or return it, and wipe it from memory on quit. Accept a passphrase only for a key that a connection asked for, so the webview cannot name other files. After a wrong one, say so and ask again. A route with several protected keys asks for them one after another.
+**Protected keys.** Ask for the passphrase in a dialog. Check it against the key file before connecting. Keep a correct one in Rust memory until sshoji quits, so Files and later tests do not ask again. Never store, log or return it, and wipe it from memory on quit. Accept a passphrase only for a key that a connection asked for, so the webview cannot name other files. After a wrong one, say so and ask again. A route with several protected keys asks for them one after another.
 
 When `known_hosts` has no entry for the server, stop before authentication and show its address, key type and SHA-256 fingerprint. **Trust server** appends that key to `known_hosts` and tests again. Rust remembers the last key each address presented and accepts only that one, so the webview cannot supply a key. Read `known_hosts` again before writing. Never add a key without asking. Ask the server for a key type already saved for it, so a server with several keys is not reported as changed. Also refuse when a name pattern could apply, because the SSH library does not evaluate patterns.
 
@@ -212,7 +212,7 @@ A test allows ten seconds for each server on the way. Trust must match the exact
 ### Install a key on a server
 
 
-Start from a key and choose a host, or from a host and choose a key. Signing in follows the same rules as a connection test, including jump servers, and asks the same questions about a new or changed server key and a protected private key. SSHUI then lists the users of the server and the user picks one. The review shows the server, user, file, key type, fingerprint, comment and whether sudo is used. Nothing is written before the user confirms it.
+Start from a key and choose a host, or from a host and choose a key. Signing in follows the same rules as a connection test, including jump servers, and asks the same questions about a new or changed server key and a protected private key. sshoji then lists the users of the server and the user picks one. The review shows the server, user, file, key type, fingerprint, comment and whether sudo is used. Nothing is written before the user confirms it.
 
 Run fixed scripts over the session. SFTP cannot list users, tell whether sudo works or act as another user. The first script reads the account data and asks `sudo -n` whether it works without a password. The second runs once to check and once more to install, and repeats every check before it writes. The key goes to standard input and the user and home folder are quoted arguments. The webview sends an identifier and a user name from the list, never a path, key text or command.
 
@@ -223,15 +223,15 @@ Run fixed scripts over the session. SFTP cannot list users, tell whether sudo wo
 | A user with passwordless sudo | Every user | Sudo, then root becomes that user |
 | Anyone else | No other user | The others are listed but cannot be chosen |
 
-Write as the user who receives the key, not as root. That user controls their home folder, so a link there could make root write to another file. Running as the user gives such a link no more power than the user already has. It also gives new files the right owner. SSHUI still refuses a `.ssh` folder or `authorized_keys` that is a link, has another owner or can be changed by others.
+Write as the user who receives the key, not as root. That user controls their home folder, so a link there could make root write to another file. Running as the user gives such a link no more power than the user already has. It also gives new files the right owner. sshoji still refuses a `.ssh` folder or `authorized_keys` that is a link, has another owner or can be changed by others.
 
-Add one line and keep the rest of the file byte for byte. If the last line has no line ending, add it first. Write a copy in the same folder and rename it over the original, so an interrupted install never leaves half a file. The copy keeps the original mode, so a read-only file stays read-only. The same key under another comment or with options counts as installed, and nothing changes. The server compares the keys, so the content of the file never reaches this Mac.
+Add one line and keep the rest of the file byte for byte. If the last line has no line ending, add it first. Write a copy in the same folder and rename it over the original, so an interrupted install never leaves half a file. The copy keeps the original mode, so a read-only file stays read-only. The same key under another comment or with options counts as installed, and nothing changes. The server compares the keys, so the content of the file never reaches this computer.
 
 Accounts without a login shell are hidden until the user asks for them. They stay available because some servers use them for file transfer only.
 
-SSHUI writes to `~/.ssh/authorized_keys`, the OpenSSH default. A server set to read keys from another place ignores that file. Test the connection with the new key to find out.
+sshoji writes to `~/.ssh/authorized_keys`, the OpenSSH default. A server set to read keys from another place ignores that file. Test the connection with the new key to find out.
 
-SSHUI does not remove keys from servers.
+sshoji does not remove keys from servers.
 
 ### Ping a host
 
@@ -243,10 +243,10 @@ Open one TCP connection to the effective destination and port, then close it. Al
 
 Connect runs `ssh <alias>` in the user's terminal app, so the user's own SSH setup handles jump hosts, agents and passphrases. Write a private script that deletes itself before it starts `ssh`, and open it with the chosen app. On macOS the apps are Warp, iTerm and Terminal. Only Terminal and iTerm accept `ssh://` links, but all three run an executable script.
 
-On Linux, Settings lists the supported terminals found in `PATH`. **System default** runs `x-terminal-emulator`, the program Debian and Ubuntu point at the chosen terminal, and is listed only where that program exists. SSHUI starts the program directly with the script's path as an argument, never through a shell. A Linux terminal closes when its command ends, so the script waits for Enter when `ssh` exits with 255 and the reason stays readable.
+On Linux, Settings lists the supported terminals found in `PATH`. **System default** runs `x-terminal-emulator`, the program Debian and Ubuntu point at the chosen terminal, and is listed only where that program exists. sshoji starts the program directly with the script's path as an argument, never through a shell. A Linux terminal closes when its command ends, so the script waits for Enter when `ssh` exits with 255 and the reason stays readable.
  Start every other program through `src-tauri/src/clients/program.rs`. An AppImage points variables such as `LD_LIBRARY_PATH` at its own files, and the helper removes them so they do not break system programs.
 
-SSHUI does not follow the session. It records when Connect was last used, for sorting.
+sshoji does not follow the session. It records when Connect was last used, for sorting.
 
 Terminal, sort and appearance choices live in the single row of the `settings` table. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system. The table limits the terminal to known names, and SQLite cannot change that check. When a release adds a terminal, rebuild the table in the upgrade transaction and keep the row.
 
@@ -255,7 +255,7 @@ Terminal, sort and appearance choices live in the single row of the `settings` t
 
 Run the system `ssh` for each forward rather than the connection used for tests. A forward then works for every host the user can reach from a terminal, including those with proxies. This runs the hooks and proxy commands in the user's configuration, as `ssh` in a terminal would. Never prompt: an unknown server or a locked key fails with a reason.
 
-Listen on `127.0.0.1` only, unless the user opens the forward to the network. Then listen on `0.0.0.0` as well as `127.0.0.1`, because macOS lets both be taken by different apps and local apps could otherwise reach the wrong one. Linux refuses that pair, so listen on `0.0.0.0` alone there. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when SSHUI quits. Tie each `ssh` to a pipe that SSHUI holds, so it also ends when SSHUI crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
+Listen on `127.0.0.1` only, unless the user opens the forward to the network. Then listen on `0.0.0.0` as well as `127.0.0.1`, because macOS lets both be taken by different apps and local apps could otherwise reach the wrong one. Linux refuses that pair, so listen on `0.0.0.0` alone there. `ssh` runs its `LocalCommand` once the port is listening, so that marks the forward as running. Probing the port instead could take it from `ssh`. If the host's configuration has its own forwards, `ssh` tries to start them too. Ignore their failures and judge only the saved port, or a second forward to that host could never start. Stop a forward when its host leaves the configuration, and stop all of them when sshoji quits. Tie each `ssh` to a pipe that sshoji holds, so it also ends when sshoji crashes or is killed and never keeps a port nobody can free. Removing a host keeps its saved forwards with its other unlinked details, where they can be deleted to free the port.
 
 Test a forward with a separate `ssh -W`, which asks the server to open one connection to the target and needs no port on this computer. Connecting to the forwarded port proves nothing, because `ssh` accepts it before the server tries the target. Only the debug output of `ssh` says whether the target answered, so read it for that and never store, log or return it.
 

@@ -38,19 +38,19 @@ export const en = {
         selected: 'Selected',
         clearSearch: 'Clear search',
         about: {
-            open: 'About SSHUI',
+            open: 'About sshoji',
             version: 'Version {version}',
             purpose:
-                'SSHUI lets you see, edit and organize your SSH hosts and keys in one place, without editing files by hand.',
+                'sshoji lets you see, edit and organize your SSH hosts and keys in one place, without editing files by hand.',
             files: 'Your files',
             filesHelp:
-                'SSHUI works directly with your OpenSSH files, so ssh and Git use the same settings. You review each host change before it is saved.',
+                'sshoji works directly with your OpenSSH files, so ssh and Git use the same settings. You review each host change before it is saved.',
             organization: 'Your organization',
             organizationHelp:
                 'Favorites, groups, icons, colors, notes and port forwards are saved separately on this device. They never change your SSH settings.',
             privacy: 'Your privacy',
             privacyHelp:
-                'No account and no analytics. SSHUI contacts a server only when you connect to it, ping or test it, forward a port, open its files or install a key on it.',
+                'No account and no analytics. sshoji contacts a server only when you connect to it, ping or test it, forward a port, open its files or install a key on it.',
             close: 'Close',
         },
     },
@@ -69,11 +69,11 @@ export const en = {
         details: 'Details & notes',
         loading: 'Reading SSH configuration…',
         failed: 'Could not load hosts',
-        failedHelp: 'Open SSHUI in the desktop app and try reloading.',
+        failedHelp: 'Open sshoji in the desktop app and try reloading.',
         homeUnavailable: 'Cannot locate your home folder',
-        homeUnavailableHelp: 'Check your home folder location, then restart SSHUI.',
+        homeUnavailableHelp: 'Check your home folder location, then restart sshoji.',
         readFailed: 'The SSH reader stopped unexpectedly',
-        readFailedHelp: 'Reload the configuration. If the problem continues, restart SSHUI.',
+        readFailedHelp: 'Reload the configuration. If the problem continues, restart sshoji.',
         missing: 'No SSH config found',
         missingHelp: 'Saving your first host creates ~/.ssh/config.',
         newHost: 'New host',

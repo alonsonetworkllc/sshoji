@@ -20,7 +20,7 @@ export interface Account {
     name: string;
     home: string;
     login: boolean;
-    /** The user SSHUI signed in as. */
+    /** The user sshoji signed in as. */
     current: boolean;
     installable: boolean;
 }

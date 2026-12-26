@@ -6,7 +6,7 @@ use zeroize::Zeroizing;
 use super::super::{Outcome, UnlockError};
 use crate::domains::keys::probe::{self, Locked, unlock};
 
-/// Passphrases the user typed since SSHUI opened. They stay in Rust memory and are wiped when
+/// Passphrases the user typed since sshoji opened. They stay in Rust memory and are wiped when
 /// dropped.
 #[derive(Default)]
 pub struct Passphrases(Mutex<Vec<Entry>>);

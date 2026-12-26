@@ -7,7 +7,7 @@ import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import { IdentityActions } from './identity-actions';
 
-/** Identity paths typed by hand. IdentityPicker chooses among keys SSHUI already found. */
+/** Identity paths typed by hand. IdentityPicker chooses among keys sshoji already found. */
 export function Identities({ defaults }: { defaults: HostDraft }) {
     const { t } = useLocalize();
     const form = useTypedAppFormContext({ defaultValues: defaults });

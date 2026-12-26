@@ -386,7 +386,7 @@ fn the_end_of_a_stopped_process_does_not_fail_its_replacement() {
 /// Runs itself a second time as the app that gets killed.
 #[test]
 fn ssh_and_its_proxies_end_when_the_app_is_killed() {
-    const FOLDER: &str = "SSHUI_KILLED_APP";
+    const FOLDER: &str = "SSHOJI_KILLED_APP";
     let script = format!(
         "echo $$ > \"${FOLDER}/pid\"\nsleep 60 &\necho $! > \"${FOLDER}/proxy\"\necho ready\nwait"
     );

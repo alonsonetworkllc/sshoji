@@ -47,7 +47,7 @@ Rust retains the proposed contents behind a preview ID. Starting another preview
 
 The draft survives the reload. If additional settings were edited after the full block loaded, or directives were applied, the draft keeps its whole block text. Saving it replaces outside changes to that block, which the review diff shows. Edits made before the full block loaded are matched to the fresh block by name, then by value or position. The inspector lists any it could not keep.
 
-SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and updates the list only if the report revision or read status changed. The revision covers the included files, their contents and identity, and whether each is safe to edit. Reading pauses during a reload, while a new host or unsaved host changes are open, while any dialog is open, while local details or notes are being edited, managed or saved, and while a key is being chosen or assigned.
+sshoji rereads the configuration every 5 seconds, whichever tab is showing, and updates the list only if the report revision or read status changed. The revision covers the included files, their contents and identity, and whether each is safe to edit. Reading pauses during a reload, while a new host or unsaved host changes are open, while any dialog is open, while local details or notes are being edited, managed or saved, and while a key is being chosen or assigned.
 
 **Delete host** uses `preview_delete_host` for a writable block with a single literal alias. It requires the same approval as an edit. A stale deletion closes with a refresh rather than applying to changed files. Removing a group membership never deletes a declaration.
 
@@ -83,7 +83,7 @@ SSHUI rereads the configuration every 5 seconds, whichever tab is showing, and u
 
 - An incomplete read leaves readable rows visible but blocks writes. A missing main config can become a private file on first approval. An inaccessible or malformed config is not empty.
 - Global and conditional sections, blocks containing `Include` and files included repeatedly are read-only. Block text cannot introduce another `Host`, `Match` or `Include`.
-- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshui/backups/work/3.conf`. Each copy holds the whole file as it was before the save. Copies are never deleted. Only the last 100 saves are listed, and copies made before SSHUI recorded versions are not.
+- A change to any included file can invalidate approval. On macOS and Linux, the writer checks the target's identity, permissions and contents and backs up an existing file before atomic replacement. Copies are numbered in a folder named after the host, such as `~/.sshoji/backups/work/3.conf`. Each copy holds the whole file as it was before the save. Copies are never deleted. Only the last 100 saves are listed, and copies made before sshoji recorded versions are not.
 - On other platforms, including Windows, hosts can be viewed but not created, edited or deleted.
 
 ## Coupling

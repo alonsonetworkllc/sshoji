@@ -97,7 +97,7 @@ it('never offers a normal edit when preparing a deletion fails', async () => {
 });
 it('saves a deletion only after approval of its preview', async () => {
     const result: SaveResult = {
-        backup: '~/.sshui/backups/config',
+        backup: '~/.sshoji/backups/config',
         version: 1,
         workspacePending: false,
         report: reloaded,

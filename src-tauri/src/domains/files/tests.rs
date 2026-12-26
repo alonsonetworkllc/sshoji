@@ -315,7 +315,7 @@ pub(super) fn cancels_midway(bench: &Bench) {
         let partial = tree(&bench.target);
         let (_, facts) = partial
             .iter()
-            .find(|(name, _)| name.contains(".sshui-"))
+            .find(|(name, _)| name.contains(".sshoji-"))
             .unwrap();
         assert_eq!(facts.0, 0o600);
         bench.copies.cancel("copy");
@@ -440,7 +440,7 @@ fn shows_only_items_that_exist() {
 #[cfg(target_os = "linux")]
 #[test]
 fn opens_the_folder_when_no_file_manager_can_select_an_item() {
-    const ITEM: &str = "SSHUI_TEST_SHOWN_ITEM";
+    const ITEM: &str = "SSHOJI_TEST_SHOWN_ITEM";
 
     if let Some(item) = std::env::var_os(ITEM) {
         let bench = Bench::new();

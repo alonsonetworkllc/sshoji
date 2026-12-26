@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use serde::Serialize;
 
-pub(super) const MARKER: &str = "sshui-accounts";
+pub(super) const MARKER: &str = "sshoji-accounts";
 
 /// How the signed-in user may act for other users.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,7 +18,7 @@ pub struct Account {
     pub home: String,
     /// Its shell accepts a login.
     pub login: bool,
-    /// The user SSHUI signed in as.
+    /// The user sshoji signed in as.
     pub current: bool,
     pub installable: bool,
 }

@@ -19,7 +19,7 @@ export function About({ version }: { version?: string }) {
         <>
             <button type="button" className="about-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
                 <Info aria-hidden="true" />
-                <span>SSH UI{version && ` v${version}`}</span>
+                <span>sshoji{version && ` v${version}`}</span>
             </button>
             {open && (
                 <ActionDialog

@@ -79,7 +79,7 @@ pub(super) fn with_replacement(
     Ok(drafted)
 }
 
-/// Whether SSHUI could still read the whole config with one source holding different text.
+/// Whether sshoji could still read the whole config with one source holding different text.
 pub(super) fn complete(home: &Path, source: &Source, text: &str) -> bool {
     let mut drafted = HostReport::default();
     match read(home, &mut drafted, Some(Replacement { source, text })) {

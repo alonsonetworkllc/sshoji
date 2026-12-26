@@ -62,7 +62,7 @@ struct Server {
 
 impl Server {
     fn start(base: &str) -> Self {
-        let name = format!("sshui-install-{}", uuid::Uuid::new_v4());
+        let name = format!("sshoji-install-{}", uuid::Uuid::new_v4());
         let mut build = Command::new("docker")
             .args(["build", "-q", "-t", &name, "-"])
             .stdin(Stdio::piped())

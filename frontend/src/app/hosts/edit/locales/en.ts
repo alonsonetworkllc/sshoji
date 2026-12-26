@@ -32,7 +32,7 @@ export const en = {
     chooseFile: 'Choose a file…',
     fileErrors: {
         unsafe: 'ssh won’t use this key because other users may be able to access it. Run chmod 600 on the file, then choose it again.',
-        notKey: 'This file isn’t an SSH key that SSHUI can read.',
+        notKey: 'This file isn’t an SSH key that sshoji can read.',
         unreadable: 'Could not read this file. Check your access to it and its folder.',
         path: 'SSH can’t use this path as written. Rename the file or folder to remove special characters such as % or *.',
         used: 'This host already uses that key.',
@@ -81,15 +81,15 @@ export const en = {
         readOnly:
             'This configuration is no longer available for editing. Cancel to see the current hosts or fix the file and reload.',
         stale: 'The configuration changed. Reload it to review your draft against the latest version.',
-        unsafe: 'SSHUI cannot safely replace this file. Check its ownership, permissions and links.',
+        unsafe: 'sshoji cannot safely replace this file. Check its ownership, permissions and links.',
         writeFailed: 'Could not save the changes. Check file permissions and available disk space.',
         workspaceUnavailable:
             'Cannot update the machine link. Check workspace storage and preview again. Your SSH file is unchanged.',
         noChanges: 'There are no changes to preview.',
         limit: 'The change exceeds the size or entry limit. Reduce it and try again.',
         backupUnavailable:
-            'The backup of this version is missing or not safe to read. Check the files in ~/.sshui/backups.',
-        incomplete: 'SSHUI could not read the whole configuration with this version, so it was not restored.',
+            'The backup of this version is missing or not safe to read. Check the files in ~/.sshoji/backups.',
+        incomplete: 'sshoji could not read the whole configuration with this version, so it was not restored.',
         failed: 'Could not complete the request. Check the configuration before trying again.',
     } satisfies Record<EditError, string>,
 };

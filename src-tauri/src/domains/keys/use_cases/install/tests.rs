@@ -19,7 +19,7 @@ fn line(comment: &str) -> String {
 }
 
 fn accounts(access: &str, own: &str, passwd: &str) -> Option<(Access, Vec<Account>)> {
-    parse(format!("Welcome\nsshui-accounts\n{own}\n{access}\n{passwd}").as_bytes())
+    parse(format!("Welcome\nsshoji-accounts\n{own}\n{access}\n{passwd}").as_bytes())
 }
 
 const ANA: &str = "ana\n/home/ana\n/bin/bash";

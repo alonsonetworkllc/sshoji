@@ -53,9 +53,9 @@ pub enum Outcome {
     /// known_hosts holds another key for this server.
     ChangedHostKey(Box<known_hosts::ChangedKey>),
     Authentication,
-    /// The private key at this path needs a passphrase that SSHUI does not have yet.
+    /// The private key at this path needs a passphrase that sshoji does not have yet.
     LockedIdentity(String),
-    /// The jump server signed SSHUI in but does not let it continue to other servers.
+    /// The jump server signed sshoji in but does not let it continue to other servers.
     ForwardingDenied,
     JumpLoop,
     Jump {

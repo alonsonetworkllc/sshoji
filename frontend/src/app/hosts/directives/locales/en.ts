@@ -4,7 +4,7 @@ export const en = {
     help,
     title: 'All directives',
     warning:
-        'Changes affect every host that matches this block. SSHUI never runs the commands in these settings, but SSH may run them when you connect.',
+        'Changes affect every host that matches this block. sshoji never runs the commands in these settings, but SSH may run them when you connect.',
     fields: 'Fields',
     source: 'Block text',
     block: 'Host block',

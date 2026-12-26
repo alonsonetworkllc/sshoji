@@ -19,7 +19,7 @@ use super::{EditError, Source};
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) mod private;
 
-const BACKUPS: &str = "~/.sshui/backups/";
+const BACKUPS: &str = "~/.sshoji/backups/";
 
 fn path_error(error: io::Error) -> EditError {
     match error.kind() {
@@ -83,7 +83,7 @@ fn child(
 }
 
 fn backups(home: &Directory, create: bool) -> Result<Option<Directory>, EditError> {
-    let Some(app) = child(home, ".sshui", create, true)? else {
+    let Some(app) = child(home, ".sshoji", create, true)? else {
         return Ok(None);
     };
     child(&app, "backups", create, true)
@@ -305,7 +305,7 @@ pub fn replace(
     };
     let mut staged = text
         .map(|text| {
-            Pending::create(dir, format!(".sshui-{}.tmp", Uuid::new_v4()), text)
+            Pending::create(dir, format!(".sshoji-{}.tmp", Uuid::new_v4()), text)
                 .map(|staged| (staged, text))
         })
         .transpose()?;

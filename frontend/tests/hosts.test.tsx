@@ -183,12 +183,12 @@ it('clears the save confirmation by itself', () => {
         act(() =>
             result.current.saved({
                 report,
-                backup: '~/.sshui/backups/work/1.conf',
+                backup: '~/.sshoji/backups/work/1.conf',
                 version: 1,
                 workspacePending: true,
             }),
         );
-        expect(result.current.notice?.backup).toBe('~/.sshui/backups/work/1.conf');
+        expect(result.current.notice?.backup).toBe('~/.sshoji/backups/work/1.conf');
         act(() => vi.advanceTimersByTime(10_000));
         expect(result.current.notice).toBeUndefined();
         expect(result.current.pending).toBe(true);
@@ -1192,7 +1192,7 @@ it('offers native recovery guidance without asking desktop users to open the app
     mockIPC(() => Promise.reject('readFailed'));
     await user.click(screen.getByRole('button', { name: 'Reload' }));
     expect(await screen.findByText('The SSH reader stopped unexpectedly')).toBeDefined();
-    expect(screen.queryByText(/Open SSHUI/)).toBeNull();
+    expect(screen.queryByText(/Open sshoji/)).toBeNull();
 });
 
 it('keeps valid rows when some lines are malformed and never shows a raw IPC error', async () => {
@@ -1218,7 +1218,7 @@ function mockVersions(answer: (command: string) => unknown = () => undefined) {
         if (command === 'read_workspace') return emptyWorkspace;
         if (command === 'read_versions') return [version, { ...version, id: 6, alias: 'other', change: 'delete' }];
         if (command === 'save_host')
-            return { report: editable, version: 8, backup: '~/.sshui/backups/work/2.conf', workspacePending: false };
+            return { report: editable, version: 8, backup: '~/.sshoji/backups/work/2.conf', workspacePending: false };
         if (command === 'preview_restore')
             return {
                 id: 'approved',

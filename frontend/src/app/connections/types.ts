@@ -46,7 +46,7 @@ export interface ChangedKey extends ServerKey {
     saved: ServerKey[];
 }
 
-/** What the user must decide before SSHUI can go on. */
+/** What the user must decide before sshoji can go on. */
 export type Question = { unknownHost: ServerKey } | { changedHostKey: ChangedKey } | { lockedIdentity: string };
 
 export type Outcome =

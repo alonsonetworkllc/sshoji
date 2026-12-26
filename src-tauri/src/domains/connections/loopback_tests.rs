@@ -95,7 +95,7 @@ fn authenticates_loopback_and_rejects_unknown_server_key() {
     assert!(matches!(result, Outcome::Success), "{result:?}");
 
     let saved = fs::read_to_string(ssh.join("config")).unwrap();
-    for (name, accepted) in [("sshui-no-such-user", false), (user.as_str(), true)] {
+    for (name, accepted) in [("sshoji-no-such-user", false), (user.as_str(), true)] {
         let draft = HostDraft {
             alias: "renamed".into(),
             destination: "127.0.0.1".into(),

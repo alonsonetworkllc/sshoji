@@ -8,7 +8,7 @@ use std::{
 /// What an AppImage sets to a fixed value instead of a path. The user's own value is already lost.
 const FIXED: [&str; 3] = ["ARGV0", "GDK_BACKEND", "GTK_THEME"];
 
-/// Starts a program that is not part of SSHUI, with the environment it has outside the app.
+/// Starts a program that is not part of sshoji, with the environment it has outside the app.
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(program);
     for (name, value) in changes() {
@@ -78,23 +78,26 @@ mod tests {
 
     #[test]
     fn removes_only_what_points_into_the_bundle() {
-        let bundle = "/tmp/.mount_SSHUI";
+        let bundle = "/tmp/.mount_sshoji";
         let variables = [
-            ("APPDIR", "/tmp/.mount_SSHUI"),
-            ("PATH", "/tmp/.mount_SSHUI/usr/bin/:/usr/local/bin:/usr/bin"),
-            ("LD_LIBRARY_PATH", "/tmp/.mount_SSHUI/usr/lib/:"),
-            ("PYTHONHOME", "/tmp/.mount_SSHUI/usr/"),
+            ("APPDIR", "/tmp/.mount_sshoji"),
+            (
+                "PATH",
+                "/tmp/.mount_sshoji/usr/bin/:/usr/local/bin:/usr/bin",
+            ),
+            ("LD_LIBRARY_PATH", "/tmp/.mount_sshoji/usr/lib/:"),
+            ("PYTHONHOME", "/tmp/.mount_sshoji/usr/"),
             (
                 "XDG_DATA_DIRS",
-                "/tmp/.mount_SSHUI/usr/share:/usr/share::/opt/share",
+                "/tmp/.mount_sshoji/usr/share:/usr/share::/opt/share",
             ),
-            ("ARGV0", "./SSHUI.AppImage"),
+            ("ARGV0", "./sshoji.AppImage"),
             ("GDK_BACKEND", "x11"),
             ("GTK_THEME", "Adwaita:dark"),
             ("HOME", "/home/user"),
             ("MANPATH", "/usr/man:"),
-            ("NEIGHBOR", "/tmp/.mount_SSHUI2/lib"),
-            ("URL", "https://example.test/tmp/.mount_SSHUI"),
+            ("NEIGHBOR", "/tmp/.mount_sshoji2/lib"),
+            ("URL", "https://example.test/tmp/.mount_sshoji"),
         ];
         let wanted = [
             ("APPDIR", None),
