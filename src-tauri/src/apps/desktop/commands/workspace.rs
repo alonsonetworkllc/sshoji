@@ -36,7 +36,7 @@ where
     .map_err(|_| WorkspaceError::Failed)?
 }
 
-async fn run(
+pub(super) async fn run(
     app: AppHandle,
     revision: String,
     action: Action,

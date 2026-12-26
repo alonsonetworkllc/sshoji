@@ -10,13 +10,15 @@ interface Props {
     total?: number;
     /** Shown between the title and the actions. */
     note?: ReactNode;
+    /** Shown before the reload button. The same in every section. */
+    shared?: ReactNode;
     onReload: () => void;
     disabled: boolean;
     children?: ReactNode;
 }
 
 /** The bar above each sidebar section. It also moves the window. */
-export function SectionHeader({ navigation, title, total, note, onReload, disabled, children }: Props) {
+export function SectionHeader({ navigation, title, total, note, shared, onReload, disabled, children }: Props) {
     const { t } = useLocalize();
 
     return (
@@ -32,6 +34,7 @@ export function SectionHeader({ navigation, title, total, note, onReload, disabl
             </div>
             {note}
             <div className="actions">
+                {shared}
                 <IconButton
                     label={t('app.reload')}
                     hint={t('app.reloadHint')}

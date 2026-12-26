@@ -1114,7 +1114,8 @@ fn one_port_belongs_to_one_forward_across_hosts() {
         serde_json::to_value(&machine.forwards[0]).unwrap(),
         serde_json::json!({
             "listenPort": 15432, "targetHost": "db.internal",
-            "targetPort": 5432, "label": "Database", "openToNetwork": true
+            "targetPort": 5432, "label": "Database", "openToNetwork": true,
+            "favorite": false
         })
     );
 
@@ -1163,6 +1164,33 @@ fn a_forward_saved_before_the_network_choice_stays_on_this_computer() {
     let machine = view.machines.iter().find(|m| m.id == one).unwrap();
     assert_eq!(machine.forwards.len(), 1);
     assert!(!machine.forwards[0].open_to_network);
+}
+
+#[test]
+fn a_favorite_forward_stays_one_when_edited_and_older_forwards_start_without_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let one = id(&workspace(home, &report), "one");
+    let act = |action| organize::execute(home, &report, action);
+    let favorite = |view: &Workspace| {
+        let machine = view.machines.iter().find(|m| m.id == one).unwrap();
+        machine.forwards[0].favorite
+    };
+    act(forward(&one, None, 15432)).unwrap();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch("ALTER TABLE port_forward DROP COLUMN favorite")
+        .unwrap();
+    assert!(!favorite(&workspace(home, &report)));
+
+    let star = |listen_port| SetForwardFavorite {
+        listen_port,
+        favorite: true,
+    };
+    assert!(favorite(&act(star(15432)).unwrap()));
+    assert!(favorite(&act(forward(&one, Some(15432), 15433)).unwrap()));
+    assert!(matches!(act(star(15432)), Err(WorkspaceError::Stale)));
 }
 
 #[test]

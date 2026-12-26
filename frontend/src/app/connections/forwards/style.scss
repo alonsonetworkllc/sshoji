@@ -51,15 +51,68 @@
     }
 }
 
-.hosts .inspector .forwards {
-    header,
+.toolbar .forwards-button {
+    position: relative;
+
+    span {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        min-width: 1rem;
+        padding-inline: var(--space-1);
+        border-radius: 0.5rem;
+        background: var(--success);
+        color: var(--card);
+        font-size: 0.625rem;
+        font-weight: 600;
+        line-height: 1rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.forwards-panel {
+    width: min(32rem, 100vw - 2 * var(--gutter));
+    max-height: min(32rem, var(--available-height));
+    overflow-y: auto;
+    padding: var(--space-3);
+    color: var(--ink);
+
+    p,
+    h3 {
+        margin: 0;
+        color: var(--muted);
+        font: var(--small);
+    }
+
+    h3 {
+        font-weight: 600;
+    }
+
+    section + section {
+        margin-block-start: var(--space-3);
+    }
+
     .forward {
+        padding-block: var(--space-1);
+    }
+
+    .link-button {
+        height: auto;
+        min-height: 0;
+        padding: 0;
+    }
+
+    strong + .link-button {
+        margin-inline-start: var(--space-2);
+    }
+}
+
+.hosts .inspector .forwards {
+    header {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-    }
-
-    header {
         margin-block: var(--space-3) var(--space-1);
 
         h3 {
@@ -70,19 +123,23 @@
             margin-inline-start: auto;
         }
     }
+}
 
-    .forward {
-        > .toggle {
-            flex: none;
-        }
+:is(.hosts .inspector .forwards, .forwards-panel) .forward {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
 
-        > div:not(.icon-actions) {
-            flex: 1;
-            min-width: 0;
-        }
+    > .toggle {
+        flex: none;
+    }
 
-        small {
-            display: block;
-        }
+    > div:not(.icon-actions) {
+        flex: 1;
+        min-width: 0;
+    }
+
+    small {
+        display: block;
     }
 }

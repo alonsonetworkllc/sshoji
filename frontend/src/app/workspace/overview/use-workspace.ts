@@ -8,6 +8,7 @@ import { readKeys } from '@/app/keys/api';
 import { filteredFolder, keyId } from '@/app/keys/rules';
 import type { Inventory, KeyEntry, KeyLink } from '@/app/keys/types';
 import { usePlaces } from '@/app/workspace/overview/use-places';
+import type { Machine } from '@/app/workspace/types';
 
 export interface MappedKey {
     key: KeyEntry;
@@ -72,6 +73,12 @@ export function useWorkspace() {
         visit({ section: 'hosts', hostGroup: '', host, linked: true });
     }
 
+    function openMachine({ file, alias }: Machine) {
+        const block = hosts.organization.blocks.find((item) => item.file === file && item.aliases.includes(alias));
+
+        if (block) openHost(block);
+    }
+
     const [snapshot, setSnapshot] = useState<{ report: HostReport; inventory: Inventory | null }>();
 
     useEffect(() => {
@@ -115,6 +122,7 @@ export function useWorkspace() {
         navigate,
         openKey,
         openHost,
+        openMachine,
         activeGroup,
         version,
     };

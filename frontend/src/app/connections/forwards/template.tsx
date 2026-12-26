@@ -1,7 +1,11 @@
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { FavoriteForward } from '@/app/connections/forwards/components/favorite-forward';
 import { ForwardDialog } from '@/app/connections/forwards/components/forward-dialog';
 import { ForwardRow } from '@/app/connections/forwards/components/forward-row';
+import { RemoveForward } from '@/app/connections/forwards/components/remove-forward';
+import { TestForward } from '@/app/connections/forwards/components/test-forward';
+import { forwardTarget } from '@/app/connections/forwards/rules';
 import type { ForwardStatus } from '@/app/connections/types';
 import { useDraft, useOrganize, type OrganizeProps } from '@/app/workspace/organize/use-organize';
 import type { Forward, Machine } from '@/app/workspace/types';
@@ -52,13 +56,21 @@ export function Forwards({ statuses, ...props }: Props) {
                         {machine.forwards.map((forward) => (
                             <ForwardRow
                                 key={forward.listenPort}
-                                id={machine.id}
                                 forward={forward}
                                 status={statuses.find(({ listenPort }) => listenPort === forward.listenPort)}
                                 revision={revision}
-                                edit={() => open(forward)}
-                                save={controls.save}
-                            />
+                            >
+                                <FavoriteForward forward={forward} save={controls.save} />
+                                <TestForward key={forwardTarget(forward)} revision={revision} forward={forward} />
+                                <IconButton
+                                    label={t('forwards.edit', { port: forward.listenPort })}
+                                    aria-haspopup="dialog"
+                                    onClick={() => open(forward)}
+                                >
+                                    <Pencil aria-hidden="true" />
+                                </IconButton>
+                                <RemoveForward id={machine.id} listenPort={forward.listenPort} save={controls.save} />
+                            </ForwardRow>
                         ))}
                     </div>
                 )}

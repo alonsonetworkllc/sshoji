@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, async_runtime::spawn_blocking};
 
-use super::workspace::with_report;
+use super::workspace::{run, with_report};
 use crate::domains::{
     forwards::{
         running::Forwards,
@@ -54,6 +54,20 @@ pub async fn delete_forward(
         edit::execute(data, report, &forwards, Some(listen_port), action)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn set_forward_favorite(
+    app: AppHandle,
+    revision: String,
+    listen_port: u16,
+    favorite: bool,
+) -> Result<Workspace, WorkspaceError> {
+    let action = Action::SetForwardFavorite {
+        listen_port,
+        favorite,
+    };
+    run(app, revision, action).await
 }
 
 #[tauri::command]

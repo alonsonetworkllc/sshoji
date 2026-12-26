@@ -49,6 +49,7 @@ export function KeyList(props: KeyListProps) {
             <section className="keys" aria-busy={loading} {...browser}>
                 <SectionHeader
                     navigation={props.navigation}
+                    shared={props.forwards}
                     title={t('keys.title')}
                     total={inventory?.keys.length}
                     note={

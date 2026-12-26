@@ -71,6 +71,8 @@ pub struct Forward {
     pub label: String,
     /// Other devices can connect to the port on this computer.
     pub open_to_network: bool,
+    /// Has its own action, so saving a forward leaves it as it was.
+    pub favorite: bool,
 }
 
 #[derive(Serialize)]
@@ -179,6 +181,10 @@ pub enum Action {
     DeleteForward {
         id: String,
         listen_port: u16,
+    },
+    SetForwardFavorite {
+        listen_port: u16,
+        favorite: bool,
     },
     UpdateMachine {
         id: String,

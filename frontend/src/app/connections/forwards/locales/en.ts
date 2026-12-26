@@ -5,6 +5,17 @@ const computer = apple ? 'Mac' : 'computer';
 
 export const en = {
     title: 'Port forwards',
+    count: 'Port forwards on: {count}',
+    sections: {
+        favorites: 'Favorites',
+        active: 'Also on',
+        others: 'Others',
+    },
+    noFavorites: 'Star a port forward to keep it here.',
+    empty: 'No port forwards yet. Add one from a host in Hosts.',
+    openHost: 'Show this host',
+    favorite: 'Add port forward {port} to favorites',
+    unfavorite: 'Remove port forward {port} from favorites',
     add: 'Add port forward',
     addHint: `Reach a port on the server from this ${computer}`,
     edit: 'Edit port forward {port}',

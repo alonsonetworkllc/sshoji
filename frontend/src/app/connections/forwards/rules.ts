@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { limitedText } from '@/app/workspace/organize/limited-text';
+import type { ForwardStatus } from '@/app/connections/types';
 import type { Forward, Machine } from '@/app/workspace/types';
 
 function port(lowest: number, message: string) {
@@ -23,6 +24,19 @@ export function forwardTarget({ targetHost, targetPort }: Forward) {
     const host = targetHost.includes(':') ? `[${targetHost}]` : targetHost;
 
     return `${host}:${targetPort}`;
+}
+
+export function isOn({ state }: ForwardStatus) {
+    return state !== 'failed';
+}
+
+/** The sections of the list of all forwards, in order. */
+export const forwardSections = ['favorites', 'active', 'others'] as const;
+
+export function forwardSection({ favorite }: Forward, active: boolean): (typeof forwardSections)[number] {
+    if (favorite) return 'favorites';
+
+    return active ? 'active' : 'others';
 }
 
 export function portOwner(machines: Machine[], listenPort: number) {

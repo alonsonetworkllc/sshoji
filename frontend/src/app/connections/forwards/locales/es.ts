@@ -5,6 +5,17 @@ const computer = apple ? 'Mac' : 'ordenador';
 
 export const es: typeof en = {
     title: 'Reenvíos de puertos',
+    count: 'Reenvíos de puertos en uso: {count}',
+    sections: {
+        favorites: 'Favoritos',
+        active: 'También en uso',
+        others: 'Otros',
+    },
+    noFavorites: 'Marca un reenvío con la estrella para tenerlo aquí.',
+    empty: 'Aún no hay reenvíos de puertos. Añade uno desde un host en Hosts.',
+    openHost: 'Mostrar este host',
+    favorite: 'Añadir el reenvío del puerto {port} a favoritos',
+    unfavorite: 'Quitar el reenvío del puerto {port} de favoritos',
     add: 'Añadir reenvío de puerto',
     addHint: `Acceder a un puerto del servidor desde este ${computer}`,
     edit: 'Editar reenvío del puerto {port}',

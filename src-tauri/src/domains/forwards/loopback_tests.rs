@@ -49,6 +49,7 @@ fn forward(listen_port: u16, target_port: u16) -> Forward {
         target_port,
         label: String::new(),
         open_to_network: false,
+        favorite: false,
     }
 }
 

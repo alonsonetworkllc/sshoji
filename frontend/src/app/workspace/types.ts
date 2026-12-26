@@ -4,6 +4,7 @@ export interface Forward {
     targetPort: number;
     label: string;
     openToNetwork: boolean;
+    favorite: boolean;
 }
 
 export interface Machine {
@@ -101,5 +102,6 @@ export type WorkspaceAction =
     | { type: 'reassign_machine'; id: string; target: string }
     | { type: 'set_favorite'; ids: string[]; favorite: boolean }
     | { type: 'connect_hosts'; ids: string[] }
-    | ({ type: 'save_forward'; id: string; previousPort: number | null } & Forward)
-    | { type: 'delete_forward'; id: string; listenPort: number };
+    | ({ type: 'save_forward'; id: string; previousPort: number | null } & Omit<Forward, 'favorite'>)
+    | { type: 'delete_forward'; id: string; listenPort: number }
+    | ({ type: 'set_forward_favorite' } & Pick<Forward, 'listenPort' | 'favorite'>);

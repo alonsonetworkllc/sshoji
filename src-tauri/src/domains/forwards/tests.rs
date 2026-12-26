@@ -104,6 +104,7 @@ fn forward(target: &str) -> Forward {
         target_port: 5432,
         label: String::new(),
         open_to_network: false,
+        favorite: false,
     }
 }
 

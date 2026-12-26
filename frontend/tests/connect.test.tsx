@@ -19,6 +19,7 @@ const postgres: Forward = {
     targetPort: 5432,
     label: 'Reports DB',
     openToNetwork: false,
+    favorite: false,
 };
 
 function machine(alias: string, facts: Partial<Machine> = {}): Machine {
@@ -87,7 +88,7 @@ async function openApp(machines: Machine[], handlers: Record<string, Handler> = 
 
     await screen.findByRole('button', { name: 'zeta' });
     // The star needs the saved machines, which arrive after the hosts.
-    await screen.findByRole('button', { name: /favorites/ });
+    await screen.findByRole('button', { name: /^(Add to|Remove from) favorites/ });
 
     return {
         user: userEvent.setup(),
@@ -280,6 +281,7 @@ it('adds a port forward and names the host that already has the port', async () 
         targetPort: 5432,
         label: 'Local',
         openToNetwork: true,
+        favorite: false,
     };
 
     const { user, sent } = await openApp(machines, {
@@ -321,7 +323,9 @@ it('adds a port forward and names the host that already has the port', async () 
     expect(await screen.findByText('On this Mac, open to other devices')).toBeDefined();
     await user.hover(there);
     expect(await screen.findByText('From the server')).toBeDefined();
-    expect(sent('save_forward')).toEqual([{ revision: 'rev', id: 'zeta', previousPort: null, ...added }]);
+    expect(sent('save_forward')).toEqual([
+        { revision: 'rev', id: 'zeta', previousPort: null, ...added, favorite: undefined },
+    ]);
 });
 
 it('edits a port forward by its old port and removes it', async () => {
@@ -345,7 +349,9 @@ it('edits a port forward by its old port and removes it', async () => {
     await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
     await user.click(await screen.findByRole('button', { name: 'Remove port forward 6000' }));
     await waitFor(() => expect(screen.queryByText(/localhost:6000/)).toBeNull());
-    expect(sent('save_forward')).toEqual([{ revision: 'rev', id: 'zeta', previousPort: 5432, ...moved }]);
+    expect(sent('save_forward')).toEqual([
+        { revision: 'rev', id: 'zeta', previousPort: 5432, ...moved, favorite: undefined },
+    ]);
     expect(sent('delete_forward')).toEqual([{ revision: 'rev', id: 'zeta', listenPort: 6000 }]);
 });
 
@@ -415,6 +421,92 @@ it('tests a private name from the server without turning the forward on, and for
     await user.click(within(dialog).getByRole('button', { name: /Save port forward/ }));
     expect(await screen.findByText('reports.internal:5432')).toBeDefined();
     expect(button().dataset.result).toBe('test');
+});
+
+// jsdom treats popovers as hidden even when they are open.
+const inList = (name: string) => ({ name, hidden: true });
+const openList = () => screen.findByRole('dialog', { hidden: true });
+const listClosed = () => waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).toBeNull());
+
+it('lists every forward from any screen and turns one off without moving it', async () => {
+    const at = (listenPort: number, favorite = false) => ({ ...postgres, listenPort, label: '', favorite });
+
+    const machines = [
+        machine('zeta', { forwards: [at(5001, true), at(5002)] }),
+        machine('alpha', { forwards: [at(5003), at(5004)] }),
+        machine('mid'),
+        machine('gone', { attached: false, forwards: [at(5005)] }),
+    ];
+
+    const { user, sent } = await openApp(machines, {
+        read_forwards: () => [
+            { listenPort: 5002, state: 'running', reason: null },
+            { listenPort: 5003, state: 'failed', reason: 'portInUse' },
+        ],
+        start_forward: () => null,
+        stop_forward: () => null,
+    });
+
+    const sections = (list: HTMLElement) =>
+        within(list)
+            .getAllByRole('region', { hidden: true })
+            .map((section) => [
+                section.getAttribute('aria-label'),
+                ...within(section)
+                    .queryAllByRole('switch', { hidden: true })
+                    .map((toggle) => Number(toggle.getAttribute('aria-label')?.slice(-4))),
+            ]);
+
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    await user.click(await screen.findByRole('button', { name: 'Port forwards on: 1' }));
+
+    const list = await openList();
+    const before = [
+        ['Favorites', 5001],
+        ['Also on', 5002, 5003],
+        ['Others', 5004],
+    ];
+
+    expect(sections(list)).toEqual(before);
+    await user.click(within(list).getByRole('switch', inList('Port forward 5001')));
+    await user.click(within(list).getByRole('switch', inList('Port forward 5002')));
+    expect(sent('start_forward')).toEqual([{ revision: 'rev', listenPort: 5001 }]);
+    expect(sent('stop_forward')).toEqual([{ listenPort: 5002 }]);
+
+    await act(() => emit('forwards-changed', []));
+    await screen.findByRole('button', { name: 'Port forwards' });
+    expect(sections(list)).toEqual(before);
+
+    await user.keyboard('{Escape}');
+    await listClosed();
+    await user.click(screen.getByRole('button', { name: 'Port forwards' }));
+    expect(sections(await openList())).toEqual([
+        ['Favorites', 5001],
+        ['Others', 5002, 5003, 5004],
+    ]);
+});
+
+it('stars a port forward and goes to its host from the list', async () => {
+    const machines = [machine('zeta'), machine('alpha', { forwards: [postgres] }), machine('mid')];
+    const starred = { ...machines[1], forwards: [{ ...postgres, favorite: true }] };
+
+    const { user, sent } = await openApp(machines, {
+        set_forward_favorite: () => ({ machines: [machines[0], starred, machines[2]], groups: [] }),
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Keys' }));
+    await user.click(await screen.findByRole('button', { name: 'Port forwards' }));
+
+    const list = await openList();
+
+    expect(within(list).getByText('Star a port forward to keep it here.')).toBeDefined();
+    await user.click(within(list).getByRole('button', inList('Add port forward 5432 to favorites')));
+    await within(list).findByRole('button', inList('Remove port forward 5432 from favorites'));
+    expect(sent('set_forward_favorite')).toEqual([{ revision: 'rev', listenPort: 5432, favorite: true }]);
+
+    await user.click(within(list).getByRole('button', inList('alpha')));
+    await listClosed();
+    expect(await screen.findByRole('region', { name: 'Port forwards: alpha' })).toBeDefined();
 });
 
 it('stops a running port forward and shows a start that was refused', async () => {

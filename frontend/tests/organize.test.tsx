@@ -453,7 +453,16 @@ it('offers only empty targets and keeps detached notes visible on failure', asyn
 });
 
 it('moves notes to a host that was only connected to, not to one with a star or a port forward', () => {
-    const forwards = [{ listenPort: 5432, targetHost: 'localhost', targetPort: 5432, label: '', openToNetwork: false }];
+    const forwards = [
+        {
+            listenPort: 5432,
+            targetHost: 'localhost',
+            targetPort: 5432,
+            label: '',
+            openToNetwork: false,
+            favorite: false,
+        },
+    ];
 
     open(
         {
@@ -478,6 +487,7 @@ it('removes one port forward of an unlinked host to free its port', async () => 
         targetPort: port,
         label: '',
         openToNetwork: false,
+        favorite: false,
     }));
     const old = { ...host, id: 'old', attached: false, alias: 'before', forwards: [first!, second!] };
     const invoke = vi.fn().mockResolvedValue({ machines: [host, { ...old, forwards: [second!] }], groups: [] });

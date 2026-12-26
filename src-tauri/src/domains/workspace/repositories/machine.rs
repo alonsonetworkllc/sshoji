@@ -262,6 +262,7 @@ pub fn save_forward(
         target_port,
         label,
         open_to_network,
+        favorite: _,
     } = forward;
     let count = match previous {
         Some(previous) => tx.execute(
@@ -293,6 +294,18 @@ pub fn save_forward(
         ),
     }?;
     changed(count)
+}
+
+pub fn set_forward_favorite(
+    listen_port: u16,
+    favorite: bool,
+    tx: &Transaction<'_>,
+) -> Result<(), WorkspaceError> {
+    changed(tx.execute(
+        "UPDATE port_forward SET favorite = ? WHERE listen_port = ?
+         AND EXISTS (SELECT 1 FROM machine WHERE id = machine_id AND attached = 1)",
+        params![favorite, listen_port],
+    )?)
 }
 
 pub fn delete_forward(
@@ -543,7 +556,7 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
         groups.push(row.get(1)?);
     }
     let mut saved = tx.prepare(
-        "SELECT machine_id, listen_port, target_host, target_port, label, open_to_network
+        "SELECT machine_id, listen_port, target_host, target_port, label, open_to_network, favorite
          FROM port_forward ORDER BY listen_port",
     )?;
     let mut rows = saved.query([])?;
@@ -559,6 +572,7 @@ pub fn snapshot(tx: &Transaction<'_>) -> Result<Workspace, WorkspaceError> {
             target_port: row.get(3)?,
             label: row.get(4)?,
             open_to_network: row.get(5)?,
+            favorite: row.get(6)?,
         });
     }
     let mut query =

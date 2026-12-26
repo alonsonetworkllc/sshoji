@@ -18,9 +18,10 @@ interface Props {
     /** Copying, renaming or deleting can change a key that Keys lists. */
     refreshKeys: () => void;
     navigation?: ReactNode;
+    forwards?: ReactNode;
 }
 
-export function Files({ report, mappings, workspace, refreshKeys, navigation }: Props) {
+export function Files({ report, mappings, workspace, refreshKeys, navigation, forwards }: Props) {
     const { t } = useLocalize();
     const files = useFiles(report, refreshKeys);
     const { left, right, copy, remove, question, deletion, working } = files;
@@ -30,6 +31,7 @@ export function Files({ report, mappings, workspace, refreshKeys, navigation }: 
         <section className="files" aria-label={t('files.title')}>
             <SectionHeader
                 navigation={navigation}
+                shared={forwards}
                 title={t('files.title')}
                 disabled={!left.location && !right.location}
                 onReload={() => {

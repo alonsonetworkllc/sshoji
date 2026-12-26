@@ -26,9 +26,19 @@ interface Props {
     request?: object;
     onSelect?: (id: string, passing: boolean) => void;
     navigation?: ReactNode;
+    forwards?: ReactNode;
 }
 
-export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, navigation, ...selection }: Props) {
+export function HostList({
+    hosts,
+    mappings,
+    editingKey,
+    inventory,
+    onOpenKey,
+    navigation,
+    forwards,
+    ...selection
+}: Props) {
     const { t } = useLocalize();
 
     const {
@@ -67,6 +77,7 @@ export function HostList({ hosts, mappings, editingKey, inventory, onOpenKey, na
             <section className="hosts" aria-busy={loading} {...browser} hidden={managing}>
                 <SectionHeader
                     navigation={navigation}
+                    shared={forwards}
                     title={t('hosts.title')}
                     total={blocks.length}
                     onReload={reload}

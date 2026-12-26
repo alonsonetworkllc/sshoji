@@ -64,6 +64,7 @@ pub fn execute(
                     target_port: port(target_port, 1)?,
                     label: field(&label, 80, false)?.into(),
                     open_to_network,
+                    favorite: false,
                 },
                 tx,
             )?,
@@ -71,6 +72,10 @@ pub fn execute(
                 machine::delete_forward(&id, listen_port, tx)?;
                 machine::discard_empty(tx)?;
             }
+            Action::SetForwardFavorite {
+                listen_port,
+                favorite,
+            } => machine::set_forward_favorite(listen_port, favorite, tx)?,
             Action::UpdateMachine {
                 id,
                 description,

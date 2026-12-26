@@ -260,6 +260,8 @@ Listen on `127.0.0.1` only, unless the user opens the forward to the network. Th
 
 Test a forward with a separate `ssh -W`, which asks the server to open one connection to the target and needs no port on this computer. Connecting to the forwarded port proves nothing, because `ssh` accepts it before the server tries the target. Only the debug output of `ssh` says whether the target answered, so read it for that and never store, log or return it.
 
+Marking a favorite is its own action. Saving a forward turns it off, and a star must not.
+
 Saving forwards as `LocalForward` lines was rejected. Every connection to the host would then start all of them, and a second connection would find the ports taken.
 
 ### Browse and copy files

@@ -69,6 +69,10 @@ The port on this computer identifies a forward, because the computer cannot open
 
 The target can be any name the server can look up, such as a private Route 53 entry. This computer does not need to know the name.
 
+Users can mark a forward as a favorite with its star. A favorite never turns on by itself.
+
+The **Port forwards** button at the top of Hosts, Keys and Files shows how many forwards are on. It opens a list of the favorites, then any others that are on or failed, then the rest. Users can turn any of them on or off there and go to its host. A row stays in its section until the list closes.
+
 Users can test each forward, whether it is on or off. The test says whether the server can reach the target, and if not, why.
 
 ## Files

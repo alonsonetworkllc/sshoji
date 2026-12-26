@@ -55,6 +55,7 @@ pub fn run() -> tauri::Result<()> {
             commands::connections::unlock_key,
             commands::forwards::save_forward,
             commands::forwards::delete_forward,
+            commands::forwards::set_forward_favorite,
             commands::forwards::start_forward,
             commands::forwards::stop_forward,
             commands::forwards::test_forward,

@@ -1,5 +1,6 @@
 import { Folder, KeyRound, PanelLeft, Server } from 'lucide-react';
 import { useState } from 'react';
+import { ForwardsButton } from '@/app/connections/forwards/components/forwards-button';
 import { Files } from '@/app/files/template';
 import { SavedNotice } from '@/app/hosts/list/components/saved-notice';
 import { HostList } from '@/app/hosts/list/template';
@@ -36,6 +37,7 @@ export function Workspace() {
         navigate,
         openKey,
         openHost,
+        openMachine,
         activeGroup,
         version,
     } = useWorkspace();
@@ -44,11 +46,20 @@ export function Workspace() {
     const [collapsed, setCollapsed] = useState(false);
     const toggleLabel = t(collapsed ? 'app.showSidebar' : 'app.hideSidebar');
     const linked = place.linked ? place : undefined;
-    const { editing, saving } = hosts.organization;
-
+    const { editing, saving, local, error, change } = hosts.organization;
     // Leaving would discard unsaved edits.
-    const navigation = (
-        <PlaceButtons back={back} forward={forward} disabled={!!hosts.session || editing || saving || editingKey} />
+    const locked = !!hosts.session || editing || editingKey;
+    const navigation = <PlaceButtons back={back} forward={forward} disabled={locked || saving} />;
+
+    const forwards = (
+        <ForwardsButton
+            local={local}
+            statuses={hosts.forwards}
+            error={error}
+            change={change}
+            locked={locked}
+            openHost={openMachine}
+        />
     );
 
     return (
@@ -99,6 +110,7 @@ export function Workspace() {
                                 request={place.section === 'hosts' ? linked : undefined}
                                 onSelect={(host, passing) => visit({ host }, passing)}
                                 navigation={navigation}
+                                forwards={forwards}
                             />
                         ),
                         keepMounted: true,
@@ -130,6 +142,7 @@ export function Workspace() {
                                 request={place.section === 'keys' ? linked : undefined}
                                 onSelect={(key, passing) => visit({ key }, passing)}
                                 navigation={navigation}
+                                forwards={forwards}
                                 onOpenHost={openHost}
                                 activeGroup={activeGroup}
                                 organization={hosts.organization}
@@ -159,6 +172,7 @@ export function Workspace() {
                                 workspace={hosts.organization.workspace}
                                 refreshKeys={refreshKeys}
                                 navigation={navigation}
+                                forwards={forwards}
                             />
                         ),
                         keepMounted: true,
