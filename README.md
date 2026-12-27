@@ -24,7 +24,7 @@ A desktop app for the SSH setup you already have. Find a host by name, group or 
 Needs macOS 14 or newer, on Apple silicon or Intel. With Homebrew:
 
 ```sh
-brew install --cask OWNER/tap/sshoji
+brew install --cask alonsonetworkllc/tap/sshoji
 ```
 
 Or download the `.dmg` from the [latest release](../../releases/latest), open it, and drag sshoji to Applications.
