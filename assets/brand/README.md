@@ -24,6 +24,7 @@ The app's own blue is in `frontend/src/components/styles/tokens/index.css`.
 
 - Keep a quarter of the tile's width clear on every side.
 - Show the icon at 16 px or larger and the lockup at 24 px high or larger.
+- The frame's inner corner radius is the outer radius minus the frame's width. Keep it that way if either changes.
 - Do not recolor, stretch or rotate the mark, or add effects to it.
 
 ## App icons
