@@ -42,7 +42,7 @@ export function About({ version }: { version?: string }) {
                         ))}
                         <small>
                             {version && `${t('app.about.version', { version })} · `}© {new Date().getFullYear()} Alonso
-                            Network
+                            Network LLC
                         </small>
                     </div>
                     <FormActions>

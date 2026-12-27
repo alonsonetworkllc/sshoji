@@ -1,4 +1,4 @@
-# Maintainer: Danilo Alonso
+# Maintainer: Alonso Network LLC
 pkgname=@COMMAND@-bin
 pkgver=@VERSION@
 pkgrel=1

@@ -7,7 +7,7 @@
   <summary>Manage OpenSSH hosts, keys, files and port forwards</summary>
   <summary xml:lang="es">Administra hosts, claves, archivos y puertos de OpenSSH</summary>
   <developer id="dev.sshoji">
-    <name>Danilo Alonso</name>
+    <name>Alonso Network LLC</name>
   </developer>
   <description>
     <p>Works with the SSH configuration you already have. Shows where each setting comes from and lets you review each change before it is saved.</p>

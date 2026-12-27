@@ -30,7 +30,7 @@
         "targets": ["app", "dmg", "deb", "rpm", "appimage"],
         "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.icns"],
         "category": "DeveloperTool",
-        "copyright": "Copyright © 2026 Danilo Alonso",
+        "copyright": "Copyright © 2026 Alonso Network LLC",
         "longDescription": "Works with the SSH configuration you already have. Shows where each setting comes from and lets you review each change before it is saved.",
         "macOS": {
             "minimumSystemVersion": "14.0",
