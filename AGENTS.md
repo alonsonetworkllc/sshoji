@@ -32,3 +32,12 @@ Keep Tauri out of the domains. Rust owns filesystem access, key handling and SQL
 
 
 Use Node 26, pnpm 12.18.0, Rust with rustfmt and the [Tauri desktop prerequisites](https://v2.tauri.app/start/prerequisites/). Run `pnpm install --frozen-lockfile`, then `pnpm dev` for the app or `pnpm dev:web` for the frontend. Run `pnpm check` for lint, formatting, types, web build, frontend tests and Cargo check. Run affected Rust tests separately. Use `pnpm build` for a native release bundle.
+
+GitHub checks Linux only. Before you push or merge to `main`, or run `packaging/release.sh`, run both commands on a Mac, on the commit you are about to push, merge or release. The version commit that `release.sh` adds doesn't need another run.
+
+```sh
+pnpm check
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+```
+
+If either fails, or you are not on a Mac, stop and tell the user. Do not push, merge or tag. Report both results when you ship. Changes to documentation alone don't need this.

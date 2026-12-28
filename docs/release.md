@@ -1,5 +1,14 @@
 # Release guide
 
+GitHub doesn't run the tests on macOS. Run them on your Mac first:
+
+```sh
+pnpm check
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+```
+
+Then tag the release:
+
 ```sh
 packaging/release.sh 0.2.0
 git push origin HEAD v0.2.0

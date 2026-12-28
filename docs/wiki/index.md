@@ -52,7 +52,7 @@ Run from the repository root. `pnpm check` checks Rust compilation but does not 
 
 | Path | Purpose |
 |---|---|
-| [`.github/workflows/check.yml`](../../.github/workflows/check.yml) | Run `pnpm check` and the native tests on macOS and Linux, and the license check, for pull requests and `main`. |
+| [`.github/workflows/check.yml`](../../.github/workflows/check.yml) | Run `pnpm check`, the native tests and the license check on Linux, for pull requests and `main`. The macOS checks run locally before shipping. |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | Build every package for a version tag, write the checksums and create a draft release. |
 | [`.github/actions/setup/`](../../.github/actions/setup) | Install the build tools for both workflows. |
 | [`packaging/`](../../packaging) | Hold the release, signing, Linux and package manager files. |
