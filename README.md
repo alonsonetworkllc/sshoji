@@ -5,6 +5,11 @@
 
 A desktop app for the SSH setup you already have. Find a host by name, group or key, see which file each setting comes from, and review every change before it is saved. It runs on macOS and Linux.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/hosts-dark.png">
+  <img alt="The sshoji window with a list of hosts. A database server is selected, showing its connection settings, key and two port forwards." src="assets/screenshots/hosts-light.png" width="860">
+</picture>
+
 - **Hosts:** edit entries in your own OpenSSH config, and organize them in groups with notes and icons. Undo a save or restore an earlier version.
 - **Keys:** find, import and generate keys, and see which hosts use each one. Install a public key on a server.
 - **Files:** browse a host and copy files between places. Rename, delete and create folders on either side.
