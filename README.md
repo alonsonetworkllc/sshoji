@@ -48,8 +48,7 @@ Packages are built for x86_64 and arm64. Download the one for your system from t
 |---|---|
 | Ubuntu 22.04, Debian 12 or newer | `sudo apt install ./sshoji_*.deb` |
 | Fedora 36 or newer | `sudo dnf install ./sshoji-*.rpm` |
-| Arch Linux | Install `sshoji-bin` from the AUR |
-| Others with glibc 2.35 or newer | `chmod +x sshoji_*.AppImage`, then run it |
+| Arch Linux and others with glibc 2.35 or newer | `chmod +x sshoji_*.AppImage`, then run it |
 
 The AppImage uses the OpenSSH client and FUSE on your system. Most desktop systems include both.
 
@@ -61,7 +60,7 @@ sshoji
 
 This opens the window and returns the prompt. If the app is already open, it comes to the front.
 
-Homebrew and the `.deb`, `.rpm` and AUR packages set up the command. If you installed from the `.dmg`, run this once:
+Homebrew and the `.deb` and `.rpm` packages set up the command. If you installed from the `.dmg`, run this once:
 
 ```sh
 sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/sshoji.app/Contents/Resources/launcher /usr/local/bin/sshoji
