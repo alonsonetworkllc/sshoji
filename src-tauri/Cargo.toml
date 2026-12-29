@@ -1,6 +1,6 @@
 [package]
 name = "sshoji"
-version = "0.1.0"
+version = "0.2.0"
 description = "Manage OpenSSH hosts, keys, files and port forwards"
 authors = ["Alonso Network LLC"]
 homepage = "https://github.com/alonsonetworkllc/sshoji"
