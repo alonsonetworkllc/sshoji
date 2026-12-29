@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Organize } from '@/app/workspace/organize/template';
@@ -501,6 +501,28 @@ it('removes one port forward of an unlinked host to free its port', async () => 
     expect(invoke).toHaveBeenCalledWith('delete_forward', { revision: 'rev', id: 'old', listenPort: 5432 });
     expect(screen.queryByText(/localhost:5432/)).toBeNull();
     expect(screen.getAllByText('localhost:6379')).toHaveLength(2);
+});
+
+it('removes the saved details of an unlinked host only after confirmation', async () => {
+    const old = { ...host, id: 'old', attached: false, alias: 'before', groups: ['g'] };
+    const invoke = vi.fn().mockResolvedValue({ machines: [host], groups: [] });
+
+    mockIPC(invoke);
+
+    const user = open({ machines: [old], groups: [{ id: 'g', name: 'Work' }] }, true);
+
+    await user.click(screen.getByRole('button', { name: 'Remove saved details' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(invoke).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove saved details' }));
+
+    const dialog = await screen.findByRole('dialog', { name: /before/ });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove saved details' }));
+    await screen.findByText('Saved');
+    expect(invoke).toHaveBeenCalledWith('delete_machine', { revision: 'rev', id: 'old' });
+    expect(screen.queryByText('before')).toBeNull();
 });
 
 it('requires a destination before moving detached data and retires the old entry on success', async () => {

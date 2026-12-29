@@ -144,14 +144,19 @@ pub struct Preferences {
     pub host_sort: HostSort,
     pub sort_reversed: bool,
     pub theme: Theme,
+    /// The interface language as a two-letter code. Without one the interface follows the system.
+    pub language: Option<String>,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     #[serde(flatten)]
     pub preferences: Preferences,
     /// The terminals installed on this computer.
     pub terminals: Vec<Terminal>,
+    /// Whether nothing was ever saved.
+    pub first_start: bool,
 }
 
 pub enum Action {
@@ -232,5 +237,9 @@ pub enum Action {
     ReassignMachine {
         id: String,
         target: String,
+    },
+    /// Forgets what sshoji saved about a machine that no longer matches a host.
+    DeleteMachine {
+        id: String,
     },
 }

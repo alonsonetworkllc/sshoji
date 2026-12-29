@@ -19,20 +19,41 @@ use crate::domains::{
 const LEFTOVER: Duration = Duration::from_secs(60);
 
 #[cfg(target_os = "macos")]
-fn command(alias: &str) -> String {
+fn command(alias: &str, _: Option<&str>) -> String {
     format!("exec ssh -- '{alias}'\n")
 }
 
-/// Linux terminals close with their command. ssh ends with 255 when it could not connect, so the
-/// window stays until the user has read why.
 #[cfg(not(target_os = "macos"))]
-fn command(alias: &str) -> String {
+const CLOSE: [(&str, &str); 10] = [
+    ("es", "Presiona Entrar para cerrar esta ventana."),
+    ("pt", "Pressione Enter para fechar esta janela."),
+    (
+        "de",
+        "Drücken Sie die Eingabetaste, um dieses Fenster zu schließen.",
+    ),
+    ("fr", "Appuyez sur Entrée pour fermer cette fenêtre."),
+    ("it", "Premi Invio per chiudere questa finestra."),
+    ("zh", "按回车键关闭此窗口。"),
+    ("ja", "Enterキーを押すと、このウインドウが閉じます。"),
+    ("ru", "Нажмите Enter, чтобы закрыть это окно."),
+    ("uk", "Натисніть Enter, щоб закрити це вікно."),
+    ("hi", "यह विंडो बंद करने के लिए Enter दबाएँ।"),
+];
+
+/// Linux terminals close with their command. ssh ends with 255 when it could not connect, so the
+/// window stays until the user has read why, in the language of the interface.
+#[cfg(not(target_os = "macos"))]
+fn command(alias: &str, language: Option<&str>) -> String {
+    let language = language.unwrap_or("${LC_ALL:-${LC_MESSAGES:-$LANG}}");
+    let translations: String = CLOSE
+        .iter()
+        .map(|(code, text)| format!("    {code}*) printf '\\n{text} ' ;;\n"))
+        .collect();
     format!(
         "ssh -- '{alias}'
 [ $? -eq 255 ] || exit 0
-case \"${{LC_ALL:-${{LC_MESSAGES:-$LANG}}}}\" in
-    es*) printf '\\nPresiona Entrar para cerrar esta ventana. ' ;;
-    *) printf '\\nPress Enter to close this window. ' ;;
+case \"{language}\" in
+{translations}    *) printf '\\nPress Enter to close this window. ' ;;
 esac
 read -r _
 "
@@ -60,11 +81,12 @@ pub fn execute(
         }
         aliases.push(machine.alias.clone());
     }
-    let terminal = settings::read(data)?
-        .terminal
-        .ok_or(ConnectError::NoTerminal)?;
+    let preferences = settings::read(data)?;
+    let terminal = preferences.terminal.ok_or(ConnectError::NoTerminal)?;
+    let language = preferences.language.as_deref();
     for (id, alias) in ids.iter().zip(&aliases) {
-        let script = write(&data.join("connect"), alias).map_err(|_| WorkspaceError::Failed)?;
+        let script =
+            write(&data.join("connect"), alias, language).map_err(|_| WorkspaceError::Failed)?;
         if let Err(error) = open(terminal, &script) {
             let _ = fs::remove_file(&script);
             return Err(error);
@@ -79,14 +101,18 @@ pub fn execute(
     Ok(view)
 }
 
-pub(in crate::domains::terminals) fn write(folder: &Path, alias: &str) -> io::Result<PathBuf> {
+pub(in crate::domains::terminals) fn write(
+    folder: &Path,
+    alias: &str,
+    language: Option<&str>,
+) -> io::Result<PathBuf> {
     prepare(folder)?;
     let path = folder.join(format!("{}.command", Uuid::new_v4()));
     let mut options = File::options();
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o700);
-    let command = command(&alias.replace('\'', r"'\''"));
+    let command = command(&alias.replace('\'', r"'\''"), language);
     let written = options
         .open(&path)?
         .write_all(format!("#!/bin/sh\nrm -f -- \"$0\"\n{command}").as_bytes());

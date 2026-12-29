@@ -455,6 +455,33 @@ it('removes only the selected declaration through review and approval', async ()
     expect(onEditingChange).toHaveBeenLastCalledWith(false);
 });
 
+it('explains why a missing key is listed and offers to remove it from its host', async () => {
+    const missing: KeyEntry = { ...key, status: 'missing', reason: 'missing', algorithm: null, fingerprint: null };
+    const invoke = vi.fn(() => ({ id: 'approved', file, line: 1, earlier: [], diff: [] }));
+
+    mockIPC(invoke);
+
+    const { user } = open({ ...inventory, keys: [missing] });
+
+    expect(await screen.findByText(/your SSH config still names it/)).toBeDefined();
+    expect(button('Remove from work').textContent).toBe('Remove from work');
+    await user.click(button('Remove from work'));
+    await user.click(button('Preview changes'));
+    expect(invoke).toHaveBeenCalledWith('preview_host_block', {
+        session: expect.objectContaining({ row: 0, draft: expect.objectContaining({ identities: ['~/.ssh/keep'] }) }),
+    });
+});
+
+it('does not promise a way to remove a missing key that only shared settings name', async () => {
+    const links: KeyEntry['links'] = [{ row: 0, alias: 'work', origin: 'inherited', declared: '~/Work Key' }];
+
+    open({ ...inventory, keys: [{ ...key, status: 'missing', reason: 'missing', links }] });
+
+    expect(await screen.findByText('Inherited')).toBeDefined();
+    expect(screen.queryByText(/your SSH config still names it/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove from work' })).toBeNull();
+});
+
 it('groups assignable hosts and selects a host once when it is in two groups', async () => {
     const block = report.blocks[0]!;
     const machine = { ...unused, file, attached: true, icon: '', annotations: [], description: '' };

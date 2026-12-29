@@ -35,7 +35,7 @@ fn the_script_passes_any_alias_to_ssh_unchanged_and_deletes_itself() {
         "$(id) `id` \"$HOME\" \\",
         "-v",
     ] {
-        let script = write(&folder, alias).unwrap();
+        let script = write(&folder, alias, None).unwrap();
         assert_eq!((mode(&folder), mode(&script)), (0o700, 0o700));
         let output = Command::new(&script)
             .current_dir(temp.path())
@@ -65,18 +65,18 @@ fn the_script_waits_after_a_failed_connection_only() {
     use std::{io::Write, process::Stdio};
 
     let temp = tempfile::tempdir().unwrap();
-    for (code, language, expected) in [
-        (0, "en_US.UTF-8", ""),
-        (1, "en_US.UTF-8", ""),
-        (255, "en_US.UTF-8", "\nPress Enter to close this window. "),
-        (
-            255,
-            "es_MX.UTF-8",
-            "\nPresiona Entrar para cerrar esta ventana. ",
-        ),
+    let english = "\nPress Enter to close this window. ";
+    let spanish = "\nPresiona Entrar para cerrar esta ventana. ";
+    for (code, chosen, language, expected) in [
+        (0, None, "en_US.UTF-8", ""),
+        (1, None, "en_US.UTF-8", ""),
+        (255, None, "en_US.UTF-8", english),
+        (255, None, "es_MX.UTF-8", spanish),
+        (255, Some("es"), "en_US.UTF-8", spanish),
+        (255, Some("en"), "es_MX.UTF-8", english),
     ] {
         program(&temp.path().join("ssh"), &format!("exit {code}"));
-        let mut child = Command::new(write(&temp.path().join("connect"), "work").unwrap())
+        let mut child = Command::new(write(&temp.path().join("connect"), "work", chosen).unwrap())
             .env("PATH", format!("{}:/usr/bin:/bin", temp.path().display()))
             .env("LC_ALL", language)
             .stdin(Stdio::piped())
@@ -161,7 +161,8 @@ fn a_terminal_that_ends_with_an_error_did_not_open() {
 fn removes_only_scripts_that_were_left_behind() {
     let temp = tempfile::tempdir().unwrap();
     let folder = temp.path().join("connect");
-    let (old, recent) = (write(&folder, "a").unwrap(), write(&folder, "b").unwrap());
+    let old = write(&folder, "a", None).unwrap();
+    let recent = write(&folder, "b", None).unwrap();
     let unrelated = folder.join("notes.txt");
     fs::write(&unrelated, "").unwrap();
     for path in [&old, &unrelated] {
@@ -172,7 +173,7 @@ fn removes_only_scripts_that_were_left_behind() {
             .set_modified(SystemTime::now() - Duration::from_secs(90))
             .unwrap();
     }
-    write(&folder, "c").unwrap();
+    write(&folder, "c", None).unwrap();
     assert!(!old.exists());
     assert!(recent.exists() && unrelated.exists());
 }

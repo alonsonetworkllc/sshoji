@@ -89,10 +89,18 @@ impl FromSql for Theme {
     }
 }
 
+pub fn saved(tx: &Transaction<'_>) -> Result<bool, WorkspaceError> {
+    Ok(
+        tx.query_row("SELECT EXISTS(SELECT 1 FROM settings)", [], |row| {
+            row.get(0)
+        })?,
+    )
+}
+
 pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
     Ok(tx
         .query_row(
-            "SELECT terminal, host_sort, sort_reversed, theme FROM settings WHERE id = 1",
+            "SELECT terminal, host_sort, sort_reversed, theme, language FROM settings WHERE id = 1",
             [],
             |row| {
                 Ok(Preferences {
@@ -100,6 +108,7 @@ pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
                     host_sort: row.get(1)?,
                     sort_reversed: row.get(2)?,
                     theme: row.get(3)?,
+                    language: row.get(4)?,
                 })
             },
         )
@@ -109,13 +118,14 @@ pub fn read(tx: &Transaction<'_>) -> Result<Preferences, WorkspaceError> {
 
 pub fn save(preferences: &Preferences, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
     tx.execute(
-        "INSERT OR REPLACE INTO settings(id, terminal, host_sort, sort_reversed, theme)
-         VALUES (1, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO settings(id, terminal, host_sort, sort_reversed, theme, language)
+         VALUES (1, ?, ?, ?, ?, ?)",
         params![
             preferences.terminal,
             preferences.host_sort,
             preferences.sort_reversed,
-            preferences.theme
+            preferences.theme,
+            preferences.language
         ],
     )?;
     Ok(())

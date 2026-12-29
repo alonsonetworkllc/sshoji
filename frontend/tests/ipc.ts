@@ -6,7 +6,9 @@ export const settings: Settings = {
     hostSort: 'config',
     sortReversed: false,
     theme: 'system',
+    language: null,
     terminals: ['warp', 'terminal'],
+    firstStart: false,
 };
 
 /** The facts of a machine that was never starred, connected or forwarded. */

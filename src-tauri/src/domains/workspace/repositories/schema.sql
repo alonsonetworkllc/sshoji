@@ -70,7 +70,8 @@ CREATE TABLE IF NOT EXISTS settings (
     )),
     host_sort TEXT NOT NULL DEFAULT 'config' CHECK (host_sort IN ('config', 'name', 'lastConnected')),
     sort_reversed INTEGER NOT NULL DEFAULT 0 CHECK (sort_reversed IN (0, 1)),
-    theme TEXT NOT NULL DEFAULT 'system' CHECK (theme IN ('system', 'light', 'dark'))
+    theme TEXT NOT NULL DEFAULT 'system' CHECK (theme IN ('system', 'light', 'dark')),
+    language TEXT CHECK (language GLOB '[a-z][a-z]')
 );
 
 CREATE TABLE IF NOT EXISTS key_folder (

@@ -24,7 +24,7 @@ function openSettings(terminals: Settings['terminals']) {
                     settings: { ...saved, terminal: terminals[0] ?? null, terminals },
                     failed: false,
                     save: vi.fn(),
-                    opened: true,
+                    opened: 'settings' as const,
                     open: vi.fn(),
                     close: vi.fn(),
                 }}

@@ -38,6 +38,15 @@
             "files": {
                 "Resources/launcher": "../packaging/macos/launcher",
                 "Resources/es.lproj": "../packaging/macos/es.lproj",
+                "Resources/pt.lproj": "../packaging/macos/pt.lproj",
+                "Resources/de.lproj": "../packaging/macos/de.lproj",
+                "Resources/fr.lproj": "../packaging/macos/fr.lproj",
+                "Resources/it.lproj": "../packaging/macos/it.lproj",
+                "Resources/zh-Hans.lproj": "../packaging/macos/zh-Hans.lproj",
+                "Resources/ja.lproj": "../packaging/macos/ja.lproj",
+                "Resources/ru.lproj": "../packaging/macos/ru.lproj",
+                "Resources/uk.lproj": "../packaging/macos/uk.lproj",
+                "Resources/hi.lproj": "../packaging/macos/hi.lproj",
                 "Resources/LICENSE": "../LICENSE",
                 "Resources/third-party-notices.txt": "target/third-party-notices.txt"
             }

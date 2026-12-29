@@ -67,6 +67,11 @@ pub fn transaction<T>(
             "theme",
             "TEXT NOT NULL DEFAULT 'system' CHECK (theme IN ('system', 'light', 'dark'))",
         ),
+        (
+            "settings",
+            "language",
+            "TEXT CHECK (language GLOB '[a-z][a-z]')",
+        ),
     ] {
         let exists: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?) WHERE name = ?)",
@@ -86,10 +91,13 @@ pub fn transaction<T>(
         |row| row.get(0),
     )?;
     if outdated {
-        let saved = settings::read(&tx)?;
+        let saved = settings::saved(&tx)?;
+        let preferences = settings::read(&tx)?;
         tx.execute_batch("DROP TABLE settings")?;
         tx.execute_batch(SCHEMA)?;
-        settings::save(&saved, &tx)?;
+        if saved {
+            settings::save(&preferences, &tx)?;
+        }
     }
     let result = action(&tx)?;
     tx.commit()?;

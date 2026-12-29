@@ -136,7 +136,7 @@ erDiagram
     KEY_METADATA ||--o{ KEY_MEMBERSHIP : participates_in
 ```
 
-Give each annotated or grouped machine a stable local identity independent of file position and destination. Store an optional description and icon on that identity. Number annotations within their machine. Retain the link through an in-app rename. Never infer a match from a shared destination. If the link becomes ambiguous, hold the metadata for explicit reassignment.
+Give each annotated or grouped machine a stable local identity independent of file position and destination. Store an optional description and icon on that identity. Number annotations within their machine. Retain the link through an in-app rename. Never infer a match from a shared destination. If the link becomes ambiguous, hold the metadata until the user reassigns it or confirms its removal. Removal deletes only what sshoji saved.
 
 A database transaction cannot commit a file replacement. Record the pending association before a rename and reconcile it against the saved source on restart. Each saved version also remembers which machine each alias belonged to. A restore records itself the same way and, once the file holds the restored text, returns those machines to their aliases. If SQLite is unavailable, keep readable hosts visible and block changes requiring metadata reconciliation until recovery. Never report both stores saved when only one succeeded.
 
@@ -249,7 +249,7 @@ Start every other program through `src-tauri/src/clients/program.rs`. An AppImag
 
 sshoji does not follow the session. It records when Connect was last used, for sorting.
 
-Terminal, sort and appearance choices live in the single row of the `settings` table. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system. The table limits the terminal to known names, and SQLite cannot change that check. When a release adds a terminal, rebuild the table in the upgrade transaction and keep the row.
+Terminal, sort, appearance and language choices live in the single row of the `settings` table. While that row is missing, the app opens Settings as a welcome; closing it saves the row. Without a chosen language, the interface follows the system and falls back to English. Rust applies the appearance to the whole app at launch and after each change, so the title bar matches. **System** follows the operating system. The table limits the terminal to known names, and SQLite cannot change that check. When a release adds a terminal, rebuild the table in the upgrade transaction and keep the row.
 
 ### Forward ports
 

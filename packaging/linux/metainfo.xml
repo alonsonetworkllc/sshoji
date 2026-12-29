@@ -6,21 +6,75 @@
   <name>sshoji</name>
   <summary>Manage OpenSSH hosts, keys, files and port forwards</summary>
   <summary xml:lang="es">Administra hosts, claves, archivos y puertos de OpenSSH</summary>
+  <summary xml:lang="pt_BR">Gerencie hosts, chaves, arquivos e redirecionamentos de porta do OpenSSH</summary>
+  <summary xml:lang="de">OpenSSH-Hosts, Schlüssel, Dateien und Portweiterleitungen verwalten</summary>
+  <summary xml:lang="fr">Gérez vos hôtes, clés, fichiers et redirections de port OpenSSH</summary>
+  <summary xml:lang="it">Gestisci host, chiavi, file e inoltri di porte OpenSSH</summary>
+  <summary xml:lang="zh_CN">管理 OpenSSH 主机、密钥、文件和端口转发</summary>
+  <summary xml:lang="ja">OpenSSHのホスト、鍵、ファイル、ポート転送を管理</summary>
+  <summary xml:lang="ru">Управление хостами OpenSSH, ключами, файлами и пробросами портов</summary>
+  <summary xml:lang="uk">Керування хостами OpenSSH, ключами, файлами та переспрямуванням портів</summary>
+  <summary xml:lang="hi">OpenSSH होस्ट, कुंजियाँ, फ़ाइलें और पोर्ट फ़ॉरवर्ड मैनेज करें</summary>
   <developer id="dev.sshoji">
     <name>Alonso Network LLC</name>
   </developer>
   <description>
     <p>Works with the SSH configuration you already have. Shows where each setting comes from and lets you review each change before it is saved.</p>
     <p xml:lang="es">Usa la configuración SSH que ya tienes. Muestra de dónde viene cada ajuste y te deja revisar cada cambio antes de guardarlo.</p>
+    <p xml:lang="pt_BR">Funciona com a configuração SSH que você já tem. Mostra de onde vem cada configuração e permite revisar cada alteração antes de salvá-la.</p>
+    <p xml:lang="de">Arbeitet mit Ihrer vorhandenen SSH-Konfiguration. Zeigt, woher jede Einstellung stammt, und lässt Sie jede Änderung prüfen, bevor sie gesichert wird.</p>
+    <p xml:lang="fr">Fonctionne avec la configuration SSH que vous avez déjà. Montre d’où vient chaque paramètre et vous permet de vérifier chaque modification avant son enregistrement.</p>
+    <p xml:lang="it">Funziona con la configurazione SSH che hai già. Mostra da dove proviene ogni impostazione e ti permette di rivedere ogni modifica prima che venga salvata.</p>
+    <p xml:lang="zh_CN">直接使用你现有的 SSH 配置。显示每项设置的来源，并让你在保存前检查每次更改。</p>
+    <p xml:lang="ja">今お使いのSSH設定をそのまま利用できます。各設定がどこで指定されているかを表示し、変更は保存する前に毎回確認できます。</p>
+    <p xml:lang="ru">Работает с уже имеющейся у вас конфигурацией SSH. Показывает, где задана каждая настройка, и позволяет проверить каждое изменение перед сохранением.</p>
+    <p xml:lang="uk">Працює з конфігурацією SSH, яку ви вже маєте. Показує, звідки береться кожне налаштування, і дає переглянути кожну зміну, перш ніж її буде збережено.</p>
+    <p xml:lang="hi">आपके मौजूदा SSH कॉन्फ़िगरेशन के साथ काम करता है। दिखाता है कि हर सेटिंग कहाँ से आती है और हर बदलाव को सेव होने से पहले उसकी समीक्षा करने देता है।</p>
     <ul>
       <li>Edit hosts and organize them in groups with notes and icons</li>
       <li xml:lang="es">Edita hosts y organízalos en grupos con notas e iconos</li>
+      <li xml:lang="pt_BR">Edite hosts e organize-os em grupos com notas e ícones</li>
+      <li xml:lang="de">Hosts bearbeiten und in Gruppen mit Notizen und Symbolen organisieren</li>
+      <li xml:lang="fr">Modifiez vos hôtes et organisez-les en groupes avec des notes et des icônes</li>
+      <li xml:lang="it">Modifica gli host e organizzali in gruppi con note e icone</li>
+      <li xml:lang="zh_CN">编辑主机，并用分组、备注和图标加以整理</li>
+      <li xml:lang="ja">ホストを編集し、グループ、メモ、アイコンで整理</li>
+      <li xml:lang="ru">Изменяйте хосты и объединяйте их в группы с заметками и значками</li>
+      <li xml:lang="uk">Редагуйте хости й упорядковуйте їх у групи з нотатками та значками</li>
+      <li xml:lang="hi">होस्ट एडिट करें और उन्हें नोट और आइकन के साथ ग्रुप में व्यवस्थित करें</li>
       <li>Find, import and generate keys, and see which hosts use them</li>
       <li xml:lang="es">Encuentra, importa y genera claves, y mira qué hosts las usan</li>
+      <li xml:lang="pt_BR">Encontre, importe e gere chaves e veja quais hosts as usam</li>
+      <li xml:lang="de">Schlüssel finden, importieren und erzeugen und sehen, welche Hosts sie verwenden</li>
+      <li xml:lang="fr">Trouvez, importez et générez des clés, et voyez quels hôtes les utilisent</li>
+      <li xml:lang="it">Trova, importa e genera chiavi e scopri quali host le usano</li>
+      <li xml:lang="zh_CN">查找、导入和生成密钥，并查看哪些主机在使用它们</li>
+      <li xml:lang="ja">鍵の検索、読み込み、生成と、鍵を使用しているホストの確認</li>
+      <li xml:lang="ru">Находите, импортируйте и создавайте ключи и смотрите, какие хосты их используют</li>
+      <li xml:lang="uk">Знаходьте, імпортуйте й генеруйте ключі та дивіться, які хости їх використовують</li>
+      <li xml:lang="hi">कुंजियाँ खोजें, इंपोर्ट करें और जनरेट करें, और देखें कि कौन-से होस्ट उन्हें इस्तेमाल करते हैं</li>
       <li>Browse files on your hosts and copy them between places</li>
       <li xml:lang="es">Explora los archivos de tus hosts y cópialos de un lugar a otro</li>
+      <li xml:lang="pt_BR">Navegue pelos arquivos dos seus hosts e copie-os entre locais</li>
+      <li xml:lang="de">Dateien auf Ihren Hosts durchsuchen und zwischen verschiedenen Orten kopieren</li>
+      <li xml:lang="fr">Parcourez les fichiers de vos hôtes et copiez-les d’un emplacement à l’autre</li>
+      <li xml:lang="it">Sfoglia i file sui tuoi host e copiali da una posizione all’altra</li>
+      <li xml:lang="zh_CN">浏览主机上的文件，并在不同位置之间复制</li>
+      <li xml:lang="ja">ホスト上のファイルを表示し、場所の間でコピー</li>
+      <li xml:lang="ru">Просматривайте файлы на хостах и копируйте их из одного места в другое</li>
+      <li xml:lang="uk">Переглядайте файли на хостах і копіюйте їх з одного місця в інше</li>
+      <li xml:lang="hi">अपने होस्ट की फ़ाइलें ब्राउज़ करें और उन्हें एक जगह से दूसरी जगह कॉपी करें</li>
       <li>Save port forwards and switch them on when you need them</li>
       <li xml:lang="es">Guarda redirecciones de puertos y actívalas cuando las necesites</li>
+      <li xml:lang="pt_BR">Salve redirecionamentos de porta e ative-os quando precisar</li>
+      <li xml:lang="de">Portweiterleitungen sichern und bei Bedarf einschalten</li>
+      <li xml:lang="fr">Enregistrez des redirections de port et activez-les quand vous en avez besoin</li>
+      <li xml:lang="it">Salva gli inoltri di porte e attivali quando ti servono</li>
+      <li xml:lang="zh_CN">保存端口转发，在需要时开启</li>
+      <li xml:lang="ja">ポート転送を保存し、必要なときにオンに切り替え</li>
+      <li xml:lang="ru">Сохраняйте пробросы портов и включайте их, когда они нужны</li>
+      <li xml:lang="uk">Зберігайте переспрямування портів і вмикайте їх, коли вони потрібні</li>
+      <li xml:lang="hi">पोर्ट फ़ॉरवर्ड सेव करें और ज़रूरत पड़ने पर उन्हें चालू करें</li>
     </ul>
   </description>
   <launchable type="desktop-id">sshoji.desktop</launchable>

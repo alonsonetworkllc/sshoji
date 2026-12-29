@@ -58,7 +58,7 @@ A user can also ping a host without a key. It only checks that the host's port a
 ## Connect
 
 
-Users can choose light or dark mode in **Settings**. Connect opens the host in the terminal app the user chose there. Users can mark hosts as favorites and sort the list by name or by last connection.
+Users can choose the language, shown as flags, and light or dark mode in **Settings**. On the first start, sshoji opens Settings so the user can choose a language, an appearance and a terminal. Connect opens the host in the terminal app the user chose there. Users can mark hosts as favorites and sort the list by name or by last connection.
 
 ## Port forwards
 

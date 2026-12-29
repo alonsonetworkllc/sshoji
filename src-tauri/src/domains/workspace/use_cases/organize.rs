@@ -149,6 +149,7 @@ pub fn execute(
                 machine::discard_empty(tx)?;
             }
             Action::ReassignMachine { id, target } => machine::reassign(&id, &target, tx)?,
+            Action::DeleteMachine { id } => machine::delete_detached(&id, tx)?,
         }
         machine::snapshot(tx)
     })

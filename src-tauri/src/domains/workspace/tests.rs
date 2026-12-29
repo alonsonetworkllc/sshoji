@@ -824,6 +824,43 @@ fn duplicate_aliases_detach_and_reassignment_never_merges_metadata() {
 }
 
 #[test]
+fn only_an_unlinked_machine_can_be_forgotten_with_everything_saved_on_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let report = config(home, BEFORE);
+    let original = workspace(home, &report);
+    let (one, two) = (id(&original, "one"), id(&original, "two"));
+    organize::execute(
+        home,
+        &report,
+        SaveAnnotation {
+            id: one.clone(),
+            number: None,
+            text: "note".into(),
+        },
+    )
+    .unwrap();
+    organize::execute(home, &report, forward(&one, None, 15432)).unwrap();
+    let forget =
+        |report, id: &str| organize::execute(home, report, DeleteMachine { id: id.into() });
+    assert!(matches!(forget(&report, &one), Err(WorkspaceError::Stale)));
+    let kept = workspace(home, &report);
+    let machine = kept.machines.iter().find(|m| m.id == one).unwrap();
+    assert_eq!((machine.annotations.len(), machine.forwards.len()), (1, 1));
+
+    let report = config(home, "Host two\n");
+    assert!(
+        workspace(home, &report)
+            .machines
+            .iter()
+            .any(|m| m.id == one)
+    );
+    let view = forget(&report, &one).unwrap();
+    assert!(view.machines.iter().all(|m| m.id == two));
+    assert!(matches!(forget(&report, &one), Err(WorkspaceError::Stale)));
+}
+
+#[test]
 fn groups_and_numbered_notes_survive_restart_without_changing_config() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
@@ -1246,6 +1283,7 @@ fn settings_default_and_keep_the_last_choice() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path();
     assert_eq!(settings::read(home).unwrap(), Preferences::default());
+    assert!(!settings::saved(home).unwrap());
     for (terminal, name, theme) in [
         (Some(Terminal::Warp), "config", "light"),
         (Some(Terminal::Iterm), "name", "dark"),
@@ -1262,21 +1300,31 @@ fn settings_default_and_keep_the_last_choice() {
         (None, "config", "dark"),
     ] {
         let preferences: Preferences = serde_json::from_value(serde_json::json!({
-            "terminal": terminal, "hostSort": name, "sortReversed": true, "theme": theme
+            "terminal": terminal, "hostSort": name, "sortReversed": true, "theme": theme, "language": "uk"
         }))
         .unwrap();
         settings::save(home, &preferences).unwrap();
         assert_eq!(settings::read(home).unwrap(), preferences);
     }
+    assert!(settings::saved(home).unwrap());
+    let invalid = Preferences {
+        language: Some("'; rm".into()),
+        ..Preferences::default()
+    };
+    assert_eq!(
+        settings::save(home, &invalid),
+        Err(WorkspaceError::Conflict)
+    );
     let view = Settings {
         preferences: Preferences::default(),
         terminals: vec![Terminal::Iterm, Terminal::Apple],
+        first_start: true,
     };
     assert_eq!(
         serde_json::to_value(view).unwrap(),
         serde_json::json!({
             "terminal": null, "hostSort": "config", "sortReversed": false,
-            "theme": "system", "terminals": ["iterm", "terminal"]
+            "theme": "system", "language": null, "terminals": ["iterm", "terminal"], "firstStart": true
         })
     );
 }
@@ -1302,7 +1350,7 @@ fn settings_from_before_linux_keep_their_values_and_accept_its_terminals() {
     assert_eq!(
         serde_json::to_value(&preferences).unwrap(),
         serde_json::json!({
-            "terminal": "iterm", "hostSort": "name", "sortReversed": true, "theme": "dark"
+            "terminal": "iterm", "hostSort": "name", "sortReversed": true, "theme": "dark", "language": null
         })
     );
     preferences.terminal = Some(Terminal::Konsole);
@@ -1334,12 +1382,31 @@ fn settings_from_before_ptyxis_keep_their_values_and_accept_it() {
     assert_eq!(
         serde_json::to_value(&preferences).unwrap(),
         serde_json::json!({
-            "terminal": "konsole", "hostSort": "name", "sortReversed": true, "theme": "dark"
+            "terminal": "konsole", "hostSort": "name", "sortReversed": true, "theme": "dark", "language": null
         })
     );
     preferences.terminal = Some(Terminal::Ptyxis);
     settings::save(home, &preferences).unwrap();
     assert_eq!(settings::read(home).unwrap(), preferences);
+}
+
+#[test]
+fn upgrading_an_old_table_without_settings_still_counts_as_the_first_start() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    crate::clients::sqlite::open(home)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE settings (
+                id INTEGER PRIMARY KEY NOT NULL,
+                terminal TEXT,
+                host_sort TEXT NOT NULL,
+                sort_reversed INTEGER NOT NULL
+             );",
+        )
+        .unwrap();
+    assert_eq!(settings::read(home).unwrap(), Preferences::default());
+    assert!(!settings::saved(home).unwrap());
 }
 
 #[test]

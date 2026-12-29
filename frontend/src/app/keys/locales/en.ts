@@ -103,6 +103,8 @@ export const en = {
     conditional: 'Conditional',
     assign: 'Assign',
     choose: 'Choose a host',
-    remove: 'Remove from',
+    remove: 'Remove from {alias}',
+    missingHelp:
+        'This key is listed because your SSH config still names it. Remove it from its hosts to take it off the list.',
     unassigned: 'No matching hosts',
 };

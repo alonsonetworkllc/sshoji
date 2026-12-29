@@ -12,7 +12,7 @@ Keys shows where each SSH key lives and which hosts may use it. Use it to distin
 
 ## How it works
 
-Changing a host assignment and moving a key file are separate actions.
+Changing a host assignment and moving a key file are separate actions. A missing key stays listed while a host’s configuration names it. Its page says so and offers **Remove from** for each host that names it directly.
 
 | Action | Effect on files | Effect on hosts |
 |---|---|---|

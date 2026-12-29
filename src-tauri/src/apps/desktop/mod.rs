@@ -104,7 +104,8 @@ pub fn run() -> tauri::Result<()> {
             commands::workspace::delete_annotation,
             commands::workspace::save_group,
             commands::workspace::delete_group,
-            commands::workspace::reassign_machine
+            commands::workspace::reassign_machine,
+            commands::workspace::delete_machine
         ])
         .build(tauri::generate_context!())?;
     // `run` creates the windows, so they open in the saved theme.

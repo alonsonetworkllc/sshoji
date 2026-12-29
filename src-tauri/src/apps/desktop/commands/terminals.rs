@@ -53,6 +53,7 @@ async fn settings(app: AppHandle, save: Option<Preferences>) -> Result<Settings,
         };
         Ok(Settings {
             preferences,
+            first_start: !settings::saved(&data)?,
             terminals: launcher::installed(),
         })
     })

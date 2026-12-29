@@ -3,7 +3,10 @@ import { en } from './en';
 
 export const es: typeof en = {
     title: 'Ajustes',
-    hint: 'Elegir el modo claro u oscuro y la terminal que abre Conectar',
+    hint: 'Elegir el idioma, el modo claro u oscuro y la terminal que abre Conectar',
+    welcome: 'Te damos la bienvenida a sshoji',
+    welcomeHelp: 'Elige tu idioma, apariencia y terminal. Puedes cambiarlos después en Ajustes.',
+    language: 'Idioma',
     theme: 'Apariencia',
     themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
     terminal: 'Terminal',

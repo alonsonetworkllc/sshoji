@@ -106,6 +106,8 @@ export const es: typeof en = {
     conditional: 'Condicional',
     assign: 'Asignar',
     choose: 'Elegir equipo',
-    remove: 'Quitar de',
+    remove: 'Quitar de {alias}',
+    missingHelp:
+        'Esta clave aparece porque tu configuración SSH todavía la menciona. Quítala de sus hosts para que deje de aparecer.',
     unassigned: 'Sin equipos asociados',
 };

@@ -206,3 +206,12 @@ pub async fn reassign_machine(
 ) -> Result<Workspace, WorkspaceError> {
     run(app, revision, Action::ReassignMachine { id, target }).await
 }
+
+#[tauri::command]
+pub async fn delete_machine(
+    app: AppHandle,
+    revision: String,
+    id: String,
+) -> Result<Workspace, WorkspaceError> {
+    run(app, revision, Action::DeleteMachine { id }).await
+}

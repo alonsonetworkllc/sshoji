@@ -82,6 +82,7 @@ Each saved version lists the machines attached just before the save. A restore r
 - Wildcards and negations do not identify machines. Matching ignores ASCII case, so `work` and `WORK` cannot claim separate records.
 - Diagnostics or an unreadable or malformed report stop reconciliation. An incomplete report cannot clear a pending rename or restore.
 - Reassignment requires an attached target with no description, icon, color, notes or memberships. The detached machine keeps its ID and takes the target’s file and alias. The workspace never merges records.
+- Only a detached machine can be deleted. Its notes, memberships and port forwards go with it, and any of those forwards that is running stops.
 
 ## Coupling
 

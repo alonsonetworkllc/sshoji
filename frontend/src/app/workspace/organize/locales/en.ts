@@ -192,11 +192,15 @@ export const en = {
     confirm: 'Confirm deletion',
     detached: 'Unlinked machines',
     explain:
-        'These aliases are missing or ambiguous. Reassign their details, annotations and groups to a host with no saved information.',
+        'These aliases are missing or ambiguous. Move their details, annotations and groups to a host with no saved information, or remove them.',
     target: 'New host',
     choose: 'Choose a host',
     reassign: 'Reassign',
-    noTargets: 'No empty hosts available.',
+    noTargets: 'Every host already has saved information, so there is nowhere to move this.',
+    forget: 'Remove saved details',
+    forgetTitle: 'Remove the saved details of {alias}?',
+    forgetHelp:
+        'Its description, notes, groups and port forwards are deleted from this device. This cannot be undone. SSH files stay unchanged.',
     descriptionLimit: 'Use up to 1,000 characters.',
     noteLimit: 'Annotations can have up to 4,000 characters.',
     saving: 'Saving…',

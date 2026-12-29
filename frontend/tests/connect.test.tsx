@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ForwardStatus, ForwardTest, PingOutcome } from '@/app/connections/types';
 import { sortHosts } from '@/app/hosts/list/sort';
 import type { Forward, HostSort, Machine, Settings } from '@/app/workspace/types';
+import { applyLanguage } from '@/core/locales';
 import { Providers } from '@/core/providers';
 import { createAppRouter } from '@/router';
 import { settings, unused } from './ipc';
@@ -148,7 +149,7 @@ it('saves the chosen order and still sends the row of the file, not of the list'
     await waitFor(() => expect(order()).toEqual(['alpha', 'mid', 'zeta']));
     await waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull());
     expect(sent('save_settings')).toEqual([
-        { settings: { terminal: 'warp', hostSort: 'name', sortReversed: false, theme: 'system' } },
+        { settings: { terminal: 'warp', hostSort: 'name', sortReversed: false, theme: 'system', language: null } },
     ]);
 
     await user.click(screen.getByRole('button', { name: 'alpha' }));
@@ -227,7 +228,7 @@ it('opens Settings to choose a terminal when Connect has none, then connects', a
     await user.click(within(dialog).getByRole('radio', { name: 'Warp' }));
     await waitFor(() => expect(within(dialog).getByRole('radio', { name: 'Warp' })).toHaveProperty('checked', true));
     expect(sent('save_settings')).toEqual([
-        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'system' } },
+        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'system', language: null } },
     ]);
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -252,8 +253,43 @@ it('changes the appearance without losing the other settings', async () => {
     await user.click(screen.getByRole('radio', { name: 'Dark' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true));
     expect(sent('save_settings')).toEqual([
-        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'dark' } },
+        { settings: { terminal: 'warp', hostSort: 'config', sortReversed: false, theme: 'dark', language: null } },
     ]);
+});
+
+it('welcomes a new user in Settings once, even when nothing is chosen', async () => {
+    let saved: Settings = { ...settings, firstStart: true };
+
+    const { user, sent } = await openApp(none(), {
+        read_settings: () => saved,
+        save_settings: ({ settings: next }) => (saved = Object.assign({}, saved, next, { firstStart: false })),
+    });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Welcome to sshoji' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(sent('save_settings')).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeDefined();
+});
+
+it('changes the language of the open window', async () => {
+    let saved: Settings = { ...settings, firstStart: true };
+
+    const { user, sent } = await openApp(none(), {
+        read_settings: () => saved,
+        save_settings: ({ settings: next }) => (saved = Object.assign({}, saved, next, { firstStart: false })),
+    });
+
+    try {
+        await user.click(await screen.findByRole('radio', { name: 'Español' }));
+        expect(await screen.findByRole('dialog', { name: 'Te damos la bienvenida a sshoji' })).toBeDefined();
+        expect(document.documentElement.lang).toBe('es');
+        expect(sent('save_settings')).toMatchObject([{ settings: { language: 'es', theme: 'system' } }]);
+    } finally {
+        await act(() => applyLanguage('en'));
+    }
 });
 
 it('names the host when its menu cannot connect because the terminal is gone', async () => {

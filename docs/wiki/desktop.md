@@ -43,7 +43,7 @@ Only one copy of the app runs. A second start brings the open window to the fron
 | Path | Responsibility |
 |---|---|
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx), [`frontend/src/pages/index.tsx`](../../frontend/src/pages/index.tsx) | Mount the router and open the workspace. |
-| [`frontend/src/core/`](../../frontend/src/core) | Share form bindings, motion preferences and labels. Spanish locales select Spanish. English is the fallback. |
+| [`frontend/src/core/`](../../frontend/src/core) | Share form bindings, motion preferences and labels. The interface has 11 languages and loads only the one in use: the language chosen in Settings, or the system's. English is the fallback. Each feature keeps its text in `locales/`, one file per language. |
 | [`frontend/src/core/platform.ts`](../../frontend/src/core/platform.ts) | Say whether the interface runs on an Apple system. Text, shortcuts and the title bar gap depend on it. |
 | [`frontend/src/core/shortcuts.tsx`](../../frontend/src/core/shortcuts.tsx) | Decide which button a keyboard shortcut presses. |
 | [`frontend/src/components/templates/data-table/`](../../frontend/src/components/templates/data-table) | Coordinate search, row selection and focus across lists. |

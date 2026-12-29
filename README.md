@@ -1,7 +1,9 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.svg">
-  <img alt="sshoji" src="assets/brand/lockup-light.svg" width="320">
-</picture>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.svg">
+    <img alt="sshoji" src="assets/brand/lockup-light.svg" width="320">
+  </picture>
+</div>
 
 A desktop app for the SSH setup you already have. Find a host by name, group or key, see which file each setting comes from, and review every change before it is saved. It runs on macOS and Linux.
 
@@ -16,6 +18,8 @@ A desktop app for the SSH setup you already have. Find a host by name, group or 
 - **Connections:** test a host before you need it, including through jump servers and with keys that have a passphrase.
 - **Port forwards:** save them and switch them on when you need them.
 - **Terminal:** open a session in the terminal app you already use.
+
+In English, Spanish, Portuguese, German, French, Italian, Chinese, Japanese, Russian, Ukrainian and Hindi.
 
 | System | Terminals |
 |---|---|

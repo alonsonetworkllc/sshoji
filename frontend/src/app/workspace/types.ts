@@ -69,11 +69,15 @@ export interface Preferences {
     hostSort: HostSort;
     sortReversed: boolean;
     theme: Theme;
+    /** The chosen interface language. Null follows the system. */
+    language: string | null;
 }
 
 export interface Settings extends Preferences {
     /** The installed terminals sshoji can open. */
     terminals: Terminal[];
+    /** Whether nothing was ever saved. */
+    firstStart: boolean;
 }
 
 export type ItemKind = 'host' | 'key';
@@ -100,6 +104,7 @@ export type WorkspaceAction =
     | { type: 'set_icon'; kind: ItemKind; ids: string[]; icon: string }
     | { type: 'delete_group'; id: string }
     | { type: 'reassign_machine'; id: string; target: string }
+    | { type: 'delete_machine'; id: string }
     | { type: 'set_favorite'; ids: string[]; favorite: boolean }
     | { type: 'connect_hosts'; ids: string[] }
     | ({ type: 'save_forward'; id: string; previousPort: number | null } & Omit<Forward, 'favorite'>)

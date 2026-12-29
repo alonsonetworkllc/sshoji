@@ -3,7 +3,10 @@ import { apple } from '@/core/platform';
 
 export const en = {
     title: 'Settings',
-    hint: 'Choose light or dark mode and the terminal that Connect opens',
+    hint: 'Choose the language, light or dark mode and the terminal that Connect opens',
+    welcome: 'Welcome to sshoji',
+    welcomeHelp: 'Choose your language, appearance and terminal. You can change them later in Settings.',
+    language: 'Language',
     theme: 'Appearance',
     themes: { system: 'System', light: 'Light', dark: 'Dark' } satisfies Record<Theme, string>,
     terminal: 'Terminal',

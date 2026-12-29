@@ -169,6 +169,13 @@ pub fn reassign(id: &str, target: &str, tx: &Transaction<'_>) -> Result<(), Work
     Ok(())
 }
 
+pub fn delete_detached(id: &str, tx: &Transaction<'_>) -> Result<(), WorkspaceError> {
+    for table in ["pending_rename", "annotation", "membership", "port_forward"] {
+        tx.execute(&format!("DELETE FROM {table} WHERE machine_id = ?"), [id])?;
+    }
+    changed(tx.execute("DELETE FROM machine WHERE id = ? AND attached = 0", [id])?)
+}
+
 fn changed(count: usize) -> Result<(), WorkspaceError> {
     if count == 1 {
         Ok(())

@@ -8,8 +8,10 @@ import { ActionDialog } from '@/components/templates/action-dialog/action-dialog
 import { IconButton } from '@/components/ui/button/icon-button';
 import { FormActions } from '@/components/ui/field/actions';
 import { SegmentOptions } from '@/components/ui/field/segment-options';
+import { translations, type Language } from '@/core/locales';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
+import './style.scss';
 
 const themes: { value: Theme; icon: ReactNode }[] = [
     { value: 'system', icon: <Monitor aria-hidden="true" /> },
@@ -17,8 +19,32 @@ const themes: { value: Theme; icon: ReactNode }[] = [
     { value: 'dark', icon: <Moon aria-hidden="true" /> },
 ];
 
+const flags: Record<Language, string> = {
+    en: '🇺🇸',
+    es: '🇪🇸',
+    pt: '🇧🇷',
+    de: '🇩🇪',
+    fr: '🇫🇷',
+    it: '🇮🇹',
+    zh: '🇨🇳',
+    ja: '🇯🇵',
+    ru: '🇷🇺',
+    uk: '🇺🇦',
+    hi: '🇮🇳',
+};
+
+const languages = (Object.keys(flags) as Language[]).map((value) => ({
+    value,
+    label: value === 'en' ? 'English' : translations[value].text,
+    icon: (
+        <span aria-hidden="true" className="flag">
+            {flags[value]}
+        </span>
+    ),
+}));
+
 export function SettingsButton({ settings }: { settings: ReturnType<typeof useSettings> }) {
-    const { t } = useLocalize();
+    const { t, locale } = useLocalize();
     const { settings: current, failed, save, opened, open, close } = settings;
 
     return (
@@ -27,8 +53,24 @@ export function SettingsButton({ settings }: { settings: ReturnType<typeof useSe
                 <Settings aria-hidden="true" />
             </IconButton>
             {opened && (
-                <ActionDialog title={t('settings.title')} close={close} initialFocus=".close">
+                <ActionDialog
+                    title={t(opened === 'welcome' ? 'settings.welcome' : 'settings.title')}
+                    close={close}
+                    initialFocus=".close"
+                >
                     <div className="form-body">
+                        {opened === 'welcome' && <p>{t('settings.welcomeHelp')}</p>}
+                        <h3>{t('settings.language')}</h3>
+                        {current && (
+                            <div className="languages">
+                                <SegmentOptions
+                                    label={t('settings.language')}
+                                    options={languages}
+                                    value={locale}
+                                    onChange={(language) => void save({ language })}
+                                />
+                            </div>
+                        )}
                         <h3>{t('settings.theme')}</h3>
                         {current && (
                             <SegmentOptions

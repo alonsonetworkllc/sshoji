@@ -190,9 +190,13 @@ export const es: typeof en = {
     deleteGroup: 'Eliminar grupo',
     remove: 'Solo se eliminarán las asociaciones al grupo. Los hosts y las claves no cambiarán.',
     confirm: 'Confirmar eliminación',
+    forget: 'Eliminar detalles guardados',
+    forgetTitle: '¿Eliminar los detalles guardados de {alias}?',
+    forgetHelp:
+        'Su descripción, notas, grupos y redirecciones de puertos se eliminan de este dispositivo. No se puede deshacer. Los archivos SSH no cambian.',
     detached: 'Máquinas sin vincular',
     explain:
-        'Estos alias faltan o son ambiguos. Reasigna sus detalles, anotaciones y grupos a un host sin información guardada.',
+        'Estos alias faltan o son ambiguos. Mueve sus detalles, anotaciones y grupos a un host sin información guardada, o elimínalos.',
     target: 'Nuevo host',
     choose: 'Elige un host',
     reassign: 'Reasignar',
