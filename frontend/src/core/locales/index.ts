@@ -17,7 +17,9 @@ export const translations = {
 
 export type Language = 'en' | keyof typeof translations;
 
-const languages = Object.keys(translations) as (keyof typeof translations)[];
+export function isLanguage(code: string): code is Language {
+    return code === 'en' || Object.hasOwn(translations, code);
+}
 
 export const locale = new LocaleManager<Strings, string>({
     current: 'en',
@@ -25,15 +27,14 @@ export const locale = new LocaleManager<Strings, string>({
     locales: { en: { code: 'en', text: 'English', labels: en } },
 });
 
-for (const code of languages) locale.register(code, translations[code]);
+for (const [code, translation] of Object.entries(translations)) locale.register(code, translation);
 
 /** The first language the user prefers that sshoji has, or English. */
 export function preferredLanguage(preferred: readonly string[]): Language {
     for (const tag of preferred) {
         const base = tag.split('-')[0].toLowerCase();
-        const match = base === 'en' ? base : languages.find((code) => code === base);
 
-        if (match) return match;
+        if (isLanguage(base)) return base;
     }
 
     return 'en';

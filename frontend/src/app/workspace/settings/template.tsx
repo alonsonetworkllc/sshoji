@@ -8,7 +8,7 @@ import { ActionDialog } from '@/components/templates/action-dialog/action-dialog
 import { IconButton } from '@/components/ui/button/icon-button';
 import { FormActions } from '@/components/ui/field/actions';
 import { SegmentOptions } from '@/components/ui/field/segment-options';
-import { translations, type Language } from '@/core/locales';
+import { isLanguage, translations, type Language } from '@/core/locales';
 import { press } from '@/core/motion';
 import { useLocalize } from '@/core/providers';
 import './style.scss';
@@ -33,15 +33,17 @@ const flags: Record<Language, string> = {
     hi: '🇮🇳',
 };
 
-const languages = (Object.keys(flags) as Language[]).map((value) => ({
-    value,
-    label: value === 'en' ? 'English' : translations[value].text,
-    icon: (
-        <span aria-hidden="true" className="flag">
-            {flags[value]}
-        </span>
-    ),
-}));
+const languages = Object.keys(flags)
+    .filter(isLanguage)
+    .map((value) => ({
+        value,
+        label: value === 'en' ? 'English' : translations[value].text,
+        icon: (
+            <span aria-hidden="true" className="flag">
+                {flags[value]}
+            </span>
+        ),
+    }));
 
 export function SettingsButton({ settings }: { settings: ReturnType<typeof useSettings> }) {
     const { t, locale } = useLocalize();
