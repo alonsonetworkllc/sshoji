@@ -38,7 +38,7 @@ brew install --cask alonsonetworkllc/tap/sshoji
 
 Or download the `.dmg` from the [latest release](../../releases/latest), open it, and drag sshoji to Applications.
 
-If the file name ends in `_unsigned`, Apple has not checked that build and macOS blocks it at first. Open it once, then choose **Open Anyway** in **System Settings > Privacy & Security**.
+The app is signed, and notarized by Apple.
 
 ### Linux
 
@@ -50,7 +50,7 @@ Packages are built for x86_64 and arm64. Download the one for your system from t
 | Fedora 36 or newer | `sudo dnf install ./sshoji-*.rpm` |
 | Arch Linux and others with glibc 2.35 or newer | `chmod +x sshoji_*.AppImage`, then run it |
 
-The AppImage uses the OpenSSH client and FUSE on your system. Most desktop systems include both.
+The AppImage needs an OpenSSH client and FUSE (the `fuse3` package). Most desktop systems include both.
 
 ## Open it from a terminal
 
@@ -73,7 +73,7 @@ sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/sshoji.app/Contents/Re
 - It connects only to hosts you choose. A new server's key is added to `known_hosts` only after you accept it.
 - Your private keys stay on your computer. Importing a key makes a private copy and leaves the original in place.
 - A passphrase stays in memory until you quit the app. It is never saved.
-- You see the exact change before the app writes to an SSH config file, and it keeps a backup of the previous version.
+- You see the exact change before the app writes to an SSH config file, and it keeps a backup of the previous version in `~/.sshoji/backups`.
 - Groups, notes and icons live in a separate local database, never in your SSH files.
 - Each release lists SHA-256 checksums in `SHA256SUMS`.
 
